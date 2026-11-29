@@ -4659,6 +4659,18 @@ class StudyActivityInstructionBatchOutput(BaseModel):
 # Study elements
 
 
+class ElementNameDeliveryReceipt(BaseModel):
+    intent: str
+    study_uid: str
+    element_uid: str
+    before: str
+    after: str
+    before_revision: AwareDatetime
+    revision: AwareDatetime
+    author_id: str
+    reason: str
+
+
 class StudySelectionElement(StudySelection):
     edit_revision: Annotated[
         AwareDatetime | None,
@@ -4923,6 +4935,13 @@ class StudySelectionElement(StudySelection):
         )
 
 
+class StudySelectionElementDelivery(StudySelectionElement):
+    """Additional evidence only on an explicitly correlated delivery request."""
+    delivery_contract: str
+    delivery_receipt: ElementNameDeliveryReceipt | None = None
+    delivery_replayed: bool | None = None
+
+
 class StudySelectionElementCreateInput(PostInputModel):
     name: Annotated[str | None, Field(description="name for the study element")] = None
 
@@ -4975,6 +4994,9 @@ class StudySelectionElementCreateInput(PostInputModel):
 
 
 class StudySelectionElementInput(PatchInputModel):
+    delivery_intent: Annotated[str | None, Field(pattern=r"^[0-9a-f]{64}$")] = None
+    change_reason: Annotated[str | None, Field(min_length=1, max_length=500)] = None
+
     expected_start_date: Annotated[
         AwareDatetime | None,
         Field(
@@ -5057,6 +5079,21 @@ class StudySelectionElementInput(PatchInputModel):
             element_colour=selection.element_colour,
             element_subtype_uid=selection.element_subtype_uid,
         )
+
+
+    @model_validator(mode="after")
+    def validate_name_delivery(self):
+        if self.delivery_intent and (
+            not self.name
+            or not self.name.strip()
+            or len(self.name) > 200
+            or not self.expected_start_date
+            or not self.change_reason
+            or not self.change_reason.strip()
+            or not self.model_fields_set <= {"delivery_intent", "change_reason", "expected_start_date", "name"}
+        ):
+            raise ValueError("A named delivery requires exactly the reviewed element revision, name and change reason.")
+        return self
 
 
 class StudyElementTypes(BaseModel):

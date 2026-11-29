@@ -71,7 +71,7 @@ class Create(StudyAction):
 
 
 class Edit(StudyAction):
-    pass
+    dto_delivery_intent = StringProperty()
 
 
 class Archive(StudyAction):

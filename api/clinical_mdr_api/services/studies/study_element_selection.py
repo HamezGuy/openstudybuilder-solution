@@ -20,12 +20,14 @@ from clinical_mdr_api.domains.study_selections.study_selection_element import (
     StudySelectionElementVO,
 )
 from clinical_mdr_api.models.study_selections.study_selection import (
+    ElementNameDeliveryReceipt,
     StudyElementTypes,
     StudySelectionElement,
     StudySelectionElementBatchInput,
     StudySelectionElementBatchOutput,
     StudySelectionElementBatchUpdateInput,
     StudySelectionElementCreateInput,
+    StudySelectionElementDelivery,
     StudySelectionElementInput,
     StudySelectionElementVersion,
 )
@@ -380,6 +382,7 @@ class StudyElementSelectionService(
         study_uid: str,
         study_selection_uid: str,
         study_value_version: str | None = None,
+        delivery_intent: str | None = None,
     ) -> StudySelectionElement:
         repos = self._repos
         (
@@ -393,7 +396,7 @@ class StudyElementSelectionService(
             study_uid=study_uid,
             study_value_version=study_value_version,
         )
-        return StudySelectionElement.from_study_selection_element_ar_and_order(
+        result = StudySelectionElement.from_study_selection_element_ar_and_order(
             study_uid=study_uid,
             selection=new_selection,
             order=order,
@@ -402,6 +405,14 @@ class StudyElementSelectionService(
             find_all_study_time_units=self._repos.unit_definition_repository.find_all,
             terms_at_specific_datetime=terms_at_specific_datetime,
         )
+        if delivery_intent is not None and study_value_version is None:
+            result = StudySelectionElementDelivery(
+                **result.model_dump(exclude_unset=True), delivery_contract="osb-study-element-name/1"
+            )
+            receipt = repos.study_element_repository.name_delivery_receipt(study_uid, study_selection_uid, delivery_intent)
+            if receipt:
+                result.delivery_receipt = ElementNameDeliveryReceipt(**receipt)
+        return result
 
     def _patch_prepare_new_study_element(
         self,
@@ -474,6 +485,36 @@ class StudyElementSelectionService(
 
             # merge current with updates
             expected = selection_update_input.expected_start_date
+            intent = selection_update_input.delivery_intent
+            if intent:
+                # The route's draft check precedes the writer lock acquired by find_by_study.
+                exceptions.BusinessLogicException.raise_if(
+                    repos.study_definition_repository.check_if_study_is_locked(study_uid=study_uid),
+                    msg=f"Study with UID '{study_uid}' is locked.",
+                )
+                previous = repos.study_element_repository.name_delivery_receipt(study_uid, study_selection_uid, intent)
+                if previous:
+                    if (
+                        previous["before_revision"] != expected
+                        or previous["after"] != selection_update_input.name
+                        or previous["author_id"] != self.author
+                    ):
+                        raise exceptions.VersionConflictException(
+                            code="STUDY_ELEMENT_DELIVERY_CONFLICT",
+                            msg="This delivery already identifies a different native edit.",
+                            field="delivery_intent",
+                            current={"study_element_uid": study_selection_uid},
+                        )
+                    stored = self.get_specific_selection(study_uid, study_selection_uid, delivery_intent=intent)
+                    stored.delivery_replayed = True
+                    return stored
+                if current_vo.name == selection_update_input.name:
+                    raise exceptions.VersionConflictException(
+                        code="STUDY_ELEMENT_DELIVERY_NO_CHANGE",
+                        msg="This name is already present without the requested native edit.",
+                        field="name",
+                        current={"study_element_uid": study_selection_uid},
+                    )
             if expected is not None and expected != current_vo.start_date:
                 raise exceptions.VersionConflictException(
                     code="STUDY_ELEMENT_VERSION_CONFLICT",
@@ -501,9 +542,26 @@ class StudyElementSelectionService(
                 validate=validate,
             )
             # sync with DB and save the update
-            repos.study_element_repository.save(selection_aggregate, self.author)
+            properties = {}
+            if intent:
+                properties["dto_delivery_intent"] = intent
+            if selection_update_input.change_reason:
+                properties["change_reason"] = selection_update_input.change_reason
+            if properties:
+                repos.study_element_repository.save(
+                    selection_aggregate, self.author,
+                    edit_uid=study_selection_uid, action_properties=properties,
+                )
+            else:
+                repos.study_element_repository.save(selection_aggregate, self.author)
 
-            # Return the dates and values actually stored on the audit revision.
+            # The native change and its audit receipt must commit together.
+            if intent:
+                stored = self.get_specific_selection(study_uid, study_selection_uid, delivery_intent=intent)
+                if not stored.delivery_receipt:
+                    raise exceptions.BusinessLogicException(msg="The element edit could not be matched to the native audit trail.")
+                stored.delivery_replayed = False
+                return stored
             return self.get_specific_selection(study_uid, study_selection_uid)
         finally:
             repos.close()

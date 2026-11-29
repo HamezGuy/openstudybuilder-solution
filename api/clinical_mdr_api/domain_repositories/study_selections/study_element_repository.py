@@ -312,7 +312,36 @@ class StudySelectionElementRepository:
         )
         return len(sdc_node) > 0
 
-    def save(self, study_selection: StudySelectionElementAR, author_id: str) -> None:
+    def name_delivery_receipt(self, study_uid: str, element_uid: str, intent: str):
+        """Resolve a particular edit and both native revisions within one study."""
+        result = db.cypher_query(
+            """
+            MATCH (s:StudyRoot {uid: $study})-[:AUDIT_TRAIL]->(edit:Edit {dto_delivery_intent: $intent})
+            MATCH (edit)-[:AFTER]->(next:StudyElement {uid: $element})
+            MATCH (edit)-[:BEFORE]->(previous:StudyElement {uid: $element})
+            MATCH (s)-[:AUDIT_TRAIL]->(origin:StudyAction)-[:AFTER]->(previous)
+            RETURN edit.dto_delivery_intent AS intent, s.uid AS study_uid, next.uid AS element_uid,
+                   previous.name AS before, next.name AS after, origin.date AS before_revision,
+                   edit.date AS revision, edit.author_id AS author_id, edit.change_reason AS reason
+            """,
+            {"study": study_uid, "element": element_uid, "intent": intent},
+        )
+        rows = utils.db_result_to_list(result)
+        if not rows:
+            return None
+        if len(rows) != 1:
+            raise BusinessLogicException(msg="The native element edit has ambiguous audit evidence.")
+        row = rows[0]
+        return {**row, "before_revision": convert_to_datetime(row["before_revision"]), "revision": convert_to_datetime(row["revision"])}
+
+    def save(
+        self,
+        study_selection: StudySelectionElementAR,
+        author_id: str,
+        *,
+        edit_uid: str | None = None,
+        action_properties: dict[str, str] | None = None,
+    ) -> None:
         """
         Persist the set of selected study element from the aggregate to the database
         :param study_selection:
@@ -405,6 +434,7 @@ class StudySelectionElementRepository:
                 audit_node,
                 for_deletion=False,
                 before_node=last_study_selection_node,
+                action_properties=action_properties if selection.study_selection_uid == edit_uid else None,
             )
 
     @staticmethod
@@ -416,6 +446,7 @@ class StudySelectionElementRepository:
         audit_node: StudyAction,
         for_deletion: bool = False,
         before_node: StudyElement | None = None,
+        action_properties: dict[str, str] | None = None,
     ):
         # Create new element selection
         study_element_selection_node = StudyElement(
@@ -463,6 +494,7 @@ class StudySelectionElementRepository:
                 CTTermContext,
             ],
             author_id=selection.author_id,
+            **(action_properties or {}),
         )
 
     def generate_uid(self) -> str:

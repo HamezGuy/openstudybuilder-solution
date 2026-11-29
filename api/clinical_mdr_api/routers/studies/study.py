@@ -86,6 +86,7 @@ from clinical_mdr_api.models.study_selections.study_selection import (
     StudySelectionDataSupplierNewOrder,
     StudySelectionDataSupplierSyncInput,
     StudySelectionElement,
+    StudySelectionElementDelivery,
     StudySelectionElementBatchInput,
     StudySelectionElementBatchOutput,
     StudySelectionElementCreateInput,
@@ -5893,12 +5894,14 @@ def get_selected_element(
     study_value_version: Annotated[
         str | None, _generic_descriptions.STUDY_VALUE_VERSION_QUERY
     ] = None,
-) -> StudySelectionElement:
+    delivery_intent: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
+) -> StudySelectionElementDelivery | StudySelectionElement:
     service = StudyElementSelectionService()
     return service.get_specific_selection(
         study_uid=study_uid,
         study_selection_uid=study_element_uid,
         study_value_version=study_value_version,
+        delivery_intent=delivery_intent,
     )
 
 
@@ -5930,7 +5933,7 @@ def patch_update_element_selection(
         StudySelectionElementInput,
         Body(description="Related parameters of the selection that shall be updated."),
     ],
-) -> StudySelectionElement:
+) -> StudySelectionElementDelivery | StudySelectionElement:
     service = StudyElementSelectionService()
     return service.patch_selection(
         study_uid=study_uid,
