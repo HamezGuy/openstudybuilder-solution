@@ -593,7 +593,13 @@ class StudyElementSelectionService(
         }
 
     @ensure_transaction(db)
-    def apply_dto_structure(self, study_uid: str, command: ElementDtoCommand):
+    def apply_dto_structure(
+        self, study_uid: str, command: ElementDtoCommand, *, verified_ancestry: bool = False
+    ):
+        if command.bound_previous and not verified_ancestry:
+            raise exceptions.ForbiddenException(
+                msg="A verified ancestry delegation is required for this native mapping."
+            )
         self._lock_mutable_study(study_uid)
         repo = self._repos.study_element_repository
 
@@ -605,7 +611,11 @@ class StudyElementSelectionService(
                 current={"study_uid": study_uid},
             )
 
-        payload = command.model_dump(mode="json", exclude={"reason"})
+        # Keep previously issued commands byte-compatible when the bound and immediate pins match.
+        payload = command.model_dump(
+            mode="json",
+            exclude={"reason"} if command.bound_previous else {"reason", "bound_previous"},
+        )
         receipt = repo.element_dto_receipt(study_uid, command.intent)
         if receipt:
             if receipt["command"] != payload or receipt["author_id"] != self.author:
@@ -617,7 +627,7 @@ class StudyElementSelectionService(
             previous = repo.current_dto_binding(study_uid, command.previous.binding_key)
             if (
                 not previous
-                or previous["pin"] != command.previous.model_dump()
+                or previous["pin"] != (command.bound_previous or command.previous).model_dump()
                 or previous["element_uid"] != command.element_uid
                 or previous["revision"] != command.expected_revision
             ):

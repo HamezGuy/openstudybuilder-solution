@@ -4,7 +4,7 @@ from typing import Annotated
 from authlib.integrations.starlette_client import OAuth
 from authlib.jose.errors import JoseError
 from authlib.jose.rfc7519.claims import JWTClaims
-from fastapi import Depends, Security
+from fastapi import Depends, Request, Security
 from fastapi.security import OAuth2AuthorizationCodeBearer
 from opencensus.trace import execution_context
 from opencensus.trace.tracer import Tracer
@@ -15,7 +15,7 @@ from common.auth.jwk_service import JWKService
 from common.auth.models import AccessTokenClaims, Auth, User, validate_delegated_claims
 from common.auth.user import persist_user, user
 from common.config import settings
-from common.exceptions import NotAuthenticatedException
+from common.exceptions import ForbiddenException, NotAuthenticatedException
 
 log = logging.getLogger(__name__)
 
@@ -38,7 +38,16 @@ oauth_scheme = OAuth2AuthorizationCodeBearer(
 )
 
 
-async def validate_token(token: Annotated[str, Depends(oauth_scheme)]):
+def confine_element_ancestry_token(claims, request: Request | None) -> None:
+    if claims.get("authorization_source") != "cc-dto-element-ancestry":
+        return
+    study_uid = request.path_params.get("study_uid") if request else None
+    if (not request or request.method != "POST" or getattr(request.scope.get("route"), "name", None) != "apply_element_dto_delivery"
+            or not study_uid or claims.get("study_ids") != [study_uid]):
+        raise ForbiddenException(msg="This credential is limited to the reviewed study element operation.")
+
+
+async def validate_token(token: Annotated[str, Depends(oauth_scheme)], request: Request = None):
     """
     Decodes and validates JWT token claims.
 
@@ -68,6 +77,7 @@ async def validate_token(token: Annotated[str, Depends(oauth_scheme)]):
         raise NotAuthenticatedException("Model validation error") from exc
 
     access_token_claims = AccessTokenClaims.model_validate(jwt_claims)
+    confine_element_ancestry_token(jwt_claims, request)
     if settings.delegated_claims_required:
         try:
             validate_delegated_claims(

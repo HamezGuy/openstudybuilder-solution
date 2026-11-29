@@ -12,7 +12,7 @@ from clinical_mdr_api.domain_repositories.study_selections import study_element_
 from clinical_mdr_api.domain_repositories.models.study_audit_trail import Create, Delete, Edit
 from clinical_mdr_api.models.study_selections.study_selection import ElementDtoCommand, ElementNameDeliveryReceipt, StudySelectionElementInput
 from clinical_mdr_api.services.studies.study_element_selection import StudyElementSelectionService
-from common.exceptions import BusinessLogicException, VersionConflictException
+from common.exceptions import BusinessLogicException, ForbiddenException, VersionConflictException
 
 STUDY = "Study_000007"
 ELEMENT = "StudyElement_000017"
@@ -149,3 +149,38 @@ def test_retirement_receipt_uses_native_delete_and_survives_an_empty_current_sel
     assert params == {"study": STUDY, "intent": INTENT}
     assert "(a:StudyAction {dto_delivery_intent: $intent})-[:AFTER]->(v:StudyElement)" in statement
     assert "WHEN a:Delete THEN null" in statement and "OPTIONAL MATCH (s)-[:LATEST]" in statement
+
+
+def test_bridged_mapping_requires_delegation_and_rechecks_the_older_pin_in_the_locked_graph():
+    original = removal()
+    older = original.previous.model_copy(
+        update={"version": "1.0.0", "content_digest": "sha256:" + "4" * 64}
+    )
+    command = ElementDtoCommand.model_validate({**original.model_dump(), "bound_previous": older})
+    service = object.__new__(StudyElementSelectionService)
+    service._lock_mutable_study = Mock()
+    repository = Mock()
+    service._repos = SimpleNamespace(study_element_repository=repository)
+    with pytest.raises(ForbiddenException):
+        inspect.unwrap(service.apply_dto_structure)(service, STUDY, command)
+    service._lock_mutable_study.assert_not_called()
+    repository.element_dto_receipt.return_value = None
+    # A concurrent native action replaced the mapping even though its old field label remains unchanged.
+    repository.current_dto_binding.return_value = dict(
+        pin=original.previous.model_dump(), element_uid=ELEMENT, revision=BEFORE
+    )
+    with pytest.raises(VersionConflictException):
+        inspect.unwrap(service.apply_dto_structure)(service, STUDY, command, verified_ancestry=True)
+    service._lock_mutable_study.assert_called_once_with(STUDY)
+    repository.save.assert_not_called()
+    for substituted in (
+        {"field_id": "another"},
+        {"path": "/other"},
+        {"definition_digest": "sha256:" + "9" * 64},
+        {"binding_key": "b" * 64},
+        {"dto_id": "Other"},
+    ):
+        with pytest.raises(ValidationError):
+            ElementDtoCommand.model_validate(
+                {**command.model_dump(), "bound_previous": {**older.model_dump(), **substituted}}
+            )

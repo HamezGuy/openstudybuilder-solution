@@ -12,6 +12,7 @@ from typing import (
 
 from pydantic import (
     AwareDatetime,
+    BaseModel as WireModel,
     ConfigDict,
     Field,
     StringConstraints,
@@ -4660,7 +4661,7 @@ class StudyActivityInstructionBatchOutput(BaseModel):
 # Study elements
 
 
-class ElementDtoPin(BaseModel):
+class ElementDtoPin(WireModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     binding_key: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     dto_id: Annotated[str, Field(min_length=1, max_length=256)]
@@ -4672,7 +4673,7 @@ class ElementDtoPin(BaseModel):
     label: Annotated[str, Field(min_length=1, max_length=200)]
 
 
-class ElementDtoCommand(BaseModel):
+class ElementDtoCommand(WireModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     operation: Literal["add", "rename", "remove"]
     intent: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -4682,6 +4683,7 @@ class ElementDtoCommand(BaseModel):
     successor_version: Annotated[str, Field(min_length=1, max_length=128)]
     successor_digest: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
     previous: ElementDtoPin | None
+    bound_previous: ElementDtoPin | None = None
     successor: ElementDtoPin | None
     element_uid: Annotated[str, Field(min_length=1, max_length=128)] | None
     expected_revision: AwareDatetime | None
@@ -4700,6 +4702,17 @@ class ElementDtoCommand(BaseModel):
             )
         if self.previous and self.successor and self.previous.dto_id != self.successor.dto_id:
             raise ValueError("Choose two revisions of the same DTO.")
+        if self.bound_previous:
+            coordinates = {"version", "content_digest"}
+            if (
+                not self.previous
+                or self.previous.model_dump(exclude=coordinates)
+                != self.bound_previous.model_dump(exclude=coordinates)
+                or self.bound_previous.version == self.previous.version
+            ):
+                raise ValueError(
+                    "An older native binding must identify the unchanged member of the same DTO."
+                )
         if (
             self.previous
             and (self.previous_version, self.previous_digest)

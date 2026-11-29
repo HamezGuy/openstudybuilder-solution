@@ -1,3 +1,4 @@
+import hashlib
 import os
 from typing import Annotated, Any
 
@@ -6,6 +7,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import Field
 
 from clinical_mdr_api.models.data_completeness_tag import DataCompletenessTag
+from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import canonical_json
 from clinical_mdr_api.models.study_selections.study_arm_lifecycle import (
     StudyArmLifecycleEvent,
     StudyArmLifecycleEventInput,
@@ -172,6 +174,7 @@ from clinical_mdr_api.services.studies.study_regimen import StudyRegimenService
 from clinical_mdr_api.services.studies.study_soa_group import StudySoAGroupService
 from common.auth import rbac
 from common.auth.dependencies import security
+from common.auth.user import auth
 from common.config import settings
 from common.exceptions import ValidationException
 from common.models.error import ErrorResponse
@@ -5684,13 +5687,46 @@ def get_element_dto_delivery(
     return StudyElementSelectionService().read_dto_structure(study_uid, binding_key, intent)
 
 
+async def verified_element_ancestry(study_uid: str, request: Request) -> bool:
+    command = await request.json()
+    identity = auth()
+    claims = identity.jwt_claims if identity and identity.authentication_verified else {}
+    bridged = isinstance(command, dict) and command.get("bound_previous") is not None
+    if not bridged and claims.get("authorization_source") != "cc-dto-element-ancestry":
+        return False
+    digest = "sha256:" + hashlib.sha256(canonical_json(command).encode("utf-8")).hexdigest()
+    if (
+        not bridged
+        or claims.get("authorization_source") != "cc-dto-element-ancestry"
+        or claims.get("credential_type") != "delegated_access"
+        or claims.get("subject_type") != "human"
+        or claims.get("azp") != "accuratrial-command-center"
+        or claims.get("client_id") != claims.get("azp")
+        or claims.get("study_ids") != [study_uid]
+        or claims.get("capabilities") != ["study:write"]
+        or claims.get("roles") != ["Study.Write"]
+        or claims.get("purpose") != "interactive-domain-access"
+        or claims.get("dto_element_ancestry") != {"studyUid": study_uid, "requestHash": digest}
+    ):
+        raise HTTPException(
+            403, "Command Center must verify the exact DTO ancestry and this native operation."
+        )
+    return True
+
+
 @router.post(
     "/studies/{study_uid}/study-elements/dto-deliveries/apply",
     dependencies=[security, rbac.STUDY_WRITE],
 )
 @decorators.validate_if_study_is_not_locked("study_uid")
-def apply_element_dto_delivery(study_uid: Annotated[str, studyUID], command: ElementDtoCommand):
-    return StudyElementSelectionService().apply_dto_structure(study_uid, command)
+def apply_element_dto_delivery(
+    study_uid: Annotated[str, studyUID],
+    command: ElementDtoCommand,
+    verified: Annotated[bool, Depends(verified_element_ancestry)],
+):
+    return StudyElementSelectionService().apply_dto_structure(
+        study_uid, command, verified_ancestry=verified
+    )
 
 
 @router.post(
