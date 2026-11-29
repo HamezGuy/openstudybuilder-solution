@@ -1,5 +1,6 @@
+import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -20,6 +21,7 @@ from clinical_mdr_api.domains.study_selections.study_selection_element import (
     StudySelectionElementVO,
 )
 from clinical_mdr_api.models.study_selections.study_selection import (
+    ElementDtoCommand,
     ElementNameDeliveryReceipt,
     StudyElementTypes,
     StudySelectionElement,
@@ -578,6 +580,108 @@ class StudyElementSelectionService(
                 )
             )
         return resp
+
+    @ensure_transaction(db)
+    def read_dto_structure(self, study_uid: str, binding_key: str, intent: str | None):
+        self.check_if_study_exists(study_uid)
+        repo = self._repos.study_element_repository
+        return {
+            "contract": "osb-study-element-structure/1",
+            "study_uid": study_uid,
+            "binding": repo.current_dto_binding(study_uid, binding_key),
+            "receipt": repo.element_dto_receipt(study_uid, intent) if intent else None,
+        }
+
+    @ensure_transaction(db)
+    def apply_dto_structure(self, study_uid: str, command: ElementDtoCommand):
+        self._lock_mutable_study(study_uid)
+        repo = self._repos.study_element_repository
+
+        def conflict(message):
+            raise exceptions.VersionConflictException(
+                code="STUDY_ELEMENT_DTO_CONFLICT",
+                msg=message,
+                field="element_uid",
+                current={"study_uid": study_uid},
+            )
+
+        payload = command.model_dump(mode="json", exclude={"reason"})
+        receipt = repo.element_dto_receipt(study_uid, command.intent)
+        if receipt:
+            if receipt["command"] != payload or receipt["author_id"] != self.author:
+                conflict("The delivery already identifies another native change.")
+            return {"receipt": receipt, "replayed": True}
+
+        aggregate = repo.find_by_study(study_uid, for_update=True)
+        if command.previous:
+            previous = repo.current_dto_binding(study_uid, command.previous.binding_key)
+            if (
+                not previous
+                or previous["pin"] != command.previous.model_dump()
+                or previous["element_uid"] != command.element_uid
+                or previous["revision"] != command.expected_revision
+            ):
+                conflict("The previous DTO field no longer maps to this exact element revision.")
+            current, _ = aggregate.get_specific_object_selection(command.element_uid)
+            if (
+                current.start_date != command.expected_revision
+                or current.name != command.previous.label
+            ):
+                conflict("The native element changed after the reviewed DTO mapping.")
+        if command.successor:
+            occupied = repo.current_dto_binding(study_uid, command.successor.binding_key)
+            if occupied and occupied["element_uid"] != command.element_uid:
+                conflict("The successor DTO field already maps to another native element.")
+            if any(
+                row.name == command.successor.label
+                and row.study_selection_uid != command.element_uid
+                for row in aggregate.study_elements_selection
+            ):
+                conflict("Another native element already uses the proposed name.")
+
+        if command.operation == "add":
+            element = StudySelectionElementVO.from_input_values(
+                study_uid=study_uid,
+                name=command.successor.label,
+                author_id=self.author,
+                study_compound_dosing_count=0,
+                generate_uid_callback=repo.generate_uid,
+            )
+            aggregate.add_element_selection(element)
+            uid = element.study_selection_uid
+        elif command.operation == "rename":
+            uid = command.element_uid
+            aggregate.update_selection(
+                replace(current, name=command.successor.label, author_id=self.author),
+                self._repos.ct_term_name_repository.term_specific_exists_by_uid,
+            )
+        else:
+            uid = command.element_uid
+            if current.study_compound_dosing_count != 0 or repo.element_specific_has_connected_cell(
+                study_uid, uid
+            ):
+                conflict("The element has dependent study design or dosing records.")
+            aggregate.remove_element_selection(uid)
+
+        properties = {
+            "dto_delivery_intent": command.intent,
+            "dto_element_command": json.dumps(payload),
+            "author_id": self.author,
+            "change_reason": command.reason,
+        }
+        if command.successor:
+            properties["dto_successor_key"] = command.successor.binding_key
+        repo.save(aggregate, self.author, edit_uid=uid, action_properties=properties)
+        receipt = repo.element_dto_receipt(study_uid, command.intent)
+        if (
+            not receipt
+            or receipt["element_uid"] != uid
+            or receipt["operation"] != command.operation
+        ):
+            raise exceptions.BusinessLogicException(
+                msg="The structural change could not be matched to its native audit."
+            )
+        return {"receipt": receipt, "replayed": False}
 
     @db.transaction
     def set_new_order(

@@ -5,6 +5,7 @@ from enum import Enum
 from typing import (
     Annotated,
     Any,
+    Literal,
     NamedTuple,
     Self,
 )
@@ -4657,6 +4658,59 @@ class StudyActivityInstructionBatchOutput(BaseModel):
 
 
 # Study elements
+
+
+class ElementDtoPin(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    binding_key: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    dto_id: Annotated[str, Field(min_length=1, max_length=256)]
+    version: Annotated[str, Field(min_length=1, max_length=128)]
+    content_digest: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+    field_id: Annotated[str, Field(min_length=1, max_length=256)]
+    path: Annotated[str, Field(min_length=1, max_length=1024)]
+    definition_digest: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+    label: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+class ElementDtoCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    operation: Literal["add", "rename", "remove"]
+    intent: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
+    previous_version: Annotated[str, Field(min_length=1, max_length=128)]
+    previous_digest: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+    successor_version: Annotated[str, Field(min_length=1, max_length=128)]
+    successor_digest: Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+    previous: ElementDtoPin | None
+    successor: ElementDtoPin | None
+    element_uid: Annotated[str, Field(min_length=1, max_length=128)] | None
+    expected_revision: AwareDatetime | None
+
+    @model_validator(mode="after")
+    def validate_target(self):
+        is_add = self.operation == "add"
+        if (
+            (self.previous is None) != is_add
+            or (self.element_uid is None) != is_add
+            or (self.expected_revision is None) != is_add
+            or (self.successor is None) != (self.operation == "remove")
+        ):
+            raise ValueError(
+                "The operation requires its exact before and after field and native revision."
+            )
+        if self.previous and self.successor and self.previous.dto_id != self.successor.dto_id:
+            raise ValueError("Choose two revisions of the same DTO.")
+        if (
+            self.previous
+            and (self.previous_version, self.previous_digest)
+            != (self.previous.version, self.previous.content_digest)
+        ) or (
+            self.successor
+            and (self.successor_version, self.successor_digest)
+            != (self.successor.version, self.successor.content_digest)
+        ):
+            raise ValueError("The field must belong to its stated DTO revision.")
+        return self
 
 
 class ElementNameDeliveryReceipt(BaseModel):

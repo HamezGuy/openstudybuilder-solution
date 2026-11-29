@@ -21,6 +21,9 @@ class StudyAction(ClinicalMdrNode):
     # Why the write was made, when the caller gave a reason (FX-OSB-09: study
     # arm Create, Edit and Delete actions).
     change_reason = StringProperty()
+    dto_delivery_intent = StringProperty()
+    dto_element_command = StringProperty()
+    dto_successor_key = StringProperty()
     has_before = RelationshipTo(
         ".study_selections.StudySelection",
         "BEFORE",
@@ -71,7 +74,7 @@ class Create(StudyAction):
 
 
 class Edit(StudyAction):
-    dto_delivery_intent = StringProperty()
+    pass
 
 
 class Archive(StudyAction):

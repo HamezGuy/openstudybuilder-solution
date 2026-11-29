@@ -87,6 +87,7 @@ from clinical_mdr_api.models.study_selections.study_selection import (
     StudySelectionDataSupplierSyncInput,
     StudySelectionElement,
     StudySelectionElementDelivery,
+    ElementDtoCommand,
     StudySelectionElementBatchInput,
     StudySelectionElementBatchOutput,
     StudySelectionElementCreateInput,
@@ -5669,6 +5670,27 @@ def study_arms_copy_from_study(
 
 
 # API endpoints to study elements
+
+
+@router.get(
+    "/studies/{study_uid}/study-elements/dto-deliveries/state",
+    dependencies=[security, rbac.STUDY_READ],
+)
+def get_element_dto_delivery(
+    study_uid: Annotated[str, studyUID],
+    binding_key: Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")],
+    intent: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
+):
+    return StudyElementSelectionService().read_dto_structure(study_uid, binding_key, intent)
+
+
+@router.post(
+    "/studies/{study_uid}/study-elements/dto-deliveries/apply",
+    dependencies=[security, rbac.STUDY_WRITE],
+)
+@decorators.validate_if_study_is_not_locked("study_uid")
+def apply_element_dto_delivery(study_uid: Annotated[str, studyUID], command: ElementDtoCommand):
+    return StudyElementSelectionService().apply_dto_structure(study_uid, command)
 
 
 @router.post(

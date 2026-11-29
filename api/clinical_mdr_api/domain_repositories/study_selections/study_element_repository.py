@@ -1,4 +1,5 @@
 import datetime
+import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -334,6 +335,72 @@ class StudySelectionElementRepository:
         row = rows[0]
         return {**row, "before_revision": convert_to_datetime(row["before_revision"]), "revision": convert_to_datetime(row["revision"])}
 
+    def current_dto_binding(self, study_uid: str, binding_key: str):
+        """Follow the latest structural action on a current element, including edits made by the native UI."""
+        result = db.cypher_query(
+            """
+            MATCH (s:StudyRoot {uid: $study})-[:AUDIT_TRAIL]->(:StudyAction {dto_successor_key: $key})-[:AFTER]->(ever:StudyElement)
+            MATCH (s)-[:LATEST]->(:StudyValue)-[:HAS_STUDY_ELEMENT]->(active:StudyElement {uid: ever.uid})
+            WITH DISTINCT s, active
+            CALL (s, active) {
+              MATCH (s)-[:AUDIT_TRAIL]->(action:StudyAction)-[:AFTER]->(v:StudyElement {uid: active.uid})
+              WHERE action.dto_element_command IS NOT NULL
+              RETURN action ORDER BY action.date DESC LIMIT 1
+            }
+            WITH s, active, action WHERE action.dto_successor_key = $key
+            MATCH (s)-[:AUDIT_TRAIL]->(current:StudyAction)-[:AFTER]->(active)
+            RETURN active.uid AS element_uid, active.name AS name, current.date AS revision, action.dto_element_command AS command,
+                   NOT EXISTS { MATCH (active)-[:STUDY_ELEMENT_HAS_DESIGN_CELL]->(:StudyDesignCell)<-[:HAS_STUDY_DESIGN_CELL]-(:StudyValue)<-[:LATEST]-(s) }
+                   AND NOT EXISTS { MATCH (active)-[:STUDY_ELEMENT_HAS_COMPOUND_DOSING]->(:StudyCompoundDosing)<-[:HAS_STUDY_COMPOUND_DOSING]-(:StudyValue)<-[:LATEST]-(s) } AS can_retire
+            """,
+            {"study": study_uid, "key": binding_key},
+        )
+        rows = utils.db_result_to_list(result)
+        if len(rows) > 1:
+            raise BusinessLogicException(msg="The current element mapping is ambiguous.")
+        if not rows:
+            return None
+        row = rows[0]
+        return {
+            "element_uid": row["element_uid"],
+            "name": row["name"],
+            "revision": convert_to_datetime(row["revision"]),
+            "pin": json.loads(row["command"])["successor"],
+            "can_retire": row["can_retire"],
+        }
+
+    def element_dto_receipt(self, study_uid: str, intent: str):
+        """Read the correlated native action even when the element has since been retired."""
+        result = db.cypher_query(
+            """
+            MATCH (s:StudyRoot {uid: $study})-[:AUDIT_TRAIL]->(a:StudyAction {dto_delivery_intent: $intent})-[:AFTER]->(v:StudyElement)
+            WHERE a.dto_element_command IS NOT NULL
+            OPTIONAL MATCH (a)-[:BEFORE]->(old:StudyElement)
+            OPTIONAL MATCH (s)-[:AUDIT_TRAIL]->(origin:StudyAction)-[:AFTER]->(old)
+            OPTIONAL MATCH (s)-[:LATEST]->(:StudyValue)-[:HAS_STUDY_ELEMENT]->(active:StudyElement {uid: v.uid})
+            OPTIONAL MATCH (s)-[:AUDIT_TRAIL]->(current:StudyAction)-[:AFTER]->(active)
+            RETURN s.uid AS study_uid, a.dto_delivery_intent AS intent, v.uid AS element_uid,
+                   CASE WHEN a:Create THEN 'add' WHEN a:Edit THEN 'rename' WHEN a:Delete THEN 'remove' END AS operation,
+                   old.name AS before, CASE WHEN a:Delete THEN null ELSE v.name END AS after,
+                   origin.date AS before_revision, a.date AS revision, a.author_id AS author_id, a.change_reason AS reason,
+                   a.dto_element_command AS command, active.name AS current_name, current.date AS current_revision
+            """,
+            {"study": study_uid, "intent": intent},
+        )
+        rows = utils.db_result_to_list(result)
+        if len(rows) > 1:
+            raise BusinessLogicException(
+                msg="The native structural delivery has ambiguous audit evidence."
+            )
+        if not rows:
+            return None
+        row = rows[0]
+        row["command"] = json.loads(row["command"])
+        for key in ("before_revision", "revision", "current_revision"):
+            if row[key] is not None:
+                row[key] = convert_to_datetime(row[key])
+        return row
+
     def save(
         self,
         study_selection: StudySelectionElementAR,
@@ -412,6 +479,7 @@ class StudySelectionElementRepository:
                     audit_node,
                     for_deletion=True,
                     before_node=last_study_selection_node,
+                    action_properties=action_properties if selection.study_selection_uid == edit_uid else None,
                 )
 
         # loop through and add selections
@@ -493,8 +561,7 @@ class StudySelectionElementRepository:
             exclude_relationships=[
                 CTTermContext,
             ],
-            author_id=selection.author_id,
-            **(action_properties or {}),
+            **{"author_id": selection.author_id, **(action_properties or {})},
         )
 
     def generate_uid(self) -> str:
