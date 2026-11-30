@@ -51,7 +51,6 @@
         class="filterAutocompleteLabel ml-1"
         :loading="loading"
         :menu-props="{ scrollStrategy: 'close' }"
-        @input="getColumnData(item.columnDataKey || item.key)"
         @update:model-value="filterTable"
       >
         <template v-if="!booleanChoices" #menu-header>
@@ -184,6 +183,7 @@ let columnDataRequestId = 0
 
 watch(searchString, () => {
   if (timeout.value) clearTimeout(timeout.value)
+  if (!menuOpen.value) return
   timeout.value = setTimeout(() => {
     getColumnData(props.item.columnDataKey || props.item.key)
   }, 500)
@@ -214,6 +214,8 @@ watch(
 )
 watch(
   () => {
+    if (!menuOpen.value || !props.loadFilters || isDate(props.item.key))
+      return null
     const fieldKey = props.item.columnDataKey || props.item.key
     return (props.tableItems || [])
       .map((row) => `${row?.status ?? ''}:${_get(row, fieldKey) ?? ''}`)
@@ -221,9 +223,9 @@ watch(
   },
   (newFingerprint, oldFingerprint) => {
     if (
-      props.loadFilters &&
-      newFingerprint !== oldFingerprint &&
-      menuOpen.value
+      oldFingerprint !== null &&
+      newFingerprint !== null &&
+      newFingerprint !== oldFingerprint
     ) {
       getColumnData(props.item.columnDataKey || props.item.key, {
         useBooleanCache: false,
@@ -242,6 +244,9 @@ watch(menuOpen, (open) => {
     }
     bindSlideGroupClose()
   } else {
+    if (timeout.value) clearTimeout(timeout.value)
+    ++columnDataRequestId
+    loading.value = false
     unbindSlideGroupClose()
   }
 })
@@ -280,6 +285,8 @@ function unbindSlideGroupClose() {
 }
 
 onBeforeUnmount(() => {
+  if (timeout.value) clearTimeout(timeout.value)
+  ++columnDataRequestId
   unbindSlideGroupClose()
 })
 
@@ -340,7 +347,7 @@ function getColumnData(value, options = {}) {
     ignoreSearch = false,
     yesNoRetry = false,
   } = options
-  if (!props.resource[0]) {
+  if (!menuOpen.value || !props.resource[0]) {
     return
   }
   if (value === 'actions') {
@@ -533,9 +540,7 @@ function filterTable() {
   }
 }
 
-if (!props.initialData && props.tableItems && props.tableItems.length) {
-  getColumnData(props.item.columnDataKey || props.item.key)
-} else if (props.initialData) {
+if (props.initialData) {
   items.value = [...props.initialData]
 }
 

@@ -2,6 +2,50 @@ import { test, expect } from '@playwright/test'
 import { setupConsoleSpy } from '../helpers/consoleSpy.js'
 import { seedDemoAuth } from '../helpers/seedAuth.js'
 
+test('a filter mounted on a populated table reads choices only when opened', async ({
+  page,
+}) => {
+  await page.addInitScript(seedDemoAuth)
+  await page.addInitScript(() => {
+    window.headerReads = []
+    Object.defineProperty(window, '__demoLastRead', {
+      set(read) {
+        if (read?.path.endsWith('/headers'))
+          window.headerReads.push(read.params.field_name)
+      },
+    })
+  })
+  await page.goto('/library/activities/non-standard-variables')
+  const table = page.locator('[data-cy="data-table"]')
+  await expect(table.locator('tbody tr').first()).toBeVisible({
+    timeout: 15_000,
+  })
+  const menu = table
+    .getByRole('columnheader', { name: 'NSV label' })
+    .getByRole('button')
+    .first()
+  await menu.click()
+  await page
+    .getByRole('button', { name: 'Remove from filter', exact: true })
+    .click()
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    window.headerReads.length = 0
+  })
+  await menu.click()
+  await page.getByRole('button', { name: 'Add to filter', exact: true }).click()
+  await page.keyboard.press('Escape')
+  const filter = page
+    .locator('[data-cy="filter-field"]')
+    .filter({ hasText: 'NSV label' })
+  await expect(filter).toBeVisible()
+  expect(await page.evaluate(() => window.headerReads)).toEqual([])
+  await filter.click()
+  await expect
+    .poll(() => page.evaluate(() => window.headerReads.length))
+    .toBe(1)
+})
+
 // One column filter's trigger is either a v-select (opens a teleported
 // option-list overlay, scoped via the trigger's own aria-controls — see the
 // same technique in nsv-form.smoke.spec.js) or a date-range text field
