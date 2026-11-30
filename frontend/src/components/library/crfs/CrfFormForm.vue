@@ -118,13 +118,11 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import crfs from '@/api/crfs'
 import CrfAliasSelection from '@/components/library/crfs/CrfAliasSelection.vue'
-import CrfTranslatedTextSelection from '@/components/library/crfs/CrfTranslatedTextSelection.vue'
 import HorizontalStepperForm from '@/components/tools/HorizontalStepperForm.vue'
-import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
 import actionTypes from '@/constants/actions'
 import libConstants from '@/constants/libraries'
@@ -135,6 +133,9 @@ import CrfNewVersionSummaryConfirmDialog from '@/components/library/crfs/CrfNewV
 import { useAccessGuard } from '@/composables/accessGuard'
 import { useEditableLibraries } from '@/composables/editableLibraries'
 
+const CrfTranslatedTextSelection = defineAsyncComponent(() =>
+  import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
+)
 const notificationHub = inject('notificationHub')
 const formRules = inject('formRules')
 const roles = inject('roles')

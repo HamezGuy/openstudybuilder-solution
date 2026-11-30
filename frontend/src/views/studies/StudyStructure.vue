@@ -9,54 +9,18 @@
     </div>
     <NavigationTabs :tabs="tabs" @tab-changed="onTabChanged">
       <template #default="{ tabKeys, activePanel }">
-        <v-window-item value="overview">
-          <template v-if="activePanel === 'overview'">
-            <StudyStructureOverview :key="`overview-${tabKeys.overview}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="arms">
-          <template v-if="activePanel === 'arms'">
-            <StudyArmsTable :key="`arms-${tabKeys.arms}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="branches">
-          <template v-if="activePanel === 'branches'">
-            <StudyBranchesTable :key="`branches-${tabKeys.branches}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="cohorts">
-          <template v-if="activePanel === 'cohorts'">
-            <StudyCohortsTable :key="`cohorts-${tabKeys.cohorts}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="epochs">
-          <template v-if="activePanel === 'epochs'">
-            <StudyEpochTable :key="`epochs-${tabKeys.epochs}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="elements">
-          <template v-if="activePanel === 'elements'">
-            <StudyElementsTable :key="`elements-${tabKeys.elements}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="visits">
-          <template v-if="activePanel === 'visits'">
-            <StudyVisitTable :key="`visits-${tabKeys.visits}`" />
-          </template>
-        </v-window-item>
-        <v-window-item value="design_matrix">
-          <template v-if="activePanel === 'design_matrix'">
-            <DesignMatrixTable
-              :key="`design_matrix-${tabKeys.design_matrix}`"
-            />
-          </template>
-        </v-window-item>
-        <v-window-item value="disease_milestones">
-          <template v-if="activePanel === 'disease_milestones'">
-            <DiseaseMilestoneTable
-              :key="`disease_milestones-${tabKeys.disease_milestones}`"
-            />
-          </template>
+        <v-window-item
+          v-for="item in tabs"
+          :key="item.tab"
+          :value="item.tab"
+          role="region"
+          :aria-label="item.name"
+        >
+          <component
+            :is="item.panel"
+            v-if="activePanel === item.tab"
+            :key="`${item.tab}-${tabKeys[item.tab]}`"
+          />
         </v-window-item>
       </template>
     </NavigationTabs>
@@ -66,20 +30,13 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
-import DesignMatrixTable from '@/components/studies/DesignMatrixTable.vue'
-import DiseaseMilestoneTable from '@/components/studies/DiseaseMilestoneTable.vue'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
-import StudyEpochTable from '@/components/studies/StudyEpochTable.vue'
-import StudyArmsTable from '@/components/studies/StudyArmsTable.vue'
-import StudyBranchesTable from '@/components/studies/StudyBranchesTable.vue'
-import StudyVisitTable from '@/components/studies/StudyVisitTable.vue'
-import StudyElementsTable from '@/components/studies/StudyElementsTable.vue'
-import StudyCohortsTable from '@/components/studies/StudyCohortsTable.vue'
-import StudyStructureOverview from '@/components/studies/StudyStructureOverview.vue'
 // import CommentThreadList from '@/components/tools/CommentThreadList.vue'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
+import { VSkeletonLoader } from 'vuetify/components'
+import StudyStructurePanelError from '@/components/studies/StudyStructurePanelError.vue'
 
 const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
@@ -99,18 +56,59 @@ const helpItems = [
 
 const topicPath = ref('')
 
+function panel(loader) {
+  return defineAsyncComponent({
+    loader,
+    loadingComponent: VSkeletonLoader,
+    errorComponent: StudyStructurePanelError,
+  })
+}
+
 const tabs = [
-  { tab: 'overview', name: t('_global.overview') },
-  { tab: 'arms', name: t('Sidebar.study.study_arms') },
-  { tab: 'branches', name: t('Sidebar.study.study_branches') },
-  { tab: 'cohorts', name: t('Sidebar.study.study_cohorts') },
-  { tab: 'epochs', name: t('Sidebar.study.study_epochs') },
-  { tab: 'elements', name: t('Sidebar.study.study_elements') },
-  { tab: 'visits', name: t('Sidebar.study.study_visits') },
-  { tab: 'design_matrix', name: t('Sidebar.study.design_matrix') },
+  {
+    tab: 'overview',
+    name: t('_global.overview'),
+    panel: panel(() => import('@/components/studies/StudyStructureOverview.vue')),
+  },
+  {
+    tab: 'arms',
+    name: t('Sidebar.study.study_arms'),
+    panel: panel(() => import('@/components/studies/StudyArmsTable.vue')),
+  },
+  {
+    tab: 'branches',
+    name: t('Sidebar.study.study_branches'),
+    panel: panel(() => import('@/components/studies/StudyBranchesTable.vue')),
+  },
+  {
+    tab: 'cohorts',
+    name: t('Sidebar.study.study_cohorts'),
+    panel: panel(() => import('@/components/studies/StudyCohortsTable.vue')),
+  },
+  {
+    tab: 'epochs',
+    name: t('Sidebar.study.study_epochs'),
+    panel: panel(() => import('@/components/studies/StudyEpochTable.vue')),
+  },
+  {
+    tab: 'elements',
+    name: t('Sidebar.study.study_elements'),
+    panel: panel(() => import('@/components/studies/StudyElementsTable.vue')),
+  },
+  {
+    tab: 'visits',
+    name: t('Sidebar.study.study_visits'),
+    panel: panel(() => import('@/components/studies/StudyVisitTable.vue')),
+  },
+  {
+    tab: 'design_matrix',
+    name: t('Sidebar.study.design_matrix'),
+    panel: panel(() => import('@/components/studies/DesignMatrixTable.vue')),
+  },
   {
     tab: 'disease_milestones',
     name: t('Sidebar.study.disease_milestones'),
+    panel: panel(() => import('@/components/studies/DiseaseMilestoneTable.vue')),
   },
 ]
 

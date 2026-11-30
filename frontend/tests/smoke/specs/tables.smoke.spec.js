@@ -26,6 +26,36 @@ const TABLE_ROUTES = [
   ],
 ]
 
+test('the first table read is immediate and typing issues only the final search', async ({ page }) => {
+  await page.addInitScript(seedDemoAuth)
+  await page.addInitScript(() => {
+    window.nsvReads = []
+    Object.defineProperty(window, '__demoLastRead', {
+      set(read) {
+        if (read.params?.is_nsv) window.nsvReads.push(read.params)
+      },
+    })
+  })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'))
+  await page.goto('/library/activities/non-standard-variables')
+  const table = page.locator('[data-cy="data-table"]')
+  await expect(table).toBeAttached()
+  await page.clock.runFor(100)
+  await expect(table.locator('tbody tr.v-data-table__tr').first()).toBeVisible()
+  const search = page.locator('[data-cy="search-field"] input')
+  await page.evaluate(() => { window.nsvReads.length = 0 })
+  await search.fill('first')
+  await page.clock.runFor(150)
+  await search.fill('last')
+  await page.clock.runFor(150)
+  expect(await page.evaluate(() => window.nsvReads)).toEqual([])
+  await page.clock.runFor(500)
+  const reads = await page.evaluate(() => window.nsvReads)
+  expect(reads).toHaveLength(1)
+  expect(reads[0].filters).toContain('last')
+})
+
 for (const [label, path] of TABLE_ROUTES) {
   test(`smoke: ${label} table loads at least one data row`, async ({
     page,

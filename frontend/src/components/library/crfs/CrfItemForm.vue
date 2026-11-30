@@ -470,7 +470,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, inject, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import crfs from '@/api/crfs'
@@ -480,8 +480,6 @@ import terms from '@/api/controlledTerminology/terms'
 import HorizontalStepperForm from '@/components/tools/HorizontalStepperForm.vue'
 import controlledTerminology from '@/api/controlledTerminology'
 import CrfAliasSelection from '@/components/library/crfs/CrfAliasSelection.vue'
-import CrfTranslatedTextSelection from '@/components/library/crfs/CrfTranslatedTextSelection.vue'
-import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
 import actionTypes from '@/constants/actions'
 import libConstants from '@/constants/libraries'
@@ -497,6 +495,9 @@ import { useAccessGuard } from '@/composables/accessGuard'
 import { useEditableLibraries } from '@/composables/editableLibraries'
 import { useDragAndDrop } from '@formkit/drag-and-drop/vue'
 
+const CrfTranslatedTextSelection = defineAsyncComponent(() =>
+  import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
+)
 const notificationHub = inject('notificationHub')
 const formRules = inject('formRules')
 const roles = inject('roles')

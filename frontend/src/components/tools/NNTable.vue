@@ -798,6 +798,7 @@ const headerActions = [
 ]
 let timeout
 let savedOptions = {}
+let lastReadSearch = ''
 const savedFilters = ref('{}')
 
 const computedItemsPerPage = computed(() => {
@@ -974,6 +975,7 @@ onUpdated(() => {
 })
 
 onUnmounted(() => {
+  clearTimeout(timeout)
   if (cleanupHeaderListeners) {
     cleanupHeaderListeners()
   }
@@ -1205,14 +1207,13 @@ function filterTable(options) {
   loading.value = true
   if (timeout) clearTimeout(timeout)
 
-  if (options) {
-    savedOptions = { ...savedOptions, ...options }
-  } else {
-    options = savedOptions || {}
-  }
+  const previousSearch = savedOptions.search || ''
+  savedOptions = { ...savedOptions, ...options }
+  options = { ...savedOptions }
+  const requestedSearch = options.search || ''
 
   // Reset to page 1 if search term changes
-  if (options.search && options.search !== (savedOptions.search || '')) {
+  if (requestedSearch !== previousSearch) {
     options.page = 1
     savedOptions.page = 1
     currentPageNumber.value = 1
@@ -1236,7 +1237,10 @@ function filterTable(options) {
   if (options.search) {
     apiParams.set('*', [options.search])
   }
+  // Coalesce Vuetify's option updates in the current turn. Only text input
+  // needs time between keystrokes before issuing its read.
   timeout = setTimeout(() => {
+    lastReadSearch = requestedSearch
     if (options.sortBy === undefined) {
       options.sortBy = sortBy.value
     }
@@ -1267,7 +1271,7 @@ function filterTable(options) {
       savedFilters.value && newFilters !== savedFilters.value
     savedFilters.value = newFilters
     emit('filter', savedFilters.value, options, filtersUpdated)
-  }, 500)
+  }, requestedSearch === lastReadSearch ? 0 : 500)
 }
 async function confirmExport(resolve) {
   if (!selected.value.length) {

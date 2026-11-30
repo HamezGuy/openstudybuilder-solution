@@ -15,9 +15,6 @@ import vuetify from '@/plugins/vuetify'
 import draggable from '@/plugins/draggable'
 import pendo from '@/plugins/pendo'
 
-// QuillEditor enhancements
-import '@/plugins/quillTableBetter'
-
 // Filters
 import filters from '@/filters'
 

@@ -17,6 +17,16 @@ const CRF_ENTITY_CASES = [
   { label: 'CRF form', path: '/library/crf-builder/forms' },
 ]
 
+test('the translation editor loads when its CRF step opens and keeps table support', async ({ page }) => {
+  await page.addInitScript(seedDemoAuth)
+  await page.goto('/library/crf-builder/forms')
+  await page.locator('[data-cy="table-item-action-button"]').first().click()
+  await page.locator('[data-cy="Edit"]').first().click()
+  await page.locator('.v-stepper-item', { hasText: 'Translations' }).click()
+  await expect(page.locator('.ql-editor').first()).toBeVisible()
+  await expect(page.locator('button.ql-table-better').first()).toBeVisible()
+})
+
 for (const { label, path } of CRF_ENTITY_CASES) {
   test(`smoke: ${label} Vendor Extensions step groups attributes by namespace`, async ({
     page,
