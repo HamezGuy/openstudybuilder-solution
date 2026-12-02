@@ -4062,6 +4062,7 @@
         "mismatched_quote": "The reported wording differs from the cited original.",
         "unassessed_quote": "The source has not verified this wording against the original.",
         "reported_reading": "Wording recorded by extraction",
+        "cited_passage": "Literal text at the cited location",
         "historical_review": "This review record is historical. The current source edition determines its status.",
         "family": "Record type",
         "record": "Study record",

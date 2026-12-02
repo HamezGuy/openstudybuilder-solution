@@ -105,6 +105,8 @@ class SourceRow(Model):
                     raise ValueError(
                         "exact review quotation differs from its literal source proof"
                     )
+            if "originalPassage" in review:
+                verify_cited_passage(review, self.evidence, self.exactQuote)
         if self.revision is not None and (
             not str(self.revision).isascii()
             or not str(self.revision).isdigit()
@@ -130,6 +132,7 @@ class SourceCut(Model):
     claimPackageHash: Digest
     activeClaimIds: list[Text]
     heldClaimIds: list[Text] = Field(default_factory=list)
+    reviewPassageVersion: Literal["cited-physical-span/1"] | None = None
     activeEntityIds: list[Text]
     activeRelationshipIds: list[Text]
     withdrawnClaimIds: list[Text]
@@ -141,10 +144,17 @@ class SourceCut(Model):
         data = serialize(self)
         if "heldClaimIds" not in self.model_fields_set:
             data.pop("heldClaimIds", None)
+        if "reviewPassageVersion" not in self.model_fields_set:
+            data.pop("reviewPassageVersion", None)
         return data
 
     @model_validator(mode="after")
     def unique_members(self):
+        if "reviewPassageVersion" in self.model_fields_set and (
+            self.reviewPassageVersion is None
+            or "heldClaimIds" not in self.model_fields_set
+        ):
+            raise ValueError("cited physical spans need a held claim inventory")
         active, withdrawn = set(self.activeClaimIds), set(self.withdrawnClaimIds)
         suppressed = set(self.suppressedPriorDesignClaimIds)
         if (
@@ -238,6 +248,44 @@ def payload(row):
     return row.model_dump(exclude_unset=True)
 
 
+def verify_cited_passage(review, evidence, exact_quote):
+    p, g = review["originalPassage"], review.get("grounding")
+    e = evidence[0] if len(evidence) == 1 else None
+    if not isinstance(p, dict) or not isinstance(g, dict) or not isinstance(e, dict):
+        raise ValueError("cited physical span has no unique source evidence")
+    text = p.get("text")
+    if (
+        exact_quote is not None
+        or g.get("status") != "mismatch"
+        or p.get("basis") != "cited-physical-span"
+        or not isinstance(text, str)
+        or not text.strip()
+        or sha256_bytes(text) != p.get("textSha256")
+        or not p.get("sourceMapArtifactHash")
+        or p["sourceMapArtifactHash"] != g.get("sourceMapArtifactHash")
+        or not p.get("documentVersionId")
+        or p["documentVersionId"] != e.get("documentVersionId")
+        or not isinstance(p.get("documentContentHash"), str)
+        or not p["documentContentHash"]
+        or p["documentContentHash"].removeprefix("sha256:")
+        != str(e.get("documentContentHash")).removeprefix("sha256:")
+        or not p.get("sourceSpanRef")
+        or p["sourceSpanRef"] != e.get("sourceSpanRef")
+        or p.get("tableId") != e.get("tableId")
+        or p.get("cellIdRef") != e.get("cellIdRef")
+        or (
+            p.get("cellIdRef") is not None
+            and any(
+                type(p.get(axis)) is not int
+                or p[axis] < 0
+                or (e.get(axis) is not None and e[axis] != p[axis])
+                for axis in ("rowIndex", "columnIndex")
+            )
+        )
+    ):
+        raise ValueError("cited physical span differs from its source proof")
+
+
 def source_identity(row):
     content = {
         name: value
@@ -267,7 +315,18 @@ def source_identity(row):
                 )
             },
         }
+    without_passage = None
+    if (
+        row.get("kind") == "sourceReview"
+        and "originalPassage" in fields["sourceReview"]
+    ):
+        prior_review = {
+            k: v for k, v in fields["sourceReview"].items() if k != "originalPassage"
+        }
+        prior_row = {**row, "fields": {**fields, "sourceReview": prior_review}}
+        without_passage = sha256_bytes(canonical_json(prior_row))
     return {
+        "withoutPassage": without_passage,
         "factId": row.get("factId"),
         "revision": str(row["revision"]) if row.get("revision") is not None else None,
         "sourceHash": sha256_bytes(canonical_json(content)),
@@ -408,7 +467,8 @@ class NativeProjectionStore:
                CREATE (b)-[:HAS_PROJECTION_CHUNK]->(c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant,row_count:$count})
                WITH c UNWIND $items AS i
                CREATE (c)-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow {unit_id:i.unit,kind:i.kind,source_status:i.status,
-                   has_warnings:i.warnings,payload:i.payload,payload_hash:i.hash,position:i.position,fact_id:i.factId,revision:i.revision,source_hash:i.sourceHash}) RETURN count(r)""",
+                   has_warnings:i.warnings,payload:i.payload,payload_hash:i.hash,position:i.position,fact_id:i.factId,revision:i.revision,
+                   source_hash:i.sourceHash,without_passage:i.withoutPassage}) RETURN count(r)""",
             params,
         )
         if result != [[len(rows)]]:
@@ -418,7 +478,7 @@ class NativeProjectionStore:
         rows, _ = db.cypher_query(
             """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_PROJECTION_CHUNK]->
                     (c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant})-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow)
-               RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash ORDER BY r.position""",
+               RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash,r.without_passage ORDER BY r.position""",
             {
                 "binding": binding,
                 "study": scope.semanticStudyId,
@@ -439,6 +499,7 @@ class NativeProjectionStore:
                         "factId",
                         "revision",
                         "sourceHash",
+                        "withoutPassage",
                     ),
                     row,
                     strict=True,
@@ -693,6 +754,10 @@ class WorkingProjection:
             prior = self.read(uid, 0, 0) if scope["generation"] else None
             cut = edition.cut.model_dump()
             has_reviews = "heldClaimIds" in cut
+            passage_version = cut.get("reviewPassageVersion")
+            if prior and "reviewPassageVersion" in prior["cut"] and not passage_version:
+                refuse("SOURCE_CUT_REVIEW_PASSAGE_VERSION_MISSING")
+            held_cut = {k: v for k, v in cut.items() if k != "reviewPassageVersion"}
             if prior and "heldClaimIds" in prior["cut"] and not has_reviews:
                 refuse("SOURCE_CUT_REVIEW_INVENTORY_MISSING")
             review_upgrade = bool(
@@ -701,18 +766,23 @@ class WorkingProjection:
                 and has_reviews
                 and "heldClaimIds" not in prior["cut"]
                 and prior["cut"]
-                == {k: v for k, v in cut.items() if k != "heldClaimIds"}
+                == {k: v for k, v in held_cut.items() if k != "heldClaimIds"}
+            )
+            passage_upgrade = bool(
+                same_cut and prior and passage_version and prior["cut"] == held_cut
             )
             if (
                 same_cut
                 and not review_upgrade
+                and not passage_upgrade
                 and (not prior or prior["cut"] != cut or prior["coverage"] != "partial")
             ):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
             edition_id = self.store.begin_edition(scope, edition, request.digest, actor)
             observed, seen, retained_proofs, repaired = set(), {}, {}, set()
-            active, withdrawn = set(edition.cut.activeClaimIds), set(
-                edition.cut.withdrawnClaimIds
+            active, withdrawn = (
+                set(edition.cut.activeClaimIds),
+                set(edition.cut.withdrawnClaimIds),
             )
             suppressed = set(edition.cut.suppressedPriorDesignClaimIds)
             eligible = {
@@ -765,6 +835,7 @@ class WorkingProjection:
                         or member["status"] != "observed"
                         or member["kind"] != "sourceReview"
                         or not member["warnings"]
+                        or (member.get("withoutPassage") and not passage_version)
                     ):
                         refuse("SOURCE_REVIEW_CUT_DIFFERS", 422)
                     if family in eligible and member["status"] == "observed":
@@ -786,7 +857,7 @@ class WorkingProjection:
                 family, _, identifier = unit.partition(":")
                 if unit in seen:
                     if (
-                        review_upgrade
+                        (review_upgrade or passage_upgrade)
                         and family != "review"
                         and (member["payloadHash"], member["status"])
                         != (seen[unit]["payloadHash"], seen[unit]["status"])
@@ -799,6 +870,12 @@ class WorkingProjection:
                         and member["status"] == "observed"
                         and (seen[unit]["payloadHash"], seen[unit]["status"])
                         != (member["payloadHash"], "observed")
+                        and not (
+                            passage_upgrade
+                            and seen[unit].get("withoutPassage")
+                            == member["payloadHash"]
+                            and seen[unit]["status"] == "observed"
+                        )
                     ):
                         refuse("SOURCE_CUT_REPLAY_DIFFERS")
                     if (
@@ -810,10 +887,8 @@ class WorkingProjection:
                     seen.pop(unit)
                     continue
                 if (
-                    review_upgrade
-                    and family != "review"
-                    and member["status"] == "observed"
-                ):
+                    passage_upgrade or (review_upgrade and family != "review")
+                ) and member["status"] == "observed":
                     refuse("SOURCE_CUT_REPLAY_DIFFERS")
                 if (family in {"claim", "review"} and identifier in suppressed) or (
                     family in {"entity", "relationship"}
@@ -848,7 +923,15 @@ class WorkingProjection:
 
             if review_upgrade and any(not unit.startswith("review:") for unit in seen):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
-            if same_cut and not review_upgrade and not seen and not repaired:
+            if passage_upgrade and seen:
+                refuse("SOURCE_CUT_REPLAY_DIFFERS")
+            if (
+                same_cut
+                and not review_upgrade
+                and not passage_upgrade
+                and not seen
+                and not repaired
+            ):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
 
             def summary(stats, kinds, missing):

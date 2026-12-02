@@ -56,6 +56,10 @@
                     <strong>{{ $t('WorkingSourceSchedule.reported_reading') }}</strong>
                     <p>{{ row.fields.sourceText }}</p>
                   </div>
+                  <div v-if="row.kind === 'sourceReview' && row.fields.sourceReview?.originalPassage">
+                    <strong>{{ $t('WorkingSourceSchedule.cited_passage') }}</strong>
+                    <blockquote>{{ row.fields.sourceReview.originalPassage.text }}</blockquote>
+                  </div>
                   <pre class="source-proof">{{
                     JSON.stringify(row, null, 2)
                   }}</pre>

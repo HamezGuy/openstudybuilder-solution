@@ -173,6 +173,7 @@ def manifest(
     relationships=(),
     suppressed=(),
     held=None,
+    passage_version=None,
     **scope,
 ):
     edition = {
@@ -184,6 +185,7 @@ def manifest(
             "claimPackageHash": digest(revision),
             "activeClaimIds": list(active),
             **({"heldClaimIds": list(held)} if held is not None else {}),
+            **({"reviewPassageVersion": passage_version} if passage_version else {}),
             "activeEntityIds": list(entities),
             "activeRelationshipIds": list(relationships),
             "withdrawnClaimIds": list(withdrawn),
@@ -565,6 +567,60 @@ def held_observation(ident, *, quote=None, revision=1):
         },
         warnings=["The original statement requires source review."],
     )
+
+
+def test_cited_passage_enriches_only_a_verified_physical_span_on_an_unchanged_review():
+    service = WorkingProjection(MemoryStore())
+    observation = held_observation("pending")
+    evidence = {
+        "documentVersionId": "doc",
+        "documentContentHash": digest("doc"),
+        "sourceSpanRef": "span",
+    }
+    observation["evidence"] = [evidence]
+    review = observation["fields"]["sourceReview"]
+    review["grounding"]["sourceMapArtifactHash"] = digest("map")
+    original = manifest([stage(service, [observation])], 0, "3", held=["pending"])
+    put(service, original)
+    prior = deepcopy(observation)
+    text = "Absolute neutrophil count less than 1,500/\u00b5L at screening"
+    passage = {
+        "basis": "cited-physical-span",
+        **evidence,
+        "sourceMapArtifactHash": digest("map"),
+        "text": text,
+        "textSha256": sha256_bytes(text),
+    }
+    review["originalPassage"] = passage
+    for replacement in (
+        dict(passage, text=text.replace("\u00b5", "")),
+        dict(passage, sourceSpanRef="other"),
+    ):
+        review["originalPassage"] = replacement
+        with pytest.raises(ValueError, match="source proof"):
+            chunk([observation])
+    review["originalPassage"] = passage
+
+    def edition(row, generation):
+        return manifest(
+            [stage(service, [row])],
+            generation,
+            "3",
+            held=["pending"],
+            passage_version="cited-physical-span/1",
+        )
+
+    with pytest.raises(HTTPException, match="SOURCE_CUT_REPLAY_DIFFERS"):
+        put(service, edition(dict(observation, label="unrelated change"), 1))
+    put(service, edition(observation, 1))
+    updated = service.read("Study_1", 0, 10)["items"][0]
+    assert updated["exactQuote"] is None and updated["fields"]["sourceText"] == "100 mg"
+    assert updated["fields"]["sourceReview"]["originalPassage"] == passage
+    assert service.read("Study_1", 0, 10, 1)["items"][0] == prior
+    with pytest.raises(
+        HTTPException, match="SOURCE_CUT_REVIEW_PASSAGE_VERSION_MISSING"
+    ):
+        put(service, manifest([stage(service, [prior])], 2, "3", held=["pending"]))
 
 
 def test_source_review_upgrade_preserves_every_prior_observation_and_rejects_misattribution():
