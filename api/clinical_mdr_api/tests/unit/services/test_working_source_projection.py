@@ -172,6 +172,7 @@ def manifest(
     entities=(),
     relationships=(),
     suppressed=(),
+    held=None,
     **scope,
 ):
     edition = {
@@ -182,6 +183,7 @@ def manifest(
             "revision": revision,
             "claimPackageHash": digest(revision),
             "activeClaimIds": list(active),
+            **({"heldClaimIds": list(held)} if held is not None else {}),
             "activeEntityIds": list(entities),
             "activeRelationshipIds": list(relationships),
             "withdrawnClaimIds": list(withdrawn),
@@ -533,3 +535,125 @@ def test_claim_revision_pins_source_envelope_while_native_mapping_can_advance():
             ),
         )
     assert service.store.version == 2
+
+
+def held_observation(ident, *, quote=None, revision=1):
+    return row(
+        "review:" + ident,
+        "sourceReview",
+        claimId=ident,
+        factId="fact-" + ident,
+        revision=revision,
+        exactQuote=quote,
+        fields={
+            "claimRevisionId": "revision-" + ident,
+            "claimHash": digest("claim-" + ident),
+            "factHash": digest("fact-" + ident),
+            "packageVersionId": "original-package",
+            "assertionType": "PROTOCOL_STATEMENT",
+            "sourceText": "100 mg",
+            "sourceFields": {"arm": "Arm A", "dose": "100 mg"},
+            "sourceReview": {
+                "disposition": "quarantined",
+                "reason": "source_review_required",
+                "grounding": {
+                    "status": "exact" if quote else "mismatch",
+                    "matchBasis": "verbatim" if quote else None,
+                    "textSha256": sha256_bytes("100 mg") if quote else None,
+                },
+            },
+        },
+        warnings=["The original statement requires source review."],
+    )
+
+
+def test_source_review_upgrade_preserves_every_prior_observation_and_rejects_misattribution():
+    service = WorkingProjection(MemoryStore())
+    primary = row("claim:active", revision=1, factId="accepted")
+    held = held_observation("pending")
+    original = manifest([stage(service, [primary])], 0, "3", ["active"])
+    assert "heldClaimIds" not in original.edition.model_dump()["cut"]
+    put(service, original)
+    for candidate in (
+        [held],
+        [dict(primary, label="changed"), held],
+        [primary, row("artifact:spurious"), held],
+    ):
+        with pytest.raises(HTTPException, match="SOURCE_CUT_REPLAY_DIFFERS"):
+            put(
+                service,
+                manifest(
+                    [stage(service, candidate)], 1, "3", ["active"], held=["pending"]
+                ),
+            )
+        assert service.read("Study_1", 0, 10)["items"] == [primary]
+    with pytest.raises(HTTPException, match="SOURCE_REVIEW_CUT_DIFFERS"):
+        put(
+            service,
+            manifest(
+                [stage(service, [primary, held])], 1, "3", ["active"], held=["other"]
+            ),
+        )
+    with pytest.raises(ValueError):
+        manifest([], 1, "3", ["pending"], held=["pending"])
+    with pytest.raises(ValueError):
+        stage(service, [dict(held, exactQuote="100 mg")])
+    with pytest.raises(ValueError):
+        stage(
+            service,
+            [dict(held_observation("pending", quote="100 mg"), exactQuote="50 mg")],
+        )
+    accepted = manifest(
+        [stage(service, [primary, held])], 1, "3", ["active"], held=["pending"]
+    )
+    put(service, accepted)
+    state = put(service, accepted)
+    assert state["generation"] == 2 and state["byKind"]["sourceReview"] == 1
+    assert state["missingByUnitKind"]["review"] == 0 and state["rowsWithWarnings"] == 1
+    assert (
+        "review"
+        not in service.read("Study_1", 0, 0, schedule_only=True)["missingByUnitKind"]
+    )
+    assert {r["unitId"]: r for r in service.read("Study_1", 0, 10)["items"]} == {
+        r["unitId"]: r for r in [primary, held]
+    }
+    assert service.read("Study_1", 0, 10, 1)["items"] == [primary]
+    with pytest.raises(HTTPException, match="SOURCE_CUT_REVIEW_INVENTORY_MISSING"):
+        put(service, manifest([stage(service, [primary])], 2, "4", ["active"]))
+
+
+def test_newer_cuts_preserve_review_evidence_and_separate_active_held_and_withdrawn_states():
+    service = WorkingProjection(MemoryStore())
+    primary = row("claim:dose", revision=1, factId="fact-dose")
+    review = held_observation("dose", revision=2)
+    put(service, manifest([stage(service, [primary])], 0, "1", ["dose"], held=[]))
+    state = put(
+        service,
+        manifest([stage(service, [review])], 1, "2", [], held=["dose", "missing"]),
+    )
+    assert state["missingByUnitKind"]["review"] == 1 and state["retained"] == 1
+    rows = {r["unitId"]: r for r in service.read("Study_1", 0, 10)["items"]}
+    assert (
+        rows["claim:dose"]["sourceStatus"] == "retained"
+        and rows["review:dose"] == review
+    )
+    improved = held_observation("dose", quote="100 mg", revision=2)
+    improved["fields"]["packageVersionId"] = "next-package"
+    put(service, manifest([stage(service, [improved])], 2, "3", [], held=["dose"]))
+    for bad in (
+        held_observation("dose", revision=1),
+        dict(improved, fields={**improved["fields"], "factHash": digest("changed")}),
+    ):
+        with pytest.raises(HTTPException, match="CLAIM_REVISION"):
+            put(service, manifest([stage(service, [bad])], 3, "4", [], held=["dose"]))
+    put(
+        service,
+        manifest(
+            [stage(service, [dict(primary, revision=3)])], 3, "4", ["dose"], held=[]
+        ),
+    )
+    rows = {r["unitId"]: r for r in service.read("Study_1", 0, 10)["items"]}
+    assert rows["review:dose"] == {**improved, "sourceStatus": "withdrawn"}
+    assert rows["claim:dose"]["sourceStatus"] == "observed"
+    put(service, manifest([], 4, "5", [], held=[], suppressed=["dose"]))
+    assert service.read("Study_1", 0, 10)["items"] == []

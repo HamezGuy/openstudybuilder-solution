@@ -8,7 +8,14 @@ from typing import Annotated, Literal, Protocol
 
 from fastapi import HTTPException
 from neomodel import db
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    model_serializer,
+    model_validator,
+)
 
 from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
     canonical_json,
@@ -60,6 +67,44 @@ class SourceRow(Model):
     def claim_identity(self):
         if self.unitId.startswith("claim:") and self.claimId != self.unitId[6:]:
             raise ValueError("claim unit and claim identity differ")
+        if self.unitId.startswith("review:") or self.kind == "sourceReview":
+            review = self.fields.get("sourceReview")
+            if (
+                self.kind != "sourceReview"
+                or not self.claimId
+                or self.unitId != "review:" + self.claimId
+                or not self.factId
+                or self.revision is None
+                or not self.warnings
+                or not isinstance(review, dict)
+                or review.get("disposition") != "quarantined"
+                or not isinstance(review.get("reason"), str)
+                or not review["reason"].strip()
+                or not all(
+                    isinstance(self.fields.get(key), str) and self.fields[key]
+                    for key in (
+                        "claimRevisionId",
+                        "claimHash",
+                        "factHash",
+                        "packageVersionId",
+                    )
+                )
+            ):
+                raise ValueError(
+                    "source review observation needs its claim, fact revision and warning"
+                )
+            if self.exactQuote is not None:
+                grounding = review.get("grounding")
+                if (
+                    not isinstance(grounding, dict)
+                    or grounding.get("status") != "exact"
+                    or grounding.get("matchBasis") != "verbatim"
+                    or self.exactQuote != self.fields.get("sourceText")
+                    or grounding.get("textSha256") != sha256_bytes(self.exactQuote)
+                ):
+                    raise ValueError(
+                        "exact review quotation differs from its literal source proof"
+                    )
         if self.revision is not None and (
             not str(self.revision).isascii()
             or not str(self.revision).isdigit()
@@ -84,17 +129,28 @@ class SourceCut(Model):
     revision: Revision
     claimPackageHash: Digest
     activeClaimIds: list[Text]
+    heldClaimIds: list[Text] = Field(default_factory=list)
     activeEntityIds: list[Text]
     activeRelationshipIds: list[Text]
     withdrawnClaimIds: list[Text]
     suppressedPriorDesignClaimIds: list[Text]
+
+    @model_serializer(mode="wrap")
+    def serialized_cut(self, serialize):
+        # Older cut digests cover precisely the fields originally supplied.
+        data = serialize(self)
+        if "heldClaimIds" not in self.model_fields_set:
+            data.pop("heldClaimIds", None)
+        return data
 
     @model_validator(mode="after")
     def unique_members(self):
         active, withdrawn = set(self.activeClaimIds), set(self.withdrawnClaimIds)
         suppressed = set(self.suppressedPriorDesignClaimIds)
         if (
-            len(suppressed) != len(self.suppressedPriorDesignClaimIds)
+            self.heldClaimIds != sorted(set(self.heldClaimIds))
+            or set(self.heldClaimIds) & (active | withdrawn | suppressed)
+            or len(suppressed) != len(self.suppressedPriorDesignClaimIds)
             or suppressed & (active | withdrawn)
             or len(active) != len(self.activeClaimIds)
             or len(withdrawn) != len(self.withdrawnClaimIds)
@@ -191,6 +247,26 @@ def source_identity(row):
     mapping = row.get("mapping")
     if isinstance(mapping, dict) and "sourceHash" in mapping:
         content["mapping"] = {"sourceHash": mapping["sourceHash"]}
+    if row.get("kind") == "sourceReview":
+        # A later signed package can improve locator information for the same
+        # immutable reading. The complete row still participates in its chunk hash.
+        fields = row["fields"]
+        content = {
+            "claimId": row["claimId"],
+            "factId": row["factId"],
+            "revision": row["revision"],
+            **{
+                key: fields.get(key)
+                for key in (
+                    "claimRevisionId",
+                    "claimHash",
+                    "factHash",
+                    "assertionType",
+                    "sourceFields",
+                    "sourceText",
+                )
+            },
+        }
     return {
         "factId": row.get("factId"),
         "revision": str(row["revision"]) if row.get("revision") is not None else None,
@@ -615,13 +691,24 @@ class WorkingProjection:
             ):
                 refuse("SOURCE_REVISION_NOT_NEWER")
             prior = self.read(uid, 0, 0) if scope["generation"] else None
-            if same_cut:
-                if (
-                    not prior
-                    or prior["cut"] != edition.cut.model_dump()
-                    or prior["coverage"] != "partial"
-                ):
-                    refuse("SOURCE_CUT_REPLAY_DIFFERS")
+            cut = edition.cut.model_dump()
+            has_reviews = "heldClaimIds" in cut
+            if prior and "heldClaimIds" in prior["cut"] and not has_reviews:
+                refuse("SOURCE_CUT_REVIEW_INVENTORY_MISSING")
+            review_upgrade = bool(
+                same_cut
+                and prior
+                and has_reviews
+                and "heldClaimIds" not in prior["cut"]
+                and prior["cut"]
+                == {k: v for k, v in cut.items() if k != "heldClaimIds"}
+            )
+            if (
+                same_cut
+                and not review_upgrade
+                and (not prior or prior["cut"] != cut or prior["coverage"] != "partial")
+            ):
+                refuse("SOURCE_CUT_REPLAY_DIFFERS")
             edition_id = self.store.begin_edition(scope, edition, request.digest, actor)
             observed, seen, retained_proofs, repaired = set(), {}, {}, set()
             active, withdrawn = set(edition.cut.activeClaimIds), set(
@@ -633,6 +720,8 @@ class WorkingProjection:
                 "entity": set(edition.cut.activeEntityIds),
                 "relationship": set(edition.cut.activeRelationshipIds),
             }
+            if has_reviews:
+                eligible["review"] = set(edition.cut.heldClaimIds)
             counts, schedule = Counter(), Counter()
             by_kind, schedule_kinds = Counter(), Counter()
 
@@ -671,6 +760,13 @@ class WorkingProjection:
                         and identifier not in eligible[family]
                     ):
                         refuse("GRAPH_UNIT_OUT_OF_DESIGN_SCOPE", 422)
+                    if family == "review" and (
+                        identifier not in eligible.get("review", set())
+                        or member["status"] != "observed"
+                        or member["kind"] != "sourceReview"
+                        or not member["warnings"]
+                    ):
+                        refuse("SOURCE_REVIEW_CUT_DIFFERS", 422)
                     if family in eligible and member["status"] == "observed":
                         observed.add(unit)
                     if unit.startswith("claim:"):
@@ -689,7 +785,14 @@ class WorkingProjection:
                 unit = member["unit"]
                 family, _, identifier = unit.partition(":")
                 if unit in seen:
-                    if family == "claim":
+                    if (
+                        review_upgrade
+                        and family != "review"
+                        and (member["payloadHash"], member["status"])
+                        != (seen[unit]["payloadHash"], seen[unit]["status"])
+                    ):
+                        refuse("SOURCE_CUT_REPLAY_DIFFERS")
+                    if family in {"claim", "review"}:
                         verify_claim_revision(member, seen[unit])
                     if (
                         same_cut
@@ -706,12 +809,16 @@ class WorkingProjection:
                         repaired.add(unit)
                     seen.pop(unit)
                     continue
-                if (family == "claim" and identifier in suppressed) or (
+                if (
+                    review_upgrade
+                    and family != "review"
+                    and member["status"] == "observed"
+                ):
+                    refuse("SOURCE_CUT_REPLAY_DIFFERS")
+                if (family in {"claim", "review"} and identifier in suppressed) or (
                     family in {"entity", "relationship"}
                     and identifier not in eligible[family]
                 ):
-                    if family == "claim":
-                        suppressed.discard(identifier)
                     counts["outOfScope"] += 1
                     if member["kind"] in SCHEDULE_KINDS:
                         schedule["outOfScope"] += 1
@@ -720,7 +827,11 @@ class WorkingProjection:
                     member["status"] = (
                         "withdrawn"
                         if member["status"] == "withdrawn"
-                        or (unit.startswith("claim:") and unit[6:] in withdrawn)
+                        or (family == "claim" and identifier in withdrawn)
+                        or (
+                            family == "review"
+                            and (identifier in active or identifier in withdrawn)
+                        )
                         else "retained"
                     )
                 elif member["status"] == "observed":
@@ -735,7 +846,9 @@ class WorkingProjection:
             if carry:
                 self.store.link(edition_id, carry)
 
-            if same_cut and not seen and not repaired:
+            if review_upgrade and any(not unit.startswith("review:") for unit in seen):
+                refuse("SOURCE_CUT_REPLAY_DIFFERS")
+            if same_cut and not review_upgrade and not seen and not repaired:
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
 
             def summary(stats, kinds, missing):
@@ -779,7 +892,11 @@ class WorkingProjection:
             }
             result = summary(counts, by_kind, missing)
             # Missing active claims have unknown kinds until their source arrives.
-            result["scheduleSummary"] = summary(schedule, schedule_kinds, missing)
+            result["scheduleSummary"] = summary(
+                schedule,
+                schedule_kinds,
+                {k: v for k, v in missing.items() if k != "review"},
+            )
             self.store.publish(request.bindingId, edition_id, result)
             return self.read(uid, 0, 0)
 

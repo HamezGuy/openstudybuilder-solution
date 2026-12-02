@@ -4056,6 +4056,13 @@
     "WorkingSourceSchedule": {
         "title": "Protocol source schedule",
         "all_title": "Study source records",
+        "review_record": "Reading under review",
+        "review_required": "This reading requires source review before it can guide study conduct.",
+        "normalized_quote": "The cited text matches after normalization. Check the individual passages and their context.",
+        "mismatched_quote": "The reported wording differs from the cited original.",
+        "unassessed_quote": "The source has not verified this wording against the original.",
+        "reported_reading": "Wording recorded by extraction",
+        "historical_review": "This review record is historical. The current source edition determines its status.",
         "family": "Record type",
         "record": "Study record",
         "coverage": "{retained} records carried forward · {withdrawn} withdrawn · {missing} current source records awaiting delivery",

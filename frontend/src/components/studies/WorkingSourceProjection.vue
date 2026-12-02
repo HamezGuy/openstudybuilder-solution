@@ -33,11 +33,11 @@
           </thead>
           <tbody>
             <tr v-for="row in page.items" :key="row.unitId">
-              <td>{{ scheduleOnly ? row.fields.visitLabel || (row.kind === 'STUDY_VISIT' && row.label) || row.visitId || '—' : row.kind }}</td>
+              <td>{{ scheduleOnly ? row.fields.visitLabel || (row.kind === 'STUDY_VISIT' && row.label) || row.visitId || '—' : row.kind === 'sourceReview' ? $t('WorkingSourceSchedule.review_record') : row.kind }}</td>
               <td>{{ scheduleOnly ? row.activity || row.activityId || '—' : row.label || row.unitId }}</td>
               <td>
                 <p v-if="row.sourceStatus === 'retained'" class="text-warning">{{ $t('WorkingSourceSchedule.retained') }}</p>
-                <p v-if="row.sourceStatus === 'withdrawn'" class="text-warning">{{ $t('WorkingSourceSchedule.withdrawn') }}</p>
+                <p v-if="row.sourceStatus === 'withdrawn'" class="text-warning">{{ $t(row.kind === 'sourceReview' ? 'WorkingSourceSchedule.historical_review' : 'WorkingSourceSchedule.withdrawn') }}</p>
                 <div
                   v-for="warning in row.warnings"
                   :key="warning"
@@ -52,6 +52,10 @@
                   <blockquote v-if="row.exactQuote">
                     {{ row.exactQuote }}
                   </blockquote>
+                  <div v-else-if="row.kind === 'sourceReview' && row.fields.sourceText">
+                    <strong>{{ $t('WorkingSourceSchedule.reported_reading') }}</strong>
+                    <p>{{ row.fields.sourceText }}</p>
+                  </div>
                   <pre class="source-proof">{{
                     JSON.stringify(row, null, 2)
                   }}</pre>
@@ -101,6 +105,10 @@ const size = 25
 let controller
 
 function warningText(reason) {
+  if (reason === 'SOURCE_REVIEW_REQUIRED') return t('WorkingSourceSchedule.review_required')
+  if (reason === 'SOURCE_QUOTATION_NORMALIZED') return t('WorkingSourceSchedule.normalized_quote')
+  if (reason === 'SOURCE_QUOTATION_MISMATCH') return t('WorkingSourceSchedule.mismatched_quote')
+  if (reason === 'SOURCE_QUOTATION_UNASSESSED') return t('WorkingSourceSchedule.unassessed_quote')
   if (reason.startsWith('DEPENDENCY_UNRESOLVED:visit:')) return t('WorkingSourceSchedule.unplaced_visit')
   if (reason.startsWith('VISIT_SOURCE_PREREQUISITES_UNRESOLVED:')) return t('WorkingSourceSchedule.unresolved_visit')
   return reason.replaceAll('_', ' ').replaceAll('+', ', ').replace(':', ' · ')
