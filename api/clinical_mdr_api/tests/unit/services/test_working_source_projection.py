@@ -1,0 +1,499 @@
+from copy import deepcopy
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from fastapi import HTTPException
+
+from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
+    canonical_json,
+    sha256_bytes,
+)
+from clinical_mdr_api.routers.studies import study_activity_schedule as routes
+from clinical_mdr_api.services.studies.working_source_projection import (
+    ChunkWrite,
+    ProjectionWrite,
+    WorkingProjection,
+    source_identity,
+)
+from common.auth.models import WorkingSourceProjectionScope
+
+SCOPE = {
+    "platformStudyId": "project",
+    "semanticTenantId": "csl-tenant",
+    "semanticStudyId": "csl-study",
+    "osbStudyUid": "Study_1",
+}
+
+
+def digest(value):
+    return sha256_bytes(canonical_json(value))
+
+
+class MemoryStore:
+    def __init__(self):
+        self.chunks, self.editions, self.version = {}, {}, 0
+        self.active = True
+        self.draft = True
+
+    def write_locked(self, _uid, action):
+        backup = deepcopy((self.chunks, self.editions, self.version))
+        try:
+            return action()
+        except Exception:
+            self.chunks, self.editions, self.version = backup
+            raise
+
+    def scope(self, uid):
+        if uid != SCOPE["osbStudyUid"] or not self.active:
+            return None
+        current = self.editions.get(self.version, {})
+        return dict(
+            bindingId="binding",
+            isDraft=self.draft,
+            platformStudyId="project",
+            tenantId="tenant",
+            generation=self.version,
+            digest=current.get("digest"),
+            revision=current.get("cut", {}).get("revision"),
+            semanticStudyId=current.get("semanticStudyId"),
+            semanticTenantId=current.get("semanticTenantId"),
+        )
+
+    def edition(self, binding, generation):
+        assert binding == "binding"
+        row = deepcopy(self.editions.get(generation))
+        if row:
+            row.pop("members")
+        return row
+
+    def stage(self, binding, scope, chunk, rows):
+        key = binding, scope.semanticStudyId, scope.semanticTenantId, chunk
+        self.chunks.setdefault(
+            key, [row.model_dump(exclude_unset=True) for row in rows]
+        )
+
+    def chunk_members(self, binding, scope, chunk):
+        values = self.chunks.get(
+            (binding, scope.semanticStudyId, scope.semanticTenantId, chunk), []
+        )
+        return [
+            {
+                "id": (chunk, i),
+                "unit": row["unitId"],
+                "kind": row["kind"],
+                "status": row["sourceStatus"],
+                "warnings": bool(row["warnings"]),
+                "payloadHash": digest(row),
+                **source_identity(row),
+            }
+            for i, row in enumerate(values)
+        ]
+
+    def previous_members(self, _binding, version):
+        return sorted(
+            deepcopy(self.editions.get(version, {}).get("members", [])),
+            key=lambda row: row["unit"],
+        )
+
+    def begin_edition(self, scope, edition, edition_digest, actor):
+        assert actor == "worker" and scope == self.scope("Study_1")
+        version = self.version + 1
+        self.editions[version] = dict(
+            members=[],
+            digest=edition_digest,
+            semanticStudyId=edition.semanticStudyId,
+            semanticTenantId=edition.semanticTenantId,
+            cut=edition.cut.model_dump(),
+        )
+        return version
+
+    def link(self, edition, members):
+        self.editions[edition]["members"].extend(deepcopy(members))
+
+    def publish(self, _binding, edition, summary):
+        self.editions[edition].update(summary)
+        self.version = edition
+
+    def page(self, binding, generation, offset, limit, kinds):
+        members = [
+            r
+            for r in self.previous_members(binding, generation)
+            if not kinds or r["kind"] in kinds
+        ]
+        result = []
+        for member in members[offset : offset + limit]:
+            chunk, i = member["id"]
+            row = self.chunks[
+                (binding, SCOPE["semanticStudyId"], SCOPE["semanticTenantId"], chunk)
+            ][i]
+            result.append(
+                {
+                    "row": deepcopy(row),
+                    "status": member["status"],
+                    "originalStatus": row["sourceStatus"],
+                    "payloadHash": member["payloadHash"],
+                }
+            )
+        return result
+
+
+def row(unit, kind="STUDY_VISIT", **changes):
+    return {
+        "unitId": unit,
+        "kind": kind,
+        **({"claimId": unit[6:]} if unit.startswith("claim:") else {}),
+        "sourceStatus": "observed",
+        "label": None,
+        "fields": {"exact": "±3"},
+        "evidence": [{"cell": "A:12"}],
+        "warnings": [],
+        **changes,
+    }
+
+
+def chunk(rows, **scope):
+    body = {"bindingId": "binding", "scope": {**SCOPE, **scope}, "rows": rows}
+    return digest(rows), ChunkWrite.model_validate(body)
+
+
+def stage(service, rows):
+    key, request = chunk(rows)
+    return service.stage("Study_1", "tenant", key, request)
+
+
+def manifest(
+    chunks,
+    expected,
+    revision,
+    active=(),
+    withdrawn=(),
+    *,
+    entities=(),
+    relationships=(),
+    suppressed=(),
+    **scope,
+):
+    edition = {
+        **SCOPE,
+        **scope,
+        "authority": "source-observation",
+        "cut": {
+            "revision": revision,
+            "claimPackageHash": digest(revision),
+            "activeClaimIds": list(active),
+            "activeEntityIds": list(entities),
+            "activeRelationshipIds": list(relationships),
+            "withdrawnClaimIds": list(withdrawn),
+            "suppressedPriorDesignClaimIds": list(suppressed),
+        },
+        "chunks": chunks,
+    }
+    return ProjectionWrite.model_validate(
+        {
+            "edition": edition,
+            "digest": digest(edition),
+            "bindingId": "binding",
+            "expectedGeneration": expected,
+        }
+    )
+
+
+def put(service, req):
+    return service.replace("Study_1", "tenant", "worker", req)
+
+
+def test_unbound_pending_immutable_chunks_and_complete_cross_family_readback():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    assert service.read("other", 0, 0)["status"] == "unbound"
+    assert service.read("Study_1", 0, 0)["status"] == "awaiting-source"
+    values = [
+        row("claim:1"),
+        row(
+            "entity:1",
+            "STUDY_ARM",
+            exactQuote=" 50 mg ",
+            fields={"text": "long" * 80000},
+        ),
+    ]
+    first = stage(service, values)
+    assert (
+        stage(service, values) == first
+        and len(store.chunks) == 1
+        and not store.editions
+    )
+    second = stage(service, [row("relationship:1", "HAS_DOSE")])
+    req = manifest(
+        [first, second],
+        0,
+        "9223372036854775790",
+        ["1"],
+        entities=["1"],
+        relationships=["1"],
+    )
+    head = put(service, req)
+    assert (
+        head["coverage"],
+        head["total"],
+        head["incomingTotal"],
+        head["missing"],
+        head["generation"],
+    ) == ("ready", 3, 3, 0, 1)
+    assert head["byKind"] == {"STUDY_VISIT": 1, "STUDY_ARM": 1, "HAS_DOSE": 1}
+    assert service.read("Study_1", 0, 1, 1)["nextOffset"] == 1
+    page = service.read("Study_1", 1, 2, 1)
+    assert page["items"][0] == values[1] and page["itemProofs"][0][
+        "payloadHash"
+    ] == digest(values[1])
+    assert service.read("Study_1", 0, 10, 1, schedule_only=True)["items"] == values[:1]
+    assert put(service, req) == head and store.version == 1
+
+
+def test_missing_staging_duplicate_units_stale_or_unsound_cut_keep_previous_head_and_rows():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    a = stage(service, [row("claim:1"), row("claim:2")])
+    req = manifest([a], 0, "1", ["1", "2"])
+    head = put(service, req)
+    duplicate = stage(service, [row("claim:1")])
+    for bad in (
+        manifest([a], 0, "2", ["1", "2"]),
+        manifest([a, duplicate], 1, "2", ["1", "2"]),
+        manifest([{"digest": digest("absent"), "count": 1}], 1, "2", []),
+        manifest([a], 1, "0", ["1", "2"]),
+        manifest([a], 1, "2", ["1"]),
+        manifest([a], 1, "1", ["1"]),
+    ):
+        with pytest.raises(HTTPException):
+            put(service, bad)
+        assert service.read("Study_1", 0, 0) == head
+        assert len(store.editions) == 1
+    store.draft = False
+    with pytest.raises(HTTPException):
+        put(service, req)
+
+
+def test_retains_missing_rows_all_families_withdraws_only_explicit_claims_and_reads_prior_generations():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    original = [
+        row("claim:old"),
+        row("claim:missing", "ENDPOINT"),
+        row("entity:arm", "ARM"),
+    ]
+    put(
+        service,
+        manifest(
+            [stage(service, original)], 0, "10", ["old", "missing"], entities=["arm"]
+        ),
+    )
+    active = ["missing", "new"]
+    partial = put(service, manifest([], 1, "11", active, ["old"], entities=["arm"]))
+    assert (
+        partial["total"],
+        partial["incomingTotal"],
+        partial["retained"],
+        partial["withdrawn"],
+        partial["missing"],
+    ) == (3, 0, 2, 1, 3)
+    assert partial["coverage"] == "partial" and partial[
+        "retainedSourceDigest"
+    ].startswith("sha256:")
+    page = service.read("Study_1", 0, 20, 2)
+    assert sorted((r["unitId"], r["sourceStatus"]) for r in page["items"]) == [
+        ("claim:missing", "retained"),
+        ("claim:old", "withdrawn"),
+        ("entity:arm", "retained"),
+    ]
+
+    def prior_hash(r):
+        return digest(next(old for old in original if old["unitId"] == r["unitId"]))
+
+    assert partial["retainedSourceDigest"] == sha256_bytes(
+        "".join(
+            canonical_json([r["unitId"], r["sourceStatus"], prior_hash(r)]) + "\n"
+            for r in page["items"]
+        )
+    )
+    assert service.read("Study_1", 0, 20, 1)["items"][0]["sourceStatus"] == "observed"
+    next_page = stage(service, [row("claim:new"), original[1]])
+    repaired = put(
+        service, manifest([next_page], 2, "11", active, ["old"], entities=["arm"])
+    )
+    assert (repaired["generation"], repaired["missing"], repaired["retained"]) == (
+        3,
+        1,
+        1,
+    )
+    changed = stage(
+        service,
+        [row("claim:new", fields={"wrong": 25}), row("other:new", "OTHER_DESIGN")],
+    )
+    with pytest.raises(HTTPException, match="REPLAY_DIFFERS"):
+        put(service, manifest([changed], 3, "11", active, ["old"], entities=["arm"]))
+    assert store.version == 3
+    with pytest.raises(HTTPException, match="GENERATION_NOT_FOUND"):
+        service.read("Study_1", 0, 0, 25)
+
+
+def test_modified_or_missing_stored_row_is_detected_even_when_manifest_reports_success():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    first = stage(service, [row("claim:1")])
+    put(service, manifest([first], 0, "1", ["1"]))
+    saved = next(iter(store.chunks.values()))
+    saved[0]["fields"]["exact"] = "wrong"
+    with pytest.raises(HTTPException, match="PAGE_DIGEST_DIFFERS"):
+        service.read("Study_1", 0, 1)
+    with (
+        patch.object(store, "page", return_value=[]),
+        pytest.raises(HTTPException, match="PAGE_INCOMPLETE"),
+    ):
+        service.read("Study_1", 0, 1)
+
+
+def test_only_verified_source_and_destination_can_stage_or_publish_no_cross_tenant_first_writer():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    signed = WorkingSourceProjectionScope(
+        **SCOPE, cslBindingId="csl-receipt", osbBindingId="osb-receipt"
+    )
+    claims = SimpleNamespace(
+        working_source_projection_scope=signed,
+        sub="worker",
+        tenant_id="tenant",
+        subject_type="service",
+        purpose="workflow-orchestration",
+        study_ids=["Study_1"],
+        capabilities=["study:write"],
+    )
+    identity = SimpleNamespace(authentication_verified=True, access_token_claims=claims)
+    key, batch = chunk([row("claim:1")])
+    req = manifest([{"digest": key, "count": 1}], 0, "1", ["1"])
+    with (
+        patch.object(routes, "auth", return_value=identity),
+        patch.object(routes, "assert_study_uid_visible") as visible,
+    ):
+        for scope in (
+            None,
+            *(signed.model_copy(update={name: "wrong"}) for name in SCOPE),
+        ):
+            with patch.object(claims, "working_source_projection_scope", scope):
+                for call in (
+                    lambda: routes.stage_working_source_projection(
+                        "Study_1", key, batch, service
+                    ),
+                    lambda: routes.put_working_source_projection(
+                        "Study_1", req, service
+                    ),
+                ):
+                    with pytest.raises(HTTPException) as err:
+                        call()
+                    assert err.value.status_code == 403
+            assert not store.chunks and not store.editions
+        with patch.object(claims, "tenant_id", "other"), pytest.raises(HTTPException):
+            routes.stage_working_source_projection("Study_1", key, batch, service)
+        assert (
+            routes.stage_working_source_projection("Study_1", key, batch, service)[
+                "count"
+            ]
+            == 1
+        )
+        assert (
+            routes.put_working_source_projection("Study_1", req, service)["total"] == 1
+        )
+        assert (
+            routes.get_working_source_projection("Study_1", service)["items"][0][
+                "unitId"
+            ]
+            == "claim:1"
+        )
+        assert routes.get_working_source_schedule("Study_1", service)["total"] == 1
+        visible.assert_called_with("Study_1")
+
+
+def test_malformed_head_or_incomplete_prior_generation_cannot_be_treated_as_converged():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    put(service, manifest([stage(service, [row("claim:1")])], 0, "1", ["1"]))
+    store.editions[1]["total"] = 9
+    with pytest.raises(HTTPException, match="HEAD_ACCOUNTING_DIFFERS"):
+        service.read("Study_1", 0, 0)
+    store.editions[1]["total"] = 1
+    with (
+        patch.object(store, "previous_members", return_value=[]),
+        pytest.raises(HTTPException, match="PREVIOUS_MEMBERS_INCOMPLETE"),
+    ):
+        put(service, manifest([], 1, "2", ["1"]))
+    assert store.version == 1 and len(store.editions) == 1
+
+
+def test_claim_revision_and_design_only_graph_membership_hold_on_newer_package_revision():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    original = row("claim:a", factId="f", revision=4)
+    graph = row("entity:formerly-design", "ARM")
+    put(
+        service,
+        manifest(
+            [stage(service, [original, graph])],
+            0,
+            "1",
+            ["a"],
+            entities=["formerly-design"],
+        ),
+    )
+    for altered, code in (
+        ({**original, "revision": 3}, "REVISION_REGRESSED"),
+        ({**original, "fields": {"day": 50}}, "CONTENT_DIFFERS"),
+        ({**original, "factId": "unrelated"}, "FACT_IDENTITY_DIFFERS"),
+    ):
+        with pytest.raises(HTTPException, match=code):
+            put(service, manifest([stage(service, [altered])], 1, "2", ["a"]))
+        assert store.version == 1
+    with pytest.raises(HTTPException, match="OUT_OF_DESIGN_SCOPE"):
+        put(
+            service,
+            manifest(
+                [stage(service, [row("entity:conduct", "ENCOUNTER")])], 1, "2", ["a"]
+            ),
+        )
+    result = put(
+        service,
+        manifest(
+            [stage(service, [{**original, "warnings": ["working mapping held"]}])],
+            1,
+            "2",
+            ["a"],
+            relationships=["new-design"],
+        ),
+    )
+    assert result["outOfScope"] == 1 and result["missingByUnitKind"] == {
+        "claim": 0,
+        "entity": 0,
+        "relationship": 1,
+    }
+    assert result["total"] == 1 and service.read("Study_1", 0, 10, 1)["total"] == 2
+
+
+def test_positive_design_to_conduct_reclassification_is_hidden_only_from_current_edition():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    put(
+        service,
+        manifest(
+            [stage(service, [row("claim:was-design"), row("claim:unknown")])],
+            0,
+            "1",
+            ["was-design", "unknown"],
+        ),
+    )
+    current = put(service, manifest([], 1, "2", [], suppressed=["was-design"]))
+    assert current["outOfScope"] == 1 and current["retained"] == 1
+    assert [r["unitId"] for r in service.read("Study_1", 0, 100)["items"]] == [
+        "claim:unknown"
+    ]
+    assert service.read("Study_1", 0, 100, 1)["total"] == 2
+    with pytest.raises(ValueError):
+        manifest([], 2, "3", ["was-design"], suppressed=["was-design"])

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Body, Query
+from fastapi import Body, Depends, HTTPException, Query
 
 from clinical_mdr_api.models.study_selections.study_selection import (
     StudyActivitySchedule,
@@ -14,9 +14,124 @@ from clinical_mdr_api.routers.studies import utils
 from clinical_mdr_api.services.studies.study_activity_schedule import (
     StudyActivityScheduleService,
 )
+from clinical_mdr_api.services.studies.study_visibility import assert_study_uid_visible
+from clinical_mdr_api.services.studies.working_source_projection import (
+    ChunkRef,
+    ChunkWrite,
+    Digest,
+    NativeProjectionStore,
+    ProjectionPage,
+    ProjectionWrite,
+    Scope,
+    WorkingProjection,
+)
 from common.auth import rbac
 from common.auth.dependencies import security
+from common.auth.user import auth
 from common.models.error import ErrorResponse
+
+
+def working_projection() -> WorkingProjection:
+    return WorkingProjection(NativeProjectionStore())
+
+
+@router.get(
+    "/studies/{study_uid}/working-source-schedule",
+    dependencies=[security, rbac.STUDY_READ],
+    response_model=ProjectionPage,
+    response_model_exclude_unset=True,
+    summary="Read cited visits and assessments from a working source edition",
+)
+def get_working_source_schedule(
+    study_uid: Annotated[str, utils.studyUID],
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=0, le=250)] = 50,
+    generation: Annotated[int | None, Query(ge=0)] = None,
+):
+    assert_study_uid_visible(study_uid)
+    return service.read(study_uid, offset, limit, generation, schedule_only=True)
+
+
+@router.get(
+    "/studies/{study_uid}/working-source-projection",
+    dependencies=[security, rbac.STUDY_READ],
+    response_model=ProjectionPage,
+    response_model_exclude_unset=True,
+    summary="Read protocol observations from a working source edition",
+)
+def get_working_source_projection(
+    study_uid: Annotated[str, utils.studyUID],
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=0, le=250)] = 50,
+    generation: Annotated[int | None, Query(ge=0)] = None,
+):
+    assert_study_uid_visible(study_uid)
+    return service.read(study_uid, offset, limit, generation)
+
+
+def projection_writer(study_uid: str, edition: Scope):
+    assert_study_uid_visible(study_uid, require_write=True)
+    identity = auth()
+    claims = identity.access_token_claims
+    source = claims.working_source_projection_scope
+    if (
+        not identity.authentication_verified
+        or source is None
+        or (
+            source.platformStudyId,
+            source.semanticTenantId,
+            source.semanticStudyId,
+            source.osbStudyUid,
+        )
+        != (
+            edition.platformStudyId,
+            edition.semanticTenantId,
+            edition.semanticStudyId,
+            study_uid,
+        )
+        or edition.osbStudyUid != study_uid
+        or claims.subject_type != "service"
+        or claims.purpose != "workflow-orchestration"
+        or claims.study_ids != [study_uid]
+        or "study:write" not in claims.capabilities
+        or not claims.tenant_id
+    ):
+        raise HTTPException(403, "OSB_SOURCE_PROJECTION_WRITER_SCOPE_REQUIRED")
+    return claims
+
+
+@router.put(
+    "/studies/{study_uid}/working-source-projection/chunks/{digest}",
+    dependencies=[security, rbac.STUDY_WRITE],
+    response_model=ChunkRef,
+    summary="Stage an immutable, digest-addressed page of source observations",
+)
+def stage_working_source_projection(
+    study_uid: Annotated[str, utils.studyUID],
+    digest: Digest,
+    request: ChunkWrite,
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+):
+    claims = projection_writer(study_uid, request.scope)
+    return service.stage(study_uid, claims.tenant_id, digest, request)
+
+
+@router.put(
+    "/studies/{study_uid}/working-source-projection",
+    dependencies=[security, rbac.STUDY_WRITE],
+    response_model=ProjectionPage,
+    response_model_exclude_unset=True,
+    summary="Atomically publish a verified working source edition",
+)
+def put_working_source_projection(
+    study_uid: Annotated[str, utils.studyUID],
+    request: ProjectionWrite,
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+):
+    claims = projection_writer(study_uid, request.edition)
+    return service.replace(study_uid, claims.tenant_id, claims.sub, request)
 
 
 @router.get(

@@ -1,0 +1,783 @@
+"""Immutable, study-bound protocol observations staged and read by generation."""
+
+import hashlib
+import json
+from collections import Counter
+from collections.abc import Callable, Iterator
+from typing import Annotated, Literal, Protocol
+
+from fastapi import HTTPException
+from neomodel import db
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+
+from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
+    canonical_json,
+    sha256_bytes,
+)
+from clinical_mdr_api.services.integrations.study_metadata_mapping import (
+    NativeStudyMetadataPort,
+)
+
+Text = Annotated[str, Field(min_length=1, max_length=1024)]
+Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+Revision = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,18})$")]
+METADATA_PAGE_SIZE = 1000
+CARRY_BATCH_SIZE = 250
+SCHEDULE_KINDS = ["STUDY_VISIT", "STUDY_ACTIVITY_SCHEDULE"]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Scope(Model):
+    osbStudyUid: Text
+    platformStudyId: Text
+    semanticStudyId: Text
+    semanticTenantId: Text
+
+
+class SourceRow(Model):
+    unitId: Text
+    kind: Text
+    claimId: Text | None = None
+    factId: Text | None = None
+    revision: int | str | None = None
+    sourceStatus: Literal["observed", "retained", "withdrawn"]
+    label: str | None
+    activity: str | None = None
+    visitId: str | None = None
+    activityId: str | None = None
+    fields: dict[str, JsonValue]
+    exactQuote: str | None = None
+    evidence: list[JsonValue]
+    factEvidence: JsonValue = None
+    provenance: JsonValue = None
+    warnings: list[str]
+    mapping: JsonValue = None
+
+    @model_validator(mode="after")
+    def claim_identity(self):
+        if self.unitId.startswith("claim:") and self.claimId != self.unitId[6:]:
+            raise ValueError("claim unit and claim identity differ")
+        if self.revision is not None and (
+            not str(self.revision).isascii()
+            or not str(self.revision).isdigit()
+            or int(self.revision) < 1
+        ):
+            raise ValueError("invalid source revision")
+        return self
+
+
+class ChunkRef(Model):
+    digest: Digest
+    count: Annotated[int, Field(ge=1, le=250)]
+
+
+class ChunkWrite(Model):
+    bindingId: Text
+    scope: Scope
+    rows: Annotated[list[SourceRow], Field(min_length=1, max_length=250)]
+
+
+class SourceCut(Model):
+    revision: Revision
+    claimPackageHash: Digest
+    activeClaimIds: list[Text]
+    activeEntityIds: list[Text]
+    activeRelationshipIds: list[Text]
+    withdrawnClaimIds: list[Text]
+    suppressedPriorDesignClaimIds: list[Text]
+
+    @model_validator(mode="after")
+    def unique_members(self):
+        active, withdrawn = set(self.activeClaimIds), set(self.withdrawnClaimIds)
+        suppressed = set(self.suppressedPriorDesignClaimIds)
+        if (
+            len(suppressed) != len(self.suppressedPriorDesignClaimIds)
+            or suppressed & (active | withdrawn)
+            or len(active) != len(self.activeClaimIds)
+            or len(withdrawn) != len(self.withdrawnClaimIds)
+            or len(set(self.activeEntityIds)) != len(self.activeEntityIds)
+            or len(set(self.activeRelationshipIds)) != len(self.activeRelationshipIds)
+            or active & withdrawn
+        ):
+            raise ValueError(
+                "source cut contains repeated or contradictory claim identities"
+            )
+        return self
+
+
+class SourceEdition(Scope):
+    authority: Literal["source-observation"]
+    cut: SourceCut
+    chunks: list[ChunkRef]
+
+
+class ProjectionWrite(Model):
+    edition: SourceEdition
+    digest: Digest
+    bindingId: Text
+    expectedGeneration: Annotated[int, Field(ge=0)]
+
+
+class ItemProof(Model):
+    unitId: Text
+    originalStatus: Literal["observed", "retained", "withdrawn"]
+    payloadHash: Digest
+
+
+class ProjectionPage(Model):
+    authority: Literal["source-observation"]
+    status: Literal["unbound", "awaiting-source", "available"]
+    coverage: Literal["ready", "partial"]
+    bindingId: str | None = None
+    platformStudyId: str | None = None
+    isDraft: bool | None = None
+    generation: int | None = None
+    digest: Digest | None = None
+    total: int
+    incomingTotal: int = 0
+    byKind: dict[str, int] = Field(default_factory=dict)
+    retained: int = 0
+    withdrawn: int = 0
+    missing: int = 0
+    missingByUnitKind: dict[str, int] = Field(default_factory=dict)
+    outOfScope: int = 0
+    rowsWithWarnings: int = 0
+    semanticStudyId: str | None = None
+    semanticTenantId: str | None = None
+    cut: SourceCut | None = None
+    retainedSourceDigest: Digest | None = None
+    itemProofs: list[ItemProof] = Field(default_factory=list)
+    items: list[SourceRow]
+    nextOffset: int | None = None
+
+
+class ProjectionStore(Protocol):
+    def scope(self, uid: str) -> dict | None: ...
+    def edition(self, binding: str, generation: int) -> dict | None: ...
+    def page(
+        self, binding: str, generation: int, offset: int, limit: int, kinds: list[str]
+    ) -> list[dict]: ...
+    def stage(
+        self, binding: str, scope: Scope, digest: str, rows: list[SourceRow]
+    ) -> None: ...
+    def chunk_members(self, binding: str, scope: Scope, digest: str) -> list[dict]: ...
+    def previous_members(self, binding: str, generation: int) -> Iterator[dict]: ...
+    def begin_edition(
+        self, scope: dict, edition: SourceEdition, digest: str, actor: str
+    ) -> str: ...
+    def link(self, edition_id: str, members: list[dict]) -> None: ...
+    def publish(self, binding: str, edition_id: str, summary: dict) -> None: ...
+    def write_locked(self, uid: str, operation: Callable[[], dict]) -> dict: ...
+
+
+def refuse(code, status=409):
+    raise HTTPException(status, "OSB_SOURCE_PROJECTION_" + code)
+
+
+def payload(row):
+    # Optional, omitted fields participate in the digest exactly as supplied.
+    return row.model_dump(exclude_unset=True)
+
+
+def source_identity(row):
+    content = {
+        name: value
+        for name, value in row.items()
+        if name not in {"warnings", "mapping", "sourceStatus"}
+    }
+    return {
+        "factId": row.get("factId"),
+        "revision": str(row["revision"]) if row.get("revision") is not None else None,
+        "sourceHash": sha256_bytes(canonical_json(content)),
+    }
+
+
+def verify_claim_revision(before, after):
+    if before["factId"] is not None and before["factId"] != after["factId"]:
+        refuse("CLAIM_FACT_IDENTITY_DIFFERS")
+    if before["revision"] is not None:
+        if after["revision"] is None or int(after["revision"]) < int(
+            before["revision"]
+        ):
+            refuse("CLAIM_REVISION_REGRESSED")
+        if (
+            int(after["revision"]) == int(before["revision"])
+            and before["sourceHash"] != after["sourceHash"]
+        ):
+            refuse("CLAIM_REVISION_CONTENT_DIFFERS")
+
+
+class NativeProjectionStore:
+    def write_locked(self, uid, operation):
+        with db.transaction:
+            NativeStudyMetadataPort().lock(uid)
+            return operation()
+
+    def scope(self, uid):
+        rows, _ = db.cypher_query(
+            """MATCH (s:StudyRoot {uid:$uid})
+               MATCH (b:PlatformNativeStudyBinding {native_study_id:$uid,namespace:'accuratrials-osb',
+                    object_type:'study-draft-root',status:'active'})
+               MATCH (:DomainStudyScope {study_uid:$uid,tenant_id:b.tenant_id,status:'active'})
+               OPTIONAL MATCH (s)-[:LATEST_DRAFT]->(d:StudyValue)<-[:LATEST]-(s)
+               OPTIONAL MATCH (b)-[:CURRENT_SOURCE_PROJECTION]->(e:OsbWorkingProjectionEdition)
+               RETURN b.binding_id,b.platform_study_id,b.tenant_id,d IS NOT NULL,
+                      coalesce(e.generation,0),e.digest,e.semantic_study_id,e.semantic_tenant_id,e.revision
+               LIMIT 2""",
+            {"uid": uid},
+        )
+        if len(rows) > 1:
+            refuse("BINDING_AMBIGUOUS")
+        keys = (
+            "bindingId",
+            "platformStudyId",
+            "tenantId",
+            "isDraft",
+            "generation",
+            "digest",
+            "semanticStudyId",
+            "semanticTenantId",
+            "revision",
+        )
+        return dict(zip(keys, rows[0], strict=True)) if rows else None
+
+    def edition(self, binding, generation):
+        rows, _ = db.cypher_query(
+            """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+                      (e:OsbWorkingProjectionEdition {generation:$generation})
+               RETURN e.digest,e.semantic_tenant_id,e.semantic_study_id,e.cut,e.summary LIMIT 2""",
+            {"binding": binding, "generation": generation},
+        )
+        if len(rows) != 1:
+            return None
+        digest, tenant, study, cut, summary = rows[0]
+        return {
+            "digest": digest,
+            "semanticTenantId": tenant,
+            "semanticStudyId": study,
+            "cut": json.loads(cut),
+            **json.loads(summary),
+        }
+
+    def page(self, binding, generation, offset, limit, kinds):
+        rows, _ = db.cypher_query(
+            """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+                      (:OsbWorkingProjectionEdition {generation:$generation})-[member:HAS_EFFECTIVE_UNIT]->(r:OsbWorkingProjectionRow)
+               WHERE size($kinds)=0 OR r.kind IN $kinds
+               RETURN r.payload,member.status,r.source_status,r.payload_hash ORDER BY r.unit_id SKIP $offset LIMIT $limit""",
+            {
+                "binding": binding,
+                "generation": generation,
+                "offset": offset,
+                "limit": limit,
+                "kinds": kinds,
+            },
+        )
+        return [
+            {
+                "row": json.loads(value),
+                "status": status,
+                "originalStatus": original,
+                "payloadHash": digest,
+            }
+            for value, status, original, digest in rows
+        ]
+
+    def stage(self, binding, scope, digest, rows):
+        stored, _ = db.cypher_query(
+            """MATCH (b:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})
+               OPTIONAL MATCH (b)-[:HAS_PROJECTION_CHUNK]->(c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant})
+               RETURN elementId(b),c.row_count LIMIT 2""",
+            {
+                "binding": binding,
+                "digest": digest,
+                "study": scope.semanticStudyId,
+                "tenant": scope.semanticTenantId,
+            },
+        )
+        if len(stored) != 1:
+            refuse("BINDING_CHANGED")
+        if stored[0][1] is not None:
+            if stored[0][1] != len(rows):
+                refuse("CHUNK_CHANGED")
+            return
+        params = {
+            "binding": stored[0][0],
+            "digest": digest,
+            "study": scope.semanticStudyId,
+            "tenant": scope.semanticTenantId,
+            "count": len(rows),
+            "items": [
+                {
+                    **source_identity(payload(r)),
+                    "unit": r.unitId,
+                    "kind": r.kind,
+                    "status": r.sourceStatus,
+                    "warnings": bool(r.warnings),
+                    "position": n,
+                    "payload": canonical_json(payload(r)),
+                    "hash": sha256_bytes(canonical_json(payload(r))),
+                }
+                for n, r in enumerate(rows)
+            ],
+        }
+        result, _ = db.cypher_query(
+            """MATCH (b:PlatformNativeStudyBinding) WHERE elementId(b)=$binding
+               CREATE (b)-[:HAS_PROJECTION_CHUNK]->(c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant,row_count:$count})
+               WITH c UNWIND $items AS i
+               CREATE (c)-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow {unit_id:i.unit,kind:i.kind,source_status:i.status,
+                   has_warnings:i.warnings,payload:i.payload,payload_hash:i.hash,position:i.position,fact_id:i.factId,revision:i.revision,source_hash:i.sourceHash}) RETURN count(r)""",
+            params,
+        )
+        if result != [[len(rows)]]:
+            refuse("CHUNK_WRITE_INCOMPLETE")
+
+    def chunk_members(self, binding, scope, digest):
+        rows, _ = db.cypher_query(
+            """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_PROJECTION_CHUNK]->
+                    (c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant})-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow)
+               RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash ORDER BY r.position""",
+            {
+                "binding": binding,
+                "study": scope.semanticStudyId,
+                "tenant": scope.semanticTenantId,
+                "digest": digest,
+            },
+        )
+        return [
+            dict(
+                zip(
+                    (
+                        "id",
+                        "unit",
+                        "kind",
+                        "status",
+                        "warnings",
+                        "payloadHash",
+                        "factId",
+                        "revision",
+                        "sourceHash",
+                    ),
+                    row,
+                    strict=True,
+                )
+            )
+            for row in rows
+        ]
+
+    def previous_members(self, binding, generation):
+        if not generation:
+            return
+        cursor = ""
+        while True:
+            rows, _ = db.cypher_query(
+                """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+                          (:OsbWorkingProjectionEdition {generation:$generation})-[m:HAS_EFFECTIVE_UNIT]->(r:OsbWorkingProjectionRow)
+                   WHERE r.unit_id > $cursor RETURN elementId(r),r.unit_id,r.kind,m.status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash
+                   ORDER BY r.unit_id LIMIT 1000""",
+                {"binding": binding, "generation": generation, "cursor": cursor},
+            )
+            for row in rows:
+                yield dict(
+                    zip(
+                        (
+                            "id",
+                            "unit",
+                            "kind",
+                            "status",
+                            "warnings",
+                            "payloadHash",
+                            "factId",
+                            "revision",
+                            "sourceHash",
+                        ),
+                        row,
+                        strict=True,
+                    )
+                )
+            if len(rows) < METADATA_PAGE_SIZE:
+                return
+            cursor = rows[-1][1]
+
+    def begin_edition(self, scope, edition, digest, actor):
+        result, _ = db.cypher_query(
+            """MATCH (b:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})
+               CREATE (b)-[:HAS_SOURCE_PROJECTION]->(e:OsbWorkingProjectionEdition {generation:$generation,digest:$digest,
+                 revision:$revision,cut:$cut,semantic_study_id:$study,semantic_tenant_id:$tenant,written_at:datetime(),written_by:$actor})
+               RETURN elementId(e)""",
+            {
+                "binding": scope["bindingId"],
+                "generation": scope["generation"] + 1,
+                "digest": digest,
+                "revision": edition.cut.revision,
+                "cut": canonical_json(edition.cut.model_dump()),
+                "study": edition.semanticStudyId,
+                "tenant": edition.semanticTenantId,
+                "actor": actor,
+            },
+        )
+        if len(result) != 1:
+            refuse("BINDING_CHANGED")
+        return result[0][0]
+
+    def link(self, edition_id, members):
+        rows, _ = db.cypher_query(
+            """MATCH (e:OsbWorkingProjectionEdition) WHERE elementId(e)=$edition WITH e
+               UNWIND $members AS m MATCH (r:OsbWorkingProjectionRow) WHERE elementId(r)=m.id
+               CREATE (e)-[l:HAS_EFFECTIVE_UNIT {status:m.status}]->(r) RETURN count(l)""",
+            {
+                "edition": edition_id,
+                "members": [
+                    {"id": member["id"], "status": member["status"]}
+                    for member in members
+                ],
+            },
+        )
+        if rows != [[len(members)]]:
+            refuse("MEMBER_WRITE_INCOMPLETE")
+
+    def publish(self, binding, edition_id, summary):
+        rows, _ = db.cypher_query(
+            """MATCH (b:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->(e)
+               WHERE elementId(e)=$edition OPTIONAL MATCH (b)-[old:CURRENT_SOURCE_PROJECTION]->()
+               DELETE old SET e.summary=$summary CREATE (b)-[current:CURRENT_SOURCE_PROJECTION]->(e) RETURN count(current)""",
+            {
+                "binding": binding,
+                "edition": edition_id,
+                "summary": canonical_json(summary),
+            },
+        )
+        if rows != [[1]]:
+            refuse("BINDING_CHANGED")
+
+
+class WorkingProjection:
+    def __init__(self, store: ProjectionStore):
+        self.store = store
+
+    def read(self, uid, offset, limit, generation=None, *, schedule_only=False):
+        scope = self.store.scope(uid)
+        base = {
+            "authority": "source-observation",
+            "coverage": "partial",
+            "items": [],
+            "total": 0,
+        }
+        if scope is None:
+            return {**base, "status": "unbound"}
+        current = scope["generation"]
+        version = current if generation is None else generation
+        base.update(
+            bindingId=scope["bindingId"],
+            platformStudyId=scope["platformStudyId"],
+            isDraft=scope["isDraft"],
+            generation=version,
+        )
+        if version == 0 and current == 0:
+            return {**base, "status": "awaiting-source"}
+        edition = self.store.edition(scope["bindingId"], version)
+        if edition is None:
+            refuse("GENERATION_NOT_FOUND", 404)
+        if version == current and any(
+            edition.get(key) != scope.get(key)
+            for key in ("digest", "semanticTenantId", "semanticStudyId")
+        ):
+            refuse("HEAD_DIFFERS")
+        summary = edition.pop("scheduleSummary")
+        if schedule_only:
+            edition.update(summary)
+        keys = (
+            "total",
+            "incomingTotal",
+            "retained",
+            "withdrawn",
+            "missing",
+            "rowsWithWarnings",
+        )
+        if (
+            any(type(edition.get(key)) is not int or edition[key] < 0 for key in keys)
+            or not isinstance(edition.get("byKind"), dict)
+            or any(
+                type(count) is not int or count < 0
+                for count in edition["byKind"].values()
+            )
+            or sum(edition["byKind"].values()) != edition["total"]
+            or max(
+                edition["incomingTotal"],
+                edition["retained"] + edition["withdrawn"],
+                edition["rowsWithWarnings"],
+            )
+            > edition["total"]
+        ):
+            refuse("HEAD_ACCOUNTING_DIFFERS")
+        if limit:
+            edition.pop("cut", None)
+        total = edition["total"]
+        items = (
+            self.store.page(
+                scope["bindingId"],
+                version,
+                offset,
+                limit,
+                SCHEDULE_KINDS if schedule_only else [],
+            )
+            if limit and offset < total
+            else []
+        )
+        if len(items) != min(limit, max(0, total - offset)):
+            refuse("PAGE_INCOMPLETE")
+        proofs, effective = [], []
+        for member in items:
+            row = member["row"]
+            if (
+                member["originalStatus"] != row["sourceStatus"]
+                or sha256_bytes(canonical_json(row)) != member["payloadHash"]
+            ):
+                refuse("PAGE_DIGEST_DIFFERS")
+            proofs.append(
+                {
+                    "unitId": row["unitId"],
+                    "originalStatus": member["originalStatus"],
+                    "payloadHash": member["payloadHash"],
+                }
+            )
+            effective.append({**row, "sourceStatus": member["status"]})
+        return {
+            **base,
+            **edition,
+            "status": "available",
+            "items": effective,
+            "itemProofs": proofs,
+            "nextOffset": (
+                offset + len(items) if limit and offset + len(items) < total else None
+            ),
+        }
+
+    def _scope(self, uid, tenant, selection, binding):
+        scope = self.store.scope(uid)
+        if (
+            not scope
+            or not scope["isDraft"]
+            or scope["bindingId"] != binding
+            or scope["tenantId"] != tenant
+            or selection.osbStudyUid != uid
+            or scope["platformStudyId"] != selection.platformStudyId
+        ):
+            refuse("DRAFT_SCOPE_CHANGED")
+        if scope["generation"] and (
+            selection.semanticTenantId,
+            selection.semanticStudyId,
+        ) != (scope["semanticTenantId"], scope["semanticStudyId"]):
+            refuse("SEMANTIC_SCOPE_CHANGED")
+        return scope
+
+    def stage(self, uid, tenant, digest, request):
+        if (
+            sha256_bytes(canonical_json([payload(row) for row in request.rows]))
+            != digest
+        ):
+            refuse("CHUNK_DIGEST_INVALID", 422)
+        if len({row.unitId for row in request.rows}) != len(request.rows):
+            refuse("UNIT_DUPLICATE", 422)
+
+        def persist():
+            self._scope(uid, tenant, request.scope, request.bindingId)
+            self.store.stage(request.bindingId, request.scope, digest, request.rows)
+            return {"digest": digest, "count": len(request.rows)}
+
+        return self.store.write_locked(uid, persist)
+
+    def replace(self, uid, tenant, actor, request):
+        edition = request.edition
+        if sha256_bytes(canonical_json(edition.model_dump())) != request.digest:
+            refuse("MANIFEST_DIGEST_INVALID", 422)
+        if len({c.digest for c in edition.chunks}) != len(edition.chunks):
+            refuse("CHUNK_DUPLICATE", 422)
+
+        def persist():
+            scope = self._scope(uid, tenant, edition, request.bindingId)
+            if scope["digest"] == request.digest:
+                return self.read(uid, 0, 0)
+            if request.expectedGeneration != scope["generation"]:
+                refuse("HEAD_CHANGED")
+            same_cut = bool(
+                scope["generation"]
+                and int(edition.cut.revision) == int(scope["revision"])
+            )
+            if scope["generation"] and int(edition.cut.revision) < int(
+                scope["revision"]
+            ):
+                refuse("SOURCE_REVISION_NOT_NEWER")
+            prior = self.read(uid, 0, 0) if scope["generation"] else None
+            if same_cut:
+                if (
+                    not prior
+                    or prior["cut"] != edition.cut.model_dump()
+                    or prior["coverage"] != "partial"
+                ):
+                    refuse("SOURCE_CUT_REPLAY_DIFFERS")
+            edition_id = self.store.begin_edition(scope, edition, request.digest, actor)
+            observed, seen, retained_proofs, repaired = set(), {}, {}, set()
+            active, withdrawn = set(edition.cut.activeClaimIds), set(
+                edition.cut.withdrawnClaimIds
+            )
+            suppressed = set(edition.cut.suppressedPriorDesignClaimIds)
+            eligible = {
+                "claim": active,
+                "entity": set(edition.cut.activeEntityIds),
+                "relationship": set(edition.cut.activeRelationshipIds),
+            }
+            counts, schedule = Counter(), Counter()
+            by_kind, schedule_kinds = Counter(), Counter()
+
+            def count(member, incoming_item):
+                if member["status"] in ("retained", "withdrawn"):
+                    retained_proofs[member["unit"]] = (
+                        member["status"],
+                        member["payloadHash"],
+                        member["kind"],
+                    )
+                by_kind[member["kind"]] += 1
+                for stats in (
+                    [counts, schedule] if member["kind"] in SCHEDULE_KINDS else [counts]
+                ):
+                    stats["total"] += 1
+                    stats["incomingTotal"] += int(incoming_item)
+                    stats[member["status"]] += 1
+                    stats["rowsWithWarnings"] += int(bool(member["warnings"]))
+                if member["kind"] in SCHEDULE_KINDS:
+                    schedule_kinds[member["kind"]] += 1
+
+            for chunk in edition.chunks:
+                members = self.store.chunk_members(
+                    request.bindingId, edition, chunk.digest
+                )
+                if len(members) != chunk.count:
+                    refuse("CHUNK_MISSING_OR_INCOMPLETE")
+                for member in members:
+                    unit = member["unit"]
+                    if unit in seen:
+                        refuse("UNIT_DUPLICATE", 422)
+                    seen[unit] = member
+                    family, _, identifier = unit.partition(":")
+                    if (
+                        family in {"entity", "relationship"}
+                        and identifier not in eligible[family]
+                    ):
+                        refuse("GRAPH_UNIT_OUT_OF_DESIGN_SCOPE", 422)
+                    if family in eligible and member["status"] == "observed":
+                        observed.add(unit)
+                    if unit.startswith("claim:"):
+                        claim = unit[6:]
+                        if (claim in withdrawn) != (
+                            member["status"] == "withdrawn"
+                        ) or (claim not in active and claim not in withdrawn):
+                            refuse("CLAIM_CUT_DIFFERS", 422)
+                    count(member, True)
+                self.store.link(edition_id, members)
+            carry, prior_count = [], 0
+            for member in self.store.previous_members(
+                request.bindingId, scope["generation"]
+            ):
+                prior_count += 1
+                unit = member["unit"]
+                family, _, identifier = unit.partition(":")
+                if unit in seen:
+                    if family == "claim":
+                        verify_claim_revision(member, seen[unit])
+                    if (
+                        same_cut
+                        and member["status"] == "observed"
+                        and (seen[unit]["payloadHash"], seen[unit]["status"])
+                        != (member["payloadHash"], "observed")
+                    ):
+                        refuse("SOURCE_CUT_REPLAY_DIFFERS")
+                    if (
+                        same_cut
+                        and member["status"] != "observed"
+                        and seen[unit]["status"] == "observed"
+                    ):
+                        repaired.add(unit)
+                    seen.pop(unit)
+                    continue
+                if (family == "claim" and identifier in suppressed) or (
+                    family in {"entity", "relationship"}
+                    and identifier not in eligible[family]
+                ):
+                    if family == "claim":
+                        suppressed.discard(identifier)
+                    counts["outOfScope"] += 1
+                    if member["kind"] in SCHEDULE_KINDS:
+                        schedule["outOfScope"] += 1
+                    continue
+                if not same_cut:
+                    member["status"] = (
+                        "withdrawn"
+                        if member["status"] == "withdrawn"
+                        or (unit.startswith("claim:") and unit[6:] in withdrawn)
+                        else "retained"
+                    )
+                elif member["status"] == "observed":
+                    observed.add(unit)
+                count(member, False)
+                carry.append(member)
+                if len(carry) == CARRY_BATCH_SIZE:
+                    self.store.link(edition_id, carry)
+                    carry = []
+            if prior and prior_count != prior["total"]:
+                refuse("PREVIOUS_MEMBERS_INCOMPLETE")
+            if carry:
+                self.store.link(edition_id, carry)
+
+            if same_cut and not seen and not repaired:
+                refuse("SOURCE_CUT_REPLAY_DIFFERS")
+
+            def summary(stats, kinds, missing):
+                hasher = hashlib.sha256()
+                for unit in sorted(retained_proofs):
+                    status, digest, kind = retained_proofs[unit]
+                    if kind in kinds:
+                        hasher.update(
+                            (canonical_json([unit, status, digest]) + "\n").encode(
+                                "utf-8"
+                            )
+                        )
+                return {
+                    **{
+                        key: stats[key]
+                        for key in (
+                            "total",
+                            "incomingTotal",
+                            "retained",
+                            "withdrawn",
+                            "rowsWithWarnings",
+                        )
+                    },
+                    "missing": sum(missing.values()),
+                    "missingByUnitKind": missing,
+                    "outOfScope": stats["outOfScope"],
+                    "byKind": dict(kinds),
+                    "retainedSourceDigest": "sha256:" + hasher.hexdigest(),
+                    "coverage": (
+                        "partial"
+                        if any(missing.values())
+                        or stats["retained"]
+                        or stats["rowsWithWarnings"]
+                        else "ready"
+                    ),
+                }
+
+            missing = {
+                family: sum(family + ":" + uid not in observed for uid in ids)
+                for family, ids in eligible.items()
+            }
+            result = summary(counts, by_kind, missing)
+            # Missing active claims have unknown kinds until their source arrives.
+            result["scheduleSummary"] = summary(schedule, schedule_kinds, missing)
+            self.store.publish(request.bindingId, edition_id, result)
+            return self.read(uid, 0, 0)
+
+        return self.store.write_locked(uid, persist)

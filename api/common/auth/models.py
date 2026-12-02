@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from authlib.jose import JWTClaims
-from pydantic import AliasChoices, BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from common.exceptions import ForbiddenException
 
@@ -45,6 +45,18 @@ class JWTTokenClaims(BaseModel):
         if isinstance(elm, str):
             return elm.split()
         return elm
+
+
+class WorkingSourceProjectionScope(BaseModel):
+    """Verified source and target identities for one working projection."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    platformStudyId: str = Field(min_length=1)
+    semanticTenantId: str = Field(min_length=1)
+    semanticStudyId: str = Field(min_length=1)
+    osbStudyUid: str = Field(min_length=1)
+    cslBindingId: str = Field(min_length=1)
+    osbBindingId: str = Field(min_length=1)
 
 
 class AccessTokenClaims(JWTTokenClaims):
@@ -92,6 +104,7 @@ class AccessTokenClaims(JWTTokenClaims):
     idp_iss: str | None = None
     purpose: str | None = None
     capabilities: list[str] = Field(default_factory=list)
+    working_source_projection_scope: WorkingSourceProjectionScope | None = None
     auth_time: int | None = None
     acr: str | None = None
     amr: list[str] = Field(default_factory=list)
