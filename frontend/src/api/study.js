@@ -518,6 +518,10 @@ export default {
       data
     )
   },
+  getWorkingSourceProjection(studyUid, scheduleOnly, params, signal) {
+    const resource = scheduleOnly ? 'working-source-schedule' : 'working-source-projection'
+    return repository.get(`studies/${encodeURIComponent(studyUid)}/${resource}`, { params, signal })
+  },
   getStudyActivitySchedules(studyUid, options) {
     const params = {
       ...options,

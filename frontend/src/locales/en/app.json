@@ -4053,6 +4053,27 @@
         "details_step": "Study activity details",
         "update_success": "Study activity updated"
     },
+    "WorkingSourceSchedule": {
+        "title": "Protocol source schedule",
+        "all_title": "Study source records",
+        "family": "Record type",
+        "record": "Study record",
+        "coverage": "{retained} records carried forward · {withdrawn} withdrawn · {missing} current source records awaiting delivery",
+        "retained": "Carried forward from a previous source edition. The current edition did not supply this record.",
+        "withdrawn": "The source withdrew this record. Its earlier evidence is shown for reference.",
+        "warning_count": "{count} rows with warnings",
+        "unplaced_visit": "The assessment is stated in the protocol. Its visit is awaiting operational placement.",
+        "unresolved_visit": "The protocol leaves one or more visit fields unresolved.",
+        "awaiting": "The study is linked. Its first source records are pending.",
+        "read_failed": "Study source records could not be loaded.",
+        "retry": "Retry",
+        "visit": "Visit",
+        "activity": "Assessment",
+        "evidence": "Warnings and source evidence",
+        "view_evidence": "Show source",
+        "previous": "Previous",
+        "next": "Next"
+    },
     "DetailedFlowchart": {
         "activities": "Activities",
         "include_in_protocol_flowchart": "Include in protocol SoA",

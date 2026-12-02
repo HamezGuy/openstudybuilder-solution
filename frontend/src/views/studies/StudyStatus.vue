@@ -72,6 +72,10 @@
         </div>
       </HelpButton>
     </div>
+    <WorkingSourceProjection
+      v-if="studiesGeneralStore.selectedStudy?.uid && !studiesGeneralStore.selectedStudyVersion"
+      :study-uid="studiesGeneralStore.selectedStudy.uid"
+    />
     <NavigationTabs :tabs="tabs">
       <template #default="{ tabKeys, activePanel }">
         <v-window-item value="core_attributes">
@@ -110,6 +114,7 @@ import HelpButton from '@/components/tools/HelpButton.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 import StudyIdentificationSummary from '@/components/studies/StudyIdentificationSummary.vue'
 import StudyStatusTable from '@/components/studies/StudyStatusTable.vue'
+import WorkingSourceProjection from '@/components/studies/WorkingSourceProjection.vue'
 import StudySubpartsTable from '@/components/studies/StudySubpartsTable.vue'
 import ProtocolVersionsTable from '@/components/studies/ProtocolVersionsTable.vue'
 import { useStudiesGeneralStore } from '@/stores/studies-general'

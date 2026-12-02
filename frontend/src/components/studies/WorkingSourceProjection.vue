@@ -1,0 +1,158 @@
+<template>
+  <section v-if="problem || (page && page.status !== 'unbound')" class="mb-4">
+    <v-alert v-if="problem" type="warning" variant="tonal" role="status">
+      {{ $t('WorkingSourceSchedule.read_failed') }}
+      <v-btn variant="text" @click="read(offset)">{{
+        $t('WorkingSourceSchedule.retry')
+      }}</v-btn>
+    </v-alert>
+    <details
+      v-if="page && page.status !== 'unbound'"
+      class="pa-3 border rounded"
+    >
+      <summary>
+        {{ $t(scheduleOnly ? 'WorkingSourceSchedule.title' : 'WorkingSourceSchedule.all_title') }} · {{ page.total }}
+        <span v-if="page.rowsWithWarnings" class="text-warning">
+          · {{ $t('WorkingSourceSchedule.warning_count', { count: page.rowsWithWarnings }) }}
+        </span>
+      </summary>
+      <p v-if="page.status === 'awaiting-source'" class="mt-2">
+        {{ $t('WorkingSourceSchedule.awaiting') }}
+      </p>
+      <template v-else>
+        <p v-if="page.retained || page.withdrawn || page.missing" class="mt-2" role="status">
+          {{ $t('WorkingSourceSchedule.coverage', { retained: page.retained, withdrawn: page.withdrawn, missing: page.missing }) }}
+        </p>
+        <v-table density="compact">
+          <thead>
+            <tr>
+              <th>{{ $t(scheduleOnly ? 'WorkingSourceSchedule.visit' : 'WorkingSourceSchedule.family') }}</th>
+              <th>{{ $t(scheduleOnly ? 'WorkingSourceSchedule.activity' : 'WorkingSourceSchedule.record') }}</th>
+              <th>{{ $t('WorkingSourceSchedule.evidence') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in page.items" :key="row.unitId">
+              <td>{{ scheduleOnly ? row.fields.visitLabel || (row.kind === 'STUDY_VISIT' && row.label) || row.visitId || '—' : row.kind }}</td>
+              <td>{{ scheduleOnly ? row.activity || row.activityId || '—' : row.label || row.unitId }}</td>
+              <td>
+                <p v-if="row.sourceStatus === 'retained'" class="text-warning">{{ $t('WorkingSourceSchedule.retained') }}</p>
+                <p v-if="row.sourceStatus === 'withdrawn'" class="text-warning">{{ $t('WorkingSourceSchedule.withdrawn') }}</p>
+                <div
+                  v-for="warning in row.warnings"
+                  :key="warning"
+                  class="text-warning"
+                >
+                  {{ warningText(warning) }}
+                </div>
+                <details>
+                  <summary>
+                    {{ $t('WorkingSourceSchedule.view_evidence') }}
+                  </summary>
+                  <blockquote v-if="row.exactQuote">
+                    {{ row.exactQuote }}
+                  </blockquote>
+                  <pre class="source-proof">{{
+                    JSON.stringify(row, null, 2)
+                  }}</pre>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <div v-if="page.total > size" class="d-flex align-center ga-3 mt-2">
+          <v-btn
+            variant="text"
+            :disabled="loading || offset === 0"
+            @click="read(Math.max(0, offset - size))"
+            >{{ $t('WorkingSourceSchedule.previous') }}</v-btn
+          >
+          <span
+            >{{ offset + 1 }}–{{ offset + page.items.length }} /
+            {{ page.total }}</span
+          >
+          <v-btn
+            variant="text"
+            :disabled="loading || page.nextOffset == null"
+            @click="read(page.nextOffset)"
+            >{{ $t('WorkingSourceSchedule.next') }}</v-btn
+          >
+        </div>
+      </template>
+    </details>
+  </section>
+</template>
+
+<script setup>
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import study from '@/api/study'
+
+const props = defineProps({
+  studyUid: { type: String, required: true },
+  scheduleOnly: { type: Boolean, default: false },
+})
+const { t } = useI18n()
+const page = ref(null)
+const offset = ref(0)
+const problem = ref(false)
+const loading = ref(false)
+const size = 25
+let controller
+
+function warningText(reason) {
+  if (reason.startsWith('DEPENDENCY_UNRESOLVED:visit:')) return t('WorkingSourceSchedule.unplaced_visit')
+  if (reason.startsWith('VISIT_SOURCE_PREREQUISITES_UNRESOLVED:')) return t('WorkingSourceSchedule.unresolved_visit')
+  return reason.replaceAll('_', ' ').replaceAll('+', ', ').replace(':', ' · ')
+}
+
+async function read(start) {
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  loading.value = true
+  problem.value = false
+  try {
+    const params = { offset: start, limit: size }
+    if (start && page.value) params.generation = page.value.generation
+    const result = await study.getWorkingSourceProjection(
+      props.studyUid,
+      props.scheduleOnly,
+      params,
+      request.signal
+    )
+    if (!request.signal.aborted) {
+      page.value = result.data
+      offset.value = start
+    }
+  } catch (error) {
+    if (request.signal.aborted) return
+    if (start && error.response?.status === 409) return read(0)
+    problem.value = true
+  } finally {
+    if (!request.signal.aborted) loading.value = false
+  }
+}
+watch(
+  [() => props.studyUid, () => props.scheduleOnly],
+  () => {
+    page.value = null
+    offset.value = 0
+    read(0)
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => controller?.abort())
+</script>
+
+<style scoped>
+.source-proof {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+summary {
+  cursor: pointer;
+}
+</style>

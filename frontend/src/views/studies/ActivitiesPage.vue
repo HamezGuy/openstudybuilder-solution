@@ -23,6 +23,11 @@
       <template #default="{ tabKeys, activePanel }">
         <v-window-item value="soa">
           <template v-if="activePanel === 'soa'">
+            <WorkingSourceProjection
+              v-if="studiesGeneralStore.selectedStudy?.uid && !studiesGeneralStore.selectedStudyVersion"
+              schedule-only
+              :study-uid="studiesGeneralStore.selectedStudy.uid"
+            />
             <ScheduleOfActivities
               :key="`soa-${tabKeys.soa}`"
               :update="updateFlowchart"
@@ -48,6 +53,7 @@
 
 <script setup>
 import ScheduleOfActivities from '@/components/studies/ScheduleOfActivities/ScheduleOfActivities.vue'
+import WorkingSourceProjection from '@/components/studies/WorkingSourceProjection.vue'
 import StudyActivityTable from '@/components/studies/StudyActivityTable.vue'
 import SoaSettingsForm from '@/components/studies/SoaSettingsForm.vue'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
