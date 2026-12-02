@@ -188,6 +188,9 @@ def source_identity(row):
         for name, value in row.items()
         if name not in {"warnings", "mapping", "sourceStatus"}
     }
+    mapping = row.get("mapping")
+    if isinstance(mapping, dict) and "sourceHash" in mapping:
+        content["mapping"] = {"sourceHash": mapping["sourceHash"]}
     return {
         "factId": row.get("factId"),
         "revision": str(row["revision"]) if row.get("revision") is not None else None,

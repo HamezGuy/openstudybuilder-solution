@@ -497,3 +497,39 @@ def test_positive_design_to_conduct_reclassification_is_hidden_only_from_current
     assert service.read("Study_1", 0, 100, 1)["total"] == 2
     with pytest.raises(ValueError):
         manifest([], 2, "3", ["was-design"], suppressed=["was-design"])
+
+
+def test_claim_revision_pins_source_envelope_while_native_mapping_can_advance():
+    service = WorkingProjection(MemoryStore())
+    old = row(
+        "claim:a",
+        factId="f",
+        revision=1,
+        mapping={"sourceHash": digest("signed-envelope-a"), "target": "unresolved"},
+    )
+    put(service, manifest([stage(service, [old])], 0, "1", ["a"]))
+    mapped = {**old, "mapping": {**old["mapping"], "target": "study-endpoint"}}
+    assert (
+        put(service, manifest([stage(service, [mapped])], 1, "2", ["a"]))["total"] == 1
+    )
+    with pytest.raises(HTTPException, match="CLAIM_REVISION_CONTENT_DIFFERS"):
+        put(
+            service,
+            manifest(
+                [
+                    stage(
+                        service,
+                        [
+                            {
+                                **mapped,
+                                "mapping": {"sourceHash": digest("different-subject")},
+                            }
+                        ],
+                    )
+                ],
+                2,
+                "3",
+                ["a"],
+            ),
+        )
+    assert service.store.version == 2
