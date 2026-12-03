@@ -23,6 +23,7 @@
         <p v-if="page.retained || page.withdrawn || page.missing" class="mt-2" role="status">
           {{ $t('WorkingSourceSchedule.coverage', { retained: page.retained, withdrawn: page.withdrawn, missing: page.missing }) }}
         </p>
+        <p v-if="linksUnavailable" class="text-warning" role="status">{{ $t('WorkingSourceSchedule.links_unavailable') }}</p>
         <v-table density="compact">
           <thead>
             <tr>
@@ -45,6 +46,23 @@
                 >
                   {{ warningText(warning) }}
                 </div>
+                <details v-if="placements[row.unitId]">
+                  <summary>{{ $t('WorkingSourceSchedule.draft_links') }}</summary>
+                  <div v-for="role in ['visit','activity']" :key="role">
+                    <strong>{{ $t('WorkingSourceSchedule.' + role) }}</strong>
+                    · {{ $t('WorkingSourceSchedule.link_' + placements[row.unitId][role].state) }}
+                    <ul v-if="placements[row.unitId][role].candidates.length">
+                      <li v-for="candidate in placements[row.unitId][role].candidates" :key="candidate.unitId">
+                        {{ candidate.label || candidate.unitId }} · {{ candidate.citation.sourceLocator }}
+                        <span v-if="candidate.epoch?.candidates.length">
+                          · {{ $t('WorkingSourceSchedule.epoch') }}: {{ candidate.epoch.candidates.map(epoch => epoch.label || epoch.epochId).join(' / ') }}
+                          ({{ $t('WorkingSourceSchedule.link_' + candidate.epoch.state) }})
+                        </span>
+                        <span v-for="(state, field) in candidate.prerequisiteStates" :key="field"> · {{ field }} ({{ state }})</span>
+                      </li>
+                    </ul>
+                  </div>
+                </details>
                 <details>
                   <summary>
                     {{ $t('WorkingSourceSchedule.view_evidence') }}
@@ -105,6 +123,8 @@ const page = ref(null)
 const offset = ref(0)
 const problem = ref(false)
 const loading = ref(false)
+const placements = ref({})
+const linksUnavailable = ref(false)
 const size = 25
 let controller
 
@@ -136,6 +156,18 @@ async function read(start) {
     if (!request.signal.aborted) {
       page.value = result.data
       offset.value = start
+      placements.value = {}
+      linksUnavailable.value = false
+      const units = props.scheduleOnly ? result.data.items.filter(row => row.kind === 'STUDY_ACTIVITY_SCHEDULE' && row.sourceStatus === 'observed').map(row => row.unitId) : []
+      if (units.length) {
+        try {
+          const { data } = await study.getWorkingSchedulePlacements(props.studyUid, result.data.generation, units, request.signal)
+          if (data.generation !== result.data.generation || data.digest !== result.data.digest) throw new Error('SOURCE_EDITION_CHANGED')
+          if (!request.signal.aborted) placements.value = Object.fromEntries(data.items.map(item => [item.assignmentUnitId, item]))
+        } catch {
+          if (!request.signal.aborted) linksUnavailable.value = true
+        }
+      }
     }
   } catch (error) {
     if (request.signal.aborted) return

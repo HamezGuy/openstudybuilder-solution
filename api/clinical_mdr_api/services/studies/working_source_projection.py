@@ -24,6 +24,13 @@ from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
 from clinical_mdr_api.services.integrations.study_metadata_mapping import (
     NativeStudyMetadataPort,
 )
+from clinical_mdr_api.services.studies.working_schedule_links import (
+    GRAPH_KINDS,
+    GRAPH_VERSION,
+    DraftScheduleGraph,
+    draft_schedule_links,
+    selected_placements,
+)
 
 Text = Annotated[str, Field(min_length=1, max_length=1024)]
 Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
@@ -193,7 +200,13 @@ class ItemProof(Model):
     payloadHash: Digest
 
 
+class DraftScheduleIndex(Model):
+    version: Literal["working-source-schedule-links/1"]
+    materialized: bool
+
+
 class ProjectionPage(Model):
+    draftScheduleIndex: DraftScheduleIndex | None = None
     authority: Literal["source-observation"]
     status: Literal["unbound", "awaiting-source", "available"]
     coverage: Literal["ready", "partial"]
@@ -235,6 +248,21 @@ class ProjectionStore(Protocol):
         self, scope: dict, edition: SourceEdition, digest: str, actor: str
     ) -> str: ...
     def link(self, edition_id: str, members: list[dict]) -> None: ...
+    def draft_schedule(
+        self,
+        binding: str,
+        generation: int,
+        offset: int,
+        limit: int,
+        visit=None,
+        activity=None,
+        units=None,
+    ) -> tuple[int, list[dict]] | None: ...
+    def visit_epoch(self, binding: str, generation: int, unit: str) -> dict | None: ...
+
+    def store_draft_schedule(
+        self, binding: str, generation: int, graph: DraftScheduleGraph
+    ) -> None: ...
     def publish(self, binding: str, edition_id: str, summary: dict) -> None: ...
     def write_locked(self, uid: str, operation: Callable[[], dict]) -> dict: ...
 
@@ -349,6 +377,185 @@ def verify_claim_revision(before, after):
 
 
 class NativeProjectionStore:
+    def draft_schedule(
+        self, binding, generation, offset, limit, visit=None, activity=None, units=None
+    ):
+        params = {
+            "binding": binding,
+            "generation": generation,
+            "version": GRAPH_VERSION,
+            "visit": visit,
+            "activity": activity,
+            "units": sorted(units) if units is not None else None,
+            "offset": offset,
+            "limit": limit,
+        }
+        scope = """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+                         (e:OsbWorkingProjectionEdition {generation:$generation,draft_schedule_version:$version}) """
+        marker, _ = db.cypher_query(scope + "RETURN e.draft_schedule_count", params)
+        if not marker:
+            return None
+        selected = (
+            scope
+            + """MATCH (e)-[m:HAS_EFFECTIVE_UNIT]->(a:OsbWorkingProjectionRow)
+            WHERE m.draft_schedule_placement IS NOT NULL
+              AND ($units IS NULL OR a.unit_id IN $units)
+              AND ($visit IS NULL OR EXISTS { MATCH (a)-[:DRAFT_SCHEDULE_VISIT {binding_id:$binding,generation:$generation}]->(:OsbWorkingProjectionRow {unit_id:$visit}) })
+              AND ($activity IS NULL OR EXISTS { MATCH (a)-[:DRAFT_SCHEDULE_ACTIVITY {binding_id:$binding,generation:$generation}]->(:OsbWorkingProjectionRow {unit_id:$activity}) })
+        """
+        )
+        counts, _ = db.cypher_query(selected + " RETURN count(a)", params)
+        if (
+            len(marker) != 1
+            or len(counts) != 1
+            or (
+                not visit
+                and not activity
+                and units is None
+                and counts[0][0] != marker[0][0]
+            )
+        ):
+            refuse("DRAFT_SCHEDULE_CENSUS_DIFFERS")
+        result, _ = db.cypher_query(
+            selected
+            + """
+            RETURN m.draft_schedule_placement,
+              [(a)-[v:DRAFT_SCHEDULE_VISIT]->(visit) WHERE v.binding_id=$binding AND v.generation=$generation | visit.unit_id],
+              [(a)-[r:DRAFT_SCHEDULE_ACTIVITY]->(activity) WHERE r.binding_id=$binding AND r.generation=$generation | activity.unit_id]
+            ORDER BY a.unit_id SKIP $offset LIMIT $limit""",
+            params,
+        )
+        if len(result) != max(0, min(limit, counts[0][0] - offset)):
+            refuse("DRAFT_SCHEDULE_CENSUS_DIFFERS")
+        placements = []
+        for raw, visits, activities in result:
+            placement = json.loads(raw)
+            for role, ids in (("visit", visits), ("activity", activities)):
+                if sorted(ids) != sorted(
+                    x["unitId"] for x in placement[role]["candidates"]
+                ):
+                    refuse("DRAFT_SCHEDULE_LINKS_DIFFER")
+            placements.append(placement)
+        return counts[0][0], placements
+
+    def visit_epoch(self, binding, generation, unit):
+        rows, _ = db.cypher_query(
+            """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+            (e:OsbWorkingProjectionEdition {generation:$generation,draft_schedule_version:$version})-[m:HAS_EFFECTIVE_UNIT {status:'observed'}]->(v:OsbWorkingProjectionRow {unit_id:$unit})
+            WHERE m.draft_visit_epoch IS NOT NULL
+            RETURN m.draft_visit_epoch, [(v)-[r:DRAFT_VISIT_EPOCH]->(epoch) WHERE r.binding_id=$binding AND r.generation=$generation |
+              [epoch.unit_id,r.resolution,r.declared_by]]""",
+            {
+                "binding": binding,
+                "generation": generation,
+                "version": GRAPH_VERSION,
+                "unit": unit,
+            },
+        )
+        if not rows:
+            return None
+        if len(rows) != 1:
+            refuse("DRAFT_SCHEDULE_CENSUS_DIFFERS")
+        payload, edges = rows[0]
+        visit = json.loads(payload)
+        if sorted(edges) != sorted(
+            [e["unitId"], visit["epoch"]["state"], e["declaredBy"]]
+            for e in visit["epoch"]["candidates"]
+        ):
+            refuse("DRAFT_SCHEDULE_LINKS_DIFFER")
+        return visit
+
+    def store_draft_schedule(self, binding, generation, graph):
+        placements = graph.placements
+        scope = """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
+                         (e:OsbWorkingProjectionEdition {generation:$generation}) """
+        params = {"binding": binding, "generation": generation}
+        for start in range(0, len(placements), METADATA_PAGE_SIZE):
+            batch = placements[start : start + METADATA_PAGE_SIZE]
+            items = [
+                {"unit": p["assignmentUnitId"], "payload": canonical_json(p)}
+                for p in batch
+            ]
+            rows, _ = db.cypher_query(
+                scope
+                + """UNWIND $items AS item
+                MATCH (e)-[m:HAS_EFFECTIVE_UNIT {status:'observed'}]->(a:OsbWorkingProjectionRow {unit_id:item.unit})
+                SET m.draft_schedule_placement=item.payload RETURN count(a)""",
+                {**params, "items": items},
+            )
+            if rows != [[len(items)]]:
+                refuse("DRAFT_SCHEDULE_CENSUS_DIFFERS")
+            for role, relationship in (
+                ("visit", "DRAFT_SCHEDULE_VISIT"),
+                ("activity", "DRAFT_SCHEDULE_ACTIVITY"),
+            ):
+                targets = [
+                    {
+                        "fromUnit": p["assignmentUnitId"],
+                        "toUnit": c["unitId"],
+                        "resolution": p[role]["state"],
+                    }
+                    for p in batch
+                    for c in p[role]["candidates"]
+                ]
+                if targets:
+                    rows, _ = db.cypher_query(
+                        scope
+                        + """UNWIND $targets AS t
+                        MATCH (e)-[:HAS_EFFECTIVE_UNIT {status:'observed'}]->(a:OsbWorkingProjectionRow {unit_id:t.fromUnit}),
+                              (e)-[:HAS_EFFECTIVE_UNIT {status:'observed'}]->(endpoint:OsbWorkingProjectionRow {unit_id:t.toUnit})
+                        CREATE (a)-[r:"""
+                        + relationship
+                        + """ {binding_id:$binding,generation:$generation,resolution:t.resolution}]->(endpoint)
+                        RETURN count(r)""",
+                        {**params, "targets": targets},
+                    )
+                    if rows != [[len(targets)]]:
+                        refuse("DRAFT_SCHEDULE_LINKS_DIFFER")
+        for start in range(0, len(graph.visit_epochs), METADATA_PAGE_SIZE):
+            visits = graph.visit_epochs[start : start + METADATA_PAGE_SIZE]
+            items = [
+                {"unit": v["visitUnitId"], "payload": canonical_json(v)} for v in visits
+            ]
+            rows, _ = db.cypher_query(
+                scope
+                + """UNWIND $items AS item
+                MATCH (e)-[m:HAS_EFFECTIVE_UNIT {status:'observed'}]->(v:OsbWorkingProjectionRow {unit_id:item.unit})
+                SET m.draft_visit_epoch=item.payload RETURN count(v)""",
+                {**params, "items": items},
+            )
+            if rows != [[len(items)]]:
+                refuse("DRAFT_SCHEDULE_CENSUS_DIFFERS")
+            edges = [
+                {
+                    "visit": v["visitUnitId"],
+                    "epoch": c["unitId"],
+                    "state": v["epoch"]["state"],
+                    "basis": c["declaredBy"],
+                }
+                for v in visits
+                for c in v["epoch"]["candidates"]
+            ]
+            if edges:
+                rows, _ = db.cypher_query(
+                    scope
+                    + """UNWIND $edges AS item
+                  MATCH (e)-[:HAS_EFFECTIVE_UNIT {status:'observed'}]->(v:OsbWorkingProjectionRow {unit_id:item.visit}),
+                        (e)-[:HAS_EFFECTIVE_UNIT {status:'observed'}]->(epoch:OsbWorkingProjectionRow {unit_id:item.epoch})
+                  CREATE (v)-[r:DRAFT_VISIT_EPOCH {binding_id:$binding,generation:$generation,resolution:item.state,declared_by:item.basis}]->(epoch)
+                  RETURN count(r)""",
+                    {**params, "edges": edges},
+                )
+                if rows != [[len(edges)]]:
+                    refuse("DRAFT_SCHEDULE_LINKS_DIFFER")
+        rows, _ = db.cypher_query(
+            scope
+            + "SET e.draft_schedule_version=$version,e.draft_schedule_count=$count RETURN count(e)",
+            {**params, "version": GRAPH_VERSION, "count": len(placements)},
+        )
+        if rows != [[1]]:
+            refuse("DRAFT_SCHEDULE_EDITION_MISSING")
+
     def write_locked(self, uid, operation):
         with db.transaction:
             NativeStudyMetadataPort().lock(uid)
@@ -386,18 +593,22 @@ class NativeProjectionStore:
         rows, _ = db.cypher_query(
             """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_SOURCE_PROJECTION]->
                       (e:OsbWorkingProjectionEdition {generation:$generation})
-               RETURN e.digest,e.semantic_tenant_id,e.semantic_study_id,e.cut,e.summary LIMIT 2""",
+               RETURN e.digest,e.semantic_tenant_id,e.semantic_study_id,e.cut,e.summary,e.draft_schedule_version LIMIT 2""",
             {"binding": binding, "generation": generation},
         )
         if len(rows) != 1:
             return None
-        digest, tenant, study, cut, summary = rows[0]
+        digest, tenant, study, cut, summary, graph_version = rows[0]
         return {
             "digest": digest,
             "semanticTenantId": tenant,
             "semanticStudyId": study,
             "cut": json.loads(cut),
             **json.loads(summary),
+            "draftScheduleIndex": {
+                "version": GRAPH_VERSION,
+                "materialized": graph_version == GRAPH_VERSION,
+            },
         }
 
     def page(self, binding, generation, offset, limit, kinds):
@@ -598,6 +809,88 @@ class WorkingProjection:
     def __init__(self, store: ProjectionStore):
         self.store = store
 
+    def _draft_links(self, binding, generation):
+        def members():
+            offset = 0
+            while True:
+                batch = self.store.page(
+                    binding, generation, offset, METADATA_PAGE_SIZE, GRAPH_KINDS
+                )
+                for member in batch:
+                    row = member["row"]
+                    if (
+                        member["originalStatus"] != row["sourceStatus"]
+                        or sha256_bytes(canonical_json(row)) != member["payloadHash"]
+                    ):
+                        refuse("PAGE_DIGEST_DIFFERS")
+                    yield {**row, "sourceStatus": member["status"]}
+                if len(batch) < METADATA_PAGE_SIZE:
+                    return
+                offset += len(batch)
+
+        return draft_schedule_links(members())
+
+    def read_draft_placements(
+        self,
+        uid,
+        offset,
+        limit,
+        generation=None,
+        *,
+        visit=None,
+        activity=None,
+        units=None,
+    ):
+        head = self.read(uid, 0, 0, generation)
+        base = {
+            k: head[k]
+            for k in ("bindingId", "platformStudyId", "generation", "digest", "status")
+            if k in head
+        }
+        base.update(authority="source-observation", graphVersion=GRAPH_VERSION)
+        if head.get("status") != "available":
+            return {**base, "items": [], "total": 0, "nextOffset": None}
+        found = self.store.draft_schedule(
+            head["bindingId"], head["generation"], offset, limit, visit, activity, units
+        )
+        materialized = found is not None
+        if not materialized:
+            links = self._draft_links(head["bindingId"], head["generation"])
+            found = selected_placements(
+                links.placements, offset, limit, visit, activity, units
+            )
+        total, items = found
+        return {
+            **base,
+            "basis": "native-draft-relationships"
+            if materialized
+            else "verified-edition-observations",
+            "items": items,
+            "total": total,
+            "nextOffset": offset + limit if limit and offset + limit < total else None,
+        }
+
+    def read_visit_epoch(self, uid, unit, generation=None):
+        head = self.read(uid, 0, 0, generation)
+        if head.get("status") != "available":
+            refuse("DRAFT_VISIT_NOT_FOUND", 404)
+        if head.get("draftScheduleIndex", {}).get("materialized") is True:
+            result = self.store.visit_epoch(head["bindingId"], head["generation"], unit)
+        else:
+            result = next(
+                (
+                    v
+                    for v in self._draft_links(
+                        head["bindingId"], head["generation"]
+                    ).visit_epochs
+                    if v["visitUnitId"] == unit
+                ),
+                None,
+            )
+        if result is None:
+            refuse("DRAFT_VISIT_NOT_FOUND", 404)
+        return result
+
     def read(self, uid, offset, limit, generation=None, *, schedule_only=False):
         scope = self.store.scope(uid)
         base = {
@@ -740,6 +1033,17 @@ class WorkingProjection:
         def persist():
             scope = self._scope(uid, tenant, edition, request.bindingId)
             if scope["digest"] == request.digest:
+                if (
+                    self.store.draft_schedule(
+                        request.bindingId, scope["generation"], 0, 0
+                    )
+                    is None
+                ):
+                    self.store.store_draft_schedule(
+                        request.bindingId,
+                        scope["generation"],
+                        self._draft_links(request.bindingId, scope["generation"]),
+                    )
                 return self.read(uid, 0, 0)
             if request.expectedGeneration != scope["generation"]:
                 refuse("HEAD_CHANGED")
@@ -979,6 +1283,12 @@ class WorkingProjection:
                 schedule,
                 schedule_kinds,
                 {k: v for k, v in missing.items() if k != "review"},
+            )
+            generation = scope["generation"] + 1
+            self.store.store_draft_schedule(
+                request.bindingId,
+                generation,
+                self._draft_links(request.bindingId, generation),
             )
             self.store.publish(request.bindingId, edition_id, result)
             return self.read(uid, 0, 0)

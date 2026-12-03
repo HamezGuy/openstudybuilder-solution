@@ -4054,6 +4054,14 @@
         "update_success": "Study activity updated"
     },
     "WorkingSourceSchedule": {
+        "epoch": "Epoch",
+        "draft_links": "Draft visit and assessment links",
+        "links_unavailable": "Draft schedule links could not be read. Source observations and citations are available below.",
+        "link_original_unresolved": "The original could not be identified",
+        "link_identifier_unstated": "The source gives no identifier",
+        "link_missing": "No matching observation in this original",
+        "link_ambiguous": "Multiple source readings",
+        "link_linked": "Linked within this original",
         "title": "Protocol source schedule",
         "all_title": "Study source records",
         "review_record": "Reading under review",

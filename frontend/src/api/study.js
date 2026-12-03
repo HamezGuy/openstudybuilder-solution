@@ -522,6 +522,11 @@ export default {
     const resource = scheduleOnly ? 'working-source-schedule' : 'working-source-projection'
     return repository.get(`studies/${encodeURIComponent(studyUid)}/${resource}`, { params, signal })
   },
+  getWorkingSchedulePlacements(studyUid, generation, units, signal) {
+    const params = new URLSearchParams({ generation, limit: units.length })
+    units.forEach(unit => params.append('assignment_unit_id', unit))
+    return repository.get(`studies/${encodeURIComponent(studyUid)}/working-source-schedule/placements`, { params, signal })
+  },
   getStudyActivitySchedules(studyUid, options) {
     const params = {
       ...options,

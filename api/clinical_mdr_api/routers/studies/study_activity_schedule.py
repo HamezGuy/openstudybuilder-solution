@@ -15,6 +15,10 @@ from clinical_mdr_api.services.studies.study_activity_schedule import (
     StudyActivityScheduleService,
 )
 from clinical_mdr_api.services.studies.study_visibility import assert_study_uid_visible
+from clinical_mdr_api.services.studies.working_schedule_links import (
+    DraftPlacementsPage,
+    DraftVisitEpoch,
+)
 from clinical_mdr_api.services.studies.working_source_projection import (
     ChunkRef,
     ChunkWrite,
@@ -23,6 +27,7 @@ from clinical_mdr_api.services.studies.working_source_projection import (
     ProjectionPage,
     ProjectionWrite,
     Scope,
+    Text,
     WorkingProjection,
 )
 from common.auth import rbac
@@ -51,6 +56,53 @@ def get_working_source_schedule(
 ):
     assert_study_uid_visible(study_uid)
     return service.read(study_uid, offset, limit, generation, schedule_only=True)
+
+
+@router.get(
+    "/studies/{study_uid}/working-source-schedule/placements",
+    dependencies=[security, rbac.STUDY_READ],
+    response_model=DraftPlacementsPage,
+    response_model_exclude_unset=True,
+    summary="Traverse cited draft visits and activities in a working source edition",
+)
+def get_working_schedule_placements(
+    study_uid: Annotated[str, utils.studyUID],
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=0, le=250)] = 50,
+    generation: Annotated[int | None, Query(ge=0)] = None,
+    visit_unit_id: Annotated[str | None, Query(min_length=1, max_length=1024)] = None,
+    activity_unit_id: Annotated[
+        str | None, Query(min_length=1, max_length=1024)
+    ] = None,
+    assignment_unit_id: Annotated[list[Text] | None, Query(max_length=250)] = None,
+):
+    assert_study_uid_visible(study_uid)
+    return service.read_draft_placements(
+        study_uid,
+        offset,
+        limit,
+        generation,
+        visit=visit_unit_id,
+        activity=activity_unit_id,
+        units=set(assignment_unit_id) if assignment_unit_id is not None else None,
+    )
+
+
+@router.get(
+    "/studies/{study_uid}/working-source-schedule/visits/{visit_unit_id}/epoch",
+    dependencies=[security, rbac.STUDY_READ],
+    response_model=DraftVisitEpoch,
+    summary="Read the original's explicit draft visit-to-epoch declarations",
+)
+def get_working_visit_epoch(
+    study_uid: Annotated[str, utils.studyUID],
+    visit_unit_id: Text,
+    service: Annotated[WorkingProjection, Depends(working_projection)],
+    generation: Annotated[int | None, Query(ge=0)] = None,
+):
+    assert_study_uid_visible(study_uid)
+    return service.read_visit_epoch(study_uid, visit_unit_id, generation)
 
 
 @router.get(

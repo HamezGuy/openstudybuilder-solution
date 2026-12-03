@@ -10,6 +10,7 @@ from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
     sha256_bytes,
 )
 from clinical_mdr_api.routers.studies import study_activity_schedule as routes
+from clinical_mdr_api.services.studies.working_schedule_links import selected_placements
 from clinical_mdr_api.services.studies.working_source_projection import (
     ChunkWrite,
     ProjectionWrite,
@@ -65,6 +66,11 @@ class MemoryStore:
         row = deepcopy(self.editions.get(generation))
         if row:
             row.pop("members")
+            row["draftScheduleIndex"] = {
+                "version": "working-source-schedule-links/1",
+                "materialized": "draft_schedule" in row,
+            }
+            row.pop("draft_schedule", None)
         return row
 
     def stage(self, binding, scope, chunk, rows):
@@ -114,6 +120,31 @@ class MemoryStore:
     def publish(self, _binding, edition, summary):
         self.editions[edition].update(summary)
         self.version = edition
+
+    def draft_schedule(
+        self, _binding, generation, offset, limit, visit=None, activity=None, units=None
+    ):
+        links = self.editions[generation].get("draft_schedule")
+        return (
+            None
+            if links is None
+            else selected_placements(
+                deepcopy(links.placements), offset, limit, visit, activity, units
+            )
+        )
+
+    def visit_epoch(self, _binding, generation, unit):
+        return next(
+            (
+                v
+                for v in self.editions[generation]["draft_schedule"].visit_epochs
+                if v["visitUnitId"] == unit
+            ),
+            None,
+        )
+
+    def store_draft_schedule(self, _binding, generation, placements):
+        self.editions[generation]["draft_schedule"] = deepcopy(placements)
 
     def page(self, binding, generation, offset, limit, kinds):
         members = [
@@ -713,3 +744,304 @@ def test_newer_cuts_preserve_review_evidence_and_separate_active_held_and_withdr
     assert rows["claim:dose"]["sourceStatus"] == "observed"
     put(service, manifest([], 4, "5", [], held=[], suppressed=["dose"]))
     assert service.read("Study_1", 0, 10)["items"] == []
+
+
+def test_draft_schedule_edges_resolve_only_within_the_original_and_keep_uncertainty_and_history():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+
+    def source(unit, family, original, **fields):
+        return row(
+            "claim:" + unit,
+            family,
+            label=unit,
+            fields=fields,
+            provenance={
+                "primaryProvenanceId": "p",
+                "citations": [
+                    {
+                        "provenanceId": "p",
+                        "documentVersionId": "version-" + original,
+                        "documentContentHash": digest(original),
+                        "sourceSpanRef": "source-" + unit,
+                    }
+                ],
+            },
+        )
+
+    rows = []
+    for doc in ("A", "B"):
+        rows.extend(
+            [
+                source(
+                    "visit-" + doc,
+                    "STUDY_VISIT",
+                    doc,
+                    visitId="V1",
+                    planningPrerequisites={"contactMode": {"state": "missing"}},
+                ),
+                source(
+                    "activity-" + doc, "STUDY_SOA_ACTIVITY", doc, activityId="measure"
+                ),
+                source(
+                    "assignment-" + doc,
+                    "STUDY_ACTIVITY_SCHEDULE",
+                    doc,
+                    visitId="V1",
+                    activityId="measure",
+                ),
+            ]
+        )
+    rows += [
+        source(
+            "alternative",
+            "STUDY_VISIT",
+            "A",
+            visitId="V1",
+            planningPrerequisites={"contactMode": {"state": "conditional"}},
+        ),
+        source("missing", "STUDY_ACTIVITY_SCHEDULE", "B", visitId="unstated-elsewhere"),
+        source(
+            "unknown",
+            "STUDY_ACTIVITY_SCHEDULE",
+            "A",
+            visitId="V1",
+            activityId="measure",
+        ),
+    ]
+    rows[-1]["provenance"]["citations"].append(
+        deepcopy(rows[-1]["provenance"]["citations"][0])
+    )
+    req = manifest([stage(service, rows)], 0, "1", [r["claimId"] for r in rows])
+    before = deepcopy(rows)
+    head = put(service, req)
+    assert head["draftScheduleIndex"]["materialized"]
+    page = service.read_draft_placements("Study_1", 0, 10)
+    assert page["basis"] == "native-draft-relationships" and page["total"] == 4
+    placements = {p["assignmentUnitId"]: p for p in page["items"]}
+    a, b = (placements["claim:assignment-" + doc] for doc in ("A", "B"))
+    assert a["visit"]["state"] == "ambiguous" and [
+        c["claimId"] for c in a["visit"]["candidates"]
+    ] == ["alternative", "visit-A"]
+    assert a["activity"]["candidates"][0]["claimId"] == "activity-A"
+    assert (
+        b["visit"]["state"] == "linked"
+        and b["visit"]["candidates"][0]["claimId"] == "visit-B"
+    )
+    assert b["visit"]["candidates"][0]["prerequisiteStates"] == {
+        "contactMode": "missing"
+    }
+    assert b["citation"]["sourceLocator"] == "source-assignment-B"
+    assert (
+        placements["claim:missing"]["visit"]["state"] == "missing"
+        and placements["claim:missing"]["activity"]["state"] == "identifier_unstated"
+    )
+    assert placements["claim:unknown"]["visit"] == {
+        "id": "V1",
+        "state": "original_unresolved",
+        "candidates": [],
+    }
+    assert service.read_draft_placements(
+        "Study_1", 0, 1, visit="claim:visit-A", activity="claim:activity-A"
+    )["items"] == [a]
+    assert (
+        service.read_draft_placements(
+            "Study_1", 0, 1, visit="claim:visit-B", activity="claim:activity-A"
+        )["items"]
+        == []
+    )
+    assert service.read_draft_placements("other", 0, 10)["status"] == "unbound"
+    assert sorted(
+        service.read("Study_1", 0, 20)["items"], key=lambda r: r["unitId"]
+    ) == sorted(before, key=lambda r: r["unitId"])
+    del store.editions[1]["draft_schedule"]
+    legacy = service.read_draft_placements("Study_1", 0, 10, 1)
+    assert (
+        legacy["basis"] == "verified-edition-observations"
+        and legacy["items"] == page["items"]
+    )
+    assert not service.read("Study_1", 0, 0)["draftScheduleIndex"]["materialized"]
+    with patch.object(
+        store, "store_draft_schedule", side_effect=RuntimeError("storage unavailable")
+    ):
+        with pytest.raises(RuntimeError):
+            put(service, req)
+        assert store.version == 1 and "draft_schedule" not in store.editions[1]
+    assert put(service, req) == head and store.version == 1
+    # A later edition explicitly withdraws one endpoint. Its former edges stay behind.
+    active = [r["claimId"] for r in rows if r["claimId"] != "visit-B"]
+    put(
+        service,
+        manifest(
+            [stage(service, [r for r in rows if r["claimId"] != "visit-B"])],
+            1,
+            "2",
+            active,
+            withdrawn=["visit-B"],
+        ),
+    )
+    assert (
+        service.read_draft_placements("Study_1", 0, 1, units={"claim:assignment-B"})[
+            "items"
+        ][0]["visit"]["state"]
+        == "missing"
+    )
+    assert service.read_draft_placements("Study_1", 0, 1, 1, visit="claim:visit-B")[
+        "items"
+    ] == [b]
+
+
+def test_native_visit_epoch_links_include_both_source_directions_and_only_the_matching_original():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+
+    def witness(unit, original, kind, **fields):
+        return row(
+            "claim:" + unit,
+            kind,
+            label=unit,
+            fields=fields,
+            provenance={
+                "primaryProvenanceId": "p",
+                "citations": [
+                    {
+                        "provenanceId": "p",
+                        "documentVersionId": original,
+                        "documentContentHash": digest(original),
+                        "sourceSpanRef": "span-" + unit,
+                    }
+                ],
+            },
+        )
+
+    first = [
+        witness("one-visit", "A", "STUDY_VISIT", visitId="V2", epochId="treatment"),
+        witness("one-epoch", "A", "STUDY_EPOCH", epochId="treatment", visitIds=["V2"]),
+        witness("two-visit", "B", "STUDY_VISIT", visitId="V2"),
+        witness("two-epoch", "B", "STUDY_EPOCH", epochId="treatment", visitIds=["V2"]),
+        witness("orphan", "C", "STUDY_VISIT", visitId="V2"),
+    ]
+    put(
+        service,
+        manifest([stage(service, first)], 0, "1", [r["claimId"] for r in first]),
+    )
+    original = service.read_visit_epoch("Study_1", "claim:one-visit")["epoch"]
+    assert original["state"] == "linked" and len(original["candidates"]) == 1
+    assert original["candidates"][0]["unitId"] == "claim:one-epoch" and original[
+        "candidates"
+    ][0]["declaredBy"] == ["visit.epochId", "epoch.visitIds"]
+    other = service.read_visit_epoch("Study_1", "claim:two-visit")["epoch"]
+    assert other["candidates"][0]["unitId"] == "claim:two-epoch" and other[
+        "candidates"
+    ][0]["declaredBy"] == ["epoch.visitIds"]
+    assert (
+        service.read_visit_epoch("Study_1", "claim:orphan")["epoch"]["state"]
+        == "identifier_unstated"
+    )
+    extra = witness(
+        "two-other-epoch", "B", "STUDY_EPOCH", epochId="follow-up", visitIds=["V2"]
+    )
+    second = [*first, extra]
+    put(
+        service,
+        manifest([stage(service, second)], 1, "2", [r["claimId"] for r in second]),
+    )
+    current = service.read_visit_epoch("Study_1", "claim:two-visit")["epoch"]
+    assert current["state"] == "ambiguous" and {
+        v["unitId"] for v in current["candidates"]
+    } == {"claim:two-epoch", "claim:two-other-epoch"}
+    assert service.read_visit_epoch("Study_1", "claim:two-visit", 1)["epoch"] == other
+    del store.editions[1]["draft_schedule"]
+    assert service.read_visit_epoch("Study_1", "claim:two-visit", 1)["epoch"] == other
+    with pytest.raises(HTTPException):
+        service.read_visit_epoch("other", "claim:two-visit", 1)
+
+
+def test_native_graph_port_checks_edition_scoped_relationships_and_refuses_a_partial_write():
+    from clinical_mdr_api.services.studies import working_source_projection as storage
+    from clinical_mdr_api.services.studies.working_schedule_links import (
+        DraftScheduleGraph,
+    )
+
+    node = "claim:assignment"
+    visit = "claim:v"
+    activity = "claim:a"
+    epoch = "claim:e"
+    placement = {
+        "assignmentUnitId": node,
+        "visit": {"state": "linked", "candidates": [{"unitId": visit}]},
+        "activity": {"state": "linked", "candidates": [{"unitId": activity}]},
+    }
+    epoch_reading = {
+        "visitUnitId": visit,
+        "epoch": {
+            "state": "linked",
+            "candidates": [{"unitId": epoch, "declaredBy": ["visit.epochId"]}],
+        },
+    }
+    graph = DraftScheduleGraph([placement], [epoch_reading])
+    port = storage.NativeProjectionStore()
+    statements = []
+
+    def writes(query, params):
+        assert (
+            params["binding"] == "A"
+            and params["generation"] == 7
+            and "HAS_SOURCE_PROJECTION" in query
+        )
+        assert "OsbWorkingProjectionEdition" in query
+        statements.append((query, params))
+        return [[1]], []
+
+    with patch.object(storage.db, "cypher_query", side_effect=writes):
+        port.store_draft_schedule("A", 7, graph)
+    edges = [(q, p) for q, p in statements if "CREATE (" in q]
+    assert len(edges) == 3 and all("status:'observed'" in q for q, _ in edges)
+    assert any(
+        "DRAFT_SCHEDULE_VISIT" in q and p["targets"][0]["toUnit"] == visit
+        for q, p in edges
+    )
+    assert any(
+        "DRAFT_SCHEDULE_ACTIVITY" in q and p["targets"][0]["toUnit"] == activity
+        for q, p in edges
+    )
+    assert any(
+        "DRAFT_VISIT_EPOCH" in q and p["edges"][0]["epoch"] == epoch for q, p in edges
+    )
+    with patch.object(
+        storage.db, "cypher_query", side_effect=[([[1]], []), ([[0]], [])]
+    ) as write:
+        with pytest.raises(HTTPException, match="DRAFT_SCHEDULE_LINKS_DIFFER"):
+            port.store_draft_schedule("A", 7, graph)
+        assert write.call_count == 2
+
+    def read(stray=False):
+        return [
+            ([[1]], []),
+            ([[1]], []),
+            (
+                [
+                    [
+                        canonical_json(placement),
+                        [visit],
+                        ["claim:foreign" if stray else activity],
+                    ]
+                ],
+                [],
+            ),
+        ]
+
+    with patch.object(storage.db, "cypher_query", side_effect=read(False)):
+        assert port.draft_schedule("A", 7, 0, 10) == (1, [placement])
+    with patch.object(storage.db, "cypher_query", side_effect=read(True)):
+        with pytest.raises(HTTPException, match="DRAFT_SCHEDULE_LINKS_DIFFER"):
+            port.draft_schedule("A", 7, 0, 10)
+    with patch.object(
+        storage.db,
+        "cypher_query",
+        return_value=(
+            [[canonical_json(epoch_reading), [[epoch, "linked", ["visit.epochId"]]]]],
+            [],
+        ),
+    ):
+        assert port.visit_epoch("A", 7, visit) == epoch_reading
