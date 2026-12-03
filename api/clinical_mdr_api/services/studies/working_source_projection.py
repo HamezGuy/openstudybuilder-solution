@@ -24,6 +24,11 @@ from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
 from clinical_mdr_api.services.integrations.study_metadata_mapping import (
     NativeStudyMetadataPort,
 )
+from clinical_mdr_api.services.studies.schedule_occurrence_upgrade import (
+    VERSION as SCHEDULE_OCCURRENCE_VERSION,
+    ScheduleUpgrade,
+    witness as schedule_upgrade_witness,
+)
 from clinical_mdr_api.services.studies.working_schedule_links import (
     GRAPH_KINDS,
     GRAPH_VERSION,
@@ -139,6 +144,7 @@ class SourceCut(Model):
     claimPackageHash: Digest
     activeClaimIds: list[Text]
     heldClaimIds: list[Text] = Field(default_factory=list)
+    scheduleOccurrenceVersion: Literal["cited-original-placement/1"] | None = None
     reviewPassageVersion: Literal["cited-physical-span/1"] | None = None
     activeEntityIds: list[Text]
     activeRelationshipIds: list[Text]
@@ -151,12 +157,19 @@ class SourceCut(Model):
         data = serialize(self)
         if "heldClaimIds" not in self.model_fields_set:
             data.pop("heldClaimIds", None)
+        if "scheduleOccurrenceVersion" not in self.model_fields_set:
+            data.pop("scheduleOccurrenceVersion", None)
         if "reviewPassageVersion" not in self.model_fields_set:
             data.pop("reviewPassageVersion", None)
         return data
 
     @model_validator(mode="after")
     def unique_members(self):
+        if (
+            "scheduleOccurrenceVersion" in self.model_fields_set
+            and self.scheduleOccurrenceVersion is None
+        ):
+            raise ValueError("unknown schedule occurrence version")
         if "reviewPassageVersion" in self.model_fields_set and (
             self.reviewPassageVersion is None
             or "heldClaimIds" not in self.model_fields_set
@@ -206,6 +219,9 @@ class DraftScheduleIndex(Model):
 
 
 class ProjectionPage(Model):
+    supportedScheduleOccurrenceVersion: Literal["cited-original-placement/1"] | None = (
+        None
+    )
     draftScheduleIndex: DraftScheduleIndex | None = None
     authority: Literal["source-observation"]
     status: Literal["unbound", "awaiting-source", "available"]
@@ -242,7 +258,9 @@ class ProjectionStore(Protocol):
     def stage(
         self, binding: str, scope: Scope, digest: str, rows: list[SourceRow]
     ) -> None: ...
-    def chunk_members(self, binding: str, scope: Scope, digest: str) -> list[dict]: ...
+    def chunk_members(
+        self, binding: str, scope: Scope, digest: str, *, schedule_upgrade: bool = False
+    ) -> list[dict]: ...
     def previous_members(self, binding: str, generation: int) -> Iterator[dict]: ...
     def begin_edition(
         self, scope: dict, edition: SourceEdition, digest: str, actor: str
@@ -685,19 +703,22 @@ class NativeProjectionStore:
         if result != [[len(rows)]]:
             refuse("CHUNK_WRITE_INCOMPLETE")
 
-    def chunk_members(self, binding, scope, digest):
+    def chunk_members(self, binding, scope, digest, *, schedule_upgrade=False):
         rows, _ = db.cypher_query(
             """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_PROJECTION_CHUNK]->
                     (c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant})-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow)
-               RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash,r.without_passage ORDER BY r.position""",
+               RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash,r.without_passage,
+                      CASE WHEN $scheduleUpgrade AND r.kind='STUDY_ACTIVITY_SCHEDULE' THEN r.payload ELSE null END
+               ORDER BY r.position""",
             {
                 "binding": binding,
                 "study": scope.semanticStudyId,
                 "tenant": scope.semanticTenantId,
                 "digest": digest,
+                "scheduleUpgrade": schedule_upgrade,
             },
         )
-        return [
+        result = [
             dict(
                 zip(
                     (
@@ -711,6 +732,7 @@ class NativeProjectionStore:
                         "revision",
                         "sourceHash",
                         "withoutPassage",
+                        "schedulePayload",
                     ),
                     row,
                     strict=True,
@@ -718,6 +740,15 @@ class NativeProjectionStore:
             )
             for row in rows
         ]
+
+        for member in result:
+            raw = member.pop("schedulePayload")
+            if raw is not None:
+                row = json.loads(raw)
+                if sha256_bytes(canonical_json(row)) != member["payloadHash"]:
+                    refuse("PAGE_DIGEST_DIFFERS")
+                member["scheduleWitness"] = schedule_upgrade_witness(row)
+        return result
 
     def previous_members(self, binding, generation):
         if not generation:
@@ -809,26 +840,28 @@ class WorkingProjection:
     def __init__(self, store: ProjectionStore):
         self.store = store
 
-    def _draft_links(self, binding, generation):
-        def members():
-            offset = 0
-            while True:
-                batch = self.store.page(
-                    binding, generation, offset, METADATA_PAGE_SIZE, GRAPH_KINDS
-                )
-                for member in batch:
-                    row = member["row"]
-                    if (
-                        member["originalStatus"] != row["sourceStatus"]
-                        or sha256_bytes(canonical_json(row)) != member["payloadHash"]
-                    ):
-                        refuse("PAGE_DIGEST_DIFFERS")
-                    yield {**row, "sourceStatus": member["status"]}
-                if len(batch) < METADATA_PAGE_SIZE:
-                    return
-                offset += len(batch)
+    def _observations(self, binding, generation, kinds):
+        offset = 0
+        while True:
+            batch = self.store.page(
+                binding, generation, offset, METADATA_PAGE_SIZE, kinds
+            )
+            for member in batch:
+                row = member["row"]
+                if (
+                    member["originalStatus"] != row["sourceStatus"]
+                    or sha256_bytes(canonical_json(row)) != member["payloadHash"]
+                ):
+                    refuse("PAGE_DIGEST_DIFFERS")
+                yield {**row, "sourceStatus": member["status"]}
+            if len(batch) < METADATA_PAGE_SIZE:
+                return
+            offset += len(batch)
 
-        return draft_schedule_links(members())
+    def _draft_links(self, binding, generation):
+        return draft_schedule_links(
+            self._observations(binding, generation, GRAPH_KINDS)
+        )
 
     def read_draft_placements(
         self,
@@ -895,6 +928,7 @@ class WorkingProjection:
         scope = self.store.scope(uid)
         base = {
             "authority": "source-observation",
+            "supportedScheduleOccurrenceVersion": SCHEDULE_OCCURRENCE_VERSION,
             "coverage": "partial",
             "items": [],
             "total": 0,
@@ -1057,11 +1091,23 @@ class WorkingProjection:
                 refuse("SOURCE_REVISION_NOT_NEWER")
             prior = self.read(uid, 0, 0) if scope["generation"] else None
             cut = edition.cut.model_dump()
+            plan_version = cut.get("scheduleOccurrenceVersion")
+            if (
+                prior
+                and prior["cut"].get("scheduleOccurrenceVersion")
+                and not plan_version
+            ):
+                refuse("SOURCE_CUT_SCHEDULE_VERSION_MISSING")
+            unversioned = {
+                k: v for k, v in cut.items() if k != "scheduleOccurrenceVersion"
+            }
             has_reviews = "heldClaimIds" in cut
             passage_version = cut.get("reviewPassageVersion")
             if prior and "reviewPassageVersion" in prior["cut"] and not passage_version:
                 refuse("SOURCE_CUT_REVIEW_PASSAGE_VERSION_MISSING")
-            held_cut = {k: v for k, v in cut.items() if k != "reviewPassageVersion"}
+            held_cut = {
+                k: v for k, v in unversioned.items() if k != "reviewPassageVersion"
+            }
             if prior and "heldClaimIds" in prior["cut"] and not has_reviews:
                 refuse("SOURCE_CUT_REVIEW_INVENTORY_MISSING")
             review_upgrade = bool(
@@ -1075,10 +1121,29 @@ class WorkingProjection:
             passage_upgrade = bool(
                 same_cut and prior and passage_version and prior["cut"] == held_cut
             )
+            plan_upgrade = bool(
+                same_cut
+                and prior
+                and plan_version == SCHEDULE_OCCURRENCE_VERSION
+                and "scheduleOccurrenceVersion" not in prior["cut"]
+                and (unversioned == prior["cut"] or review_upgrade or passage_upgrade)
+            )
+            schedule_changes = (
+                ScheduleUpgrade(
+                    self._observations(
+                        request.bindingId,
+                        scope["generation"],
+                        ["STUDY_ACTIVITY_SCHEDULE"],
+                    )
+                )
+                if plan_upgrade
+                else None
+            )
             if (
                 same_cut
                 and not review_upgrade
                 and not passage_upgrade
+                and not plan_upgrade
                 and (not prior or prior["cut"] != cut or prior["coverage"] != "partial")
             ):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
@@ -1119,7 +1184,10 @@ class WorkingProjection:
 
             for chunk in edition.chunks:
                 members = self.store.chunk_members(
-                    request.bindingId, edition, chunk.digest
+                    request.bindingId,
+                    edition,
+                    chunk.digest,
+                    schedule_upgrade=plan_upgrade,
                 )
                 if len(members) != chunk.count:
                     refuse("CHUNK_MISSING_OR_INCOMPLETE")
@@ -1162,6 +1230,12 @@ class WorkingProjection:
                 if unit in seen:
                     if (
                         (review_upgrade or passage_upgrade)
+                        and not (
+                            schedule_changes
+                            and schedule_changes.permits(
+                                unit, seen[unit].get("scheduleWitness")
+                            )
+                        )
                         and family != "review"
                         and (member["payloadHash"], member["status"])
                         != (seen[unit]["payloadHash"], seen[unit]["status"])
@@ -1180,7 +1254,16 @@ class WorkingProjection:
                             == member["payloadHash"]
                             and seen[unit]["status"] == "observed"
                         )
+                        and not (
+                            schedule_changes
+                            and seen[unit]["status"] == "observed"
+                            and schedule_changes.permits(
+                                unit, seen[unit].get("scheduleWitness")
+                            )
+                        )
                     ):
+                        refuse("SOURCE_CUT_REPLAY_DIFFERS")
+                    if plan_upgrade and member["status"] != seen[unit]["status"]:
                         refuse("SOURCE_CUT_REPLAY_DIFFERS")
                     if (
                         same_cut
@@ -1191,7 +1274,9 @@ class WorkingProjection:
                     seen.pop(unit)
                     continue
                 if (
-                    passage_upgrade or (review_upgrade and family != "review")
+                    plan_upgrade
+                    or passage_upgrade
+                    or (review_upgrade and family != "review")
                 ) and member["status"] == "observed":
                     refuse("SOURCE_CUT_REPLAY_DIFFERS")
                 if (family in {"claim", "review"} and identifier in suppressed) or (
@@ -1227,12 +1312,13 @@ class WorkingProjection:
 
             if review_upgrade and any(not unit.startswith("review:") for unit in seen):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
-            if passage_upgrade and seen:
+            if (passage_upgrade or (plan_upgrade and not review_upgrade)) and seen:
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
             if (
                 same_cut
                 and not review_upgrade
                 and not passage_upgrade
+                and not plan_upgrade
                 and not seen
                 and not repaired
             ):

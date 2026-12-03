@@ -79,7 +79,11 @@ class MemoryStore:
             key, [row.model_dump(exclude_unset=True) for row in rows]
         )
 
-    def chunk_members(self, binding, scope, chunk):
+    def chunk_members(self, binding, scope, chunk, *, schedule_upgrade=False):
+        from clinical_mdr_api.services.studies.schedule_occurrence_upgrade import (
+            witness,
+        )
+
         values = self.chunks.get(
             (binding, scope.semanticStudyId, scope.semanticTenantId, chunk), []
         )
@@ -92,6 +96,7 @@ class MemoryStore:
                 "warnings": bool(row["warnings"]),
                 "payloadHash": digest(row),
                 **source_identity(row),
+                **({"scheduleWitness": witness(row)} if schedule_upgrade else {}),
             }
             for i, row in enumerate(values)
         ]
@@ -205,6 +210,7 @@ def manifest(
     suppressed=(),
     held=None,
     passage_version=None,
+    schedule_version=None,
     **scope,
 ):
     edition = {
@@ -217,6 +223,11 @@ def manifest(
             "activeClaimIds": list(active),
             **({"heldClaimIds": list(held)} if held is not None else {}),
             **({"reviewPassageVersion": passage_version} if passage_version else {}),
+            **(
+                {"scheduleOccurrenceVersion": schedule_version}
+                if schedule_version
+                else {}
+            ),
             "activeEntityIds": list(entities),
             "activeRelationshipIds": list(relationships),
             "withdrawnClaimIds": list(withdrawn),
@@ -1045,3 +1056,111 @@ def test_native_graph_port_checks_edition_scoped_relationships_and_refuses_a_par
         ),
     ):
         assert port.visit_epoch("A", 7, visit) == epoch_reading
+
+
+def test_versioned_schedule_upgrade_changes_only_planner_outcomes_in_a_cross_original_bucket():
+    from clinical_mdr_api.services.studies.schedule_occurrence_upgrade import VERSION
+
+    def assignment(claim, original):
+        unit = "claim:" + claim
+        reason = "SAME_IDENTITY_CLAIMS_DIFFER:schedule:sf-project-0001"
+        return row(
+            unit,
+            "STUDY_ACTIVITY_SCHEDULE",
+            factId="fact-" + claim,
+            revision=1,
+            fields={
+                "visitId": "visit-1",
+                "activityId": "a",
+                "scheduleId": "sf-project-0001",
+            },
+            provenance={
+                "primaryProvenanceId": "p",
+                "citations": [
+                    {
+                        "provenanceId": "p",
+                        "documentVersionId": "edition",
+                        "documentContentHash": digest(original),
+                        "cellIdRef": "cell-1",
+                    }
+                ],
+            },
+            mapping={
+                "unitId": unit,
+                "kind": "claim",
+                "nativePlan": "deferred",
+                "nativeResource": "StudyActivitySchedule",
+                "disposition": "carried",
+                "carriedInto": ["/deferred/0"],
+                "projectedInto": [],
+                "reason": reason,
+                "sourceHash": digest(claim),
+                "claimEnvelope": {"revisionId": "r"},
+            },
+            warnings=[
+                reason,
+                "SOURCE_CONFLICT",
+                "SOURCE_CARRIED_WITHOUT_NATIVE_PLACEMENT",
+            ],
+        )
+
+    a, b = assignment("a", "first"), assignment("b", "second")
+    changed = deepcopy(a)
+    changed["mapping"].update(
+        nativePlan="native-structural",
+        disposition="projected",
+        projectedInto=["/structural/activitySchedules/0"],
+        carriedInto=[],
+    )
+    del changed["mapping"]["reason"]
+    changed["warnings"] = ["SOURCE_CONFLICT"]
+    store = MemoryStore()
+    service = WorkingProjection(store)
+
+    def submit(values, expected, version=None):
+        return put(
+            service,
+            manifest(
+                [stage(service, values)],
+                expected,
+                "1",
+                [v["claimId"] for v in values],
+                schedule_version=version,
+            ),
+        )
+
+    prior = submit([a, b], 0)
+    for path, value in [
+        (("warnings",), []),
+        (("mapping", "claimEnvelope"), {"revisionId": "altered"}),
+        (("exactQuote",), "tampered"),
+        (("fields", "visitId"), "other"),
+        (("mapping", "nativeResource"), "StudyVisit"),
+    ]:
+        bad = deepcopy(changed)
+        target = bad
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] = value
+        with pytest.raises(HTTPException):
+            submit([bad, b], 1, VERSION)
+        assert store.version == 1
+    with pytest.raises(HTTPException):
+        submit([changed, b], 1)
+    fresh = submit([changed, b], 1, VERSION)
+    assert (
+        fresh["generation"] == 2
+        and fresh["cut"]["revision"] == prior["cut"]["revision"]
+    )
+    assert service.read("Study_1", 0, 1, 1)["items"] == [a]
+    assert submit([changed, b], 1, VERSION) == fresh
+    with pytest.raises(HTTPException):
+        submit([a, b], 2)
+    for second in [assignment("b", "first"), assignment("b", "second")]:
+        service = WorkingProjection(MemoryStore())
+        rows = [a, second]
+        if second["provenance"] != a["provenance"]:
+            rows.append(assignment("duplicate-original-occurrence", "first"))
+        submit(rows, 0)
+        with pytest.raises(HTTPException):
+            submit([changed, *rows[1:]], 1, VERSION)
