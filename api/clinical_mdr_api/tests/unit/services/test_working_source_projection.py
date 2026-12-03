@@ -665,6 +665,100 @@ def test_cited_passage_enriches_only_a_verified_physical_span_on_an_unchanged_re
         put(service, manifest([stage(service, [prior])], 2, "3", held=["pending"]))
 
 
+def test_exact_signed_block_member_repairs_only_its_held_quote_at_the_same_cut():
+    service = WorkingProjection(MemoryStore())
+    text = "E4. 1,500/µL at screening"
+    span_range = f"23-{23 + len(text.encode('utf-16-le')) // 2}"
+    original = held_observation("criterion")
+    original["fields"]["sourceText"] = text
+    original["warnings"] = [
+        "SOURCE_REVIEW_REQUIRED",
+        "SOURCE_QUOTATION_UNRESOLVED_REFERENCE",
+    ]
+    review = original["fields"]["sourceReview"]
+    review["packageVersionId"] = original["fields"]["packageVersionId"]
+    pins = {
+        "documentVersionId": "D",
+        "documentContentHash": digest("file"),
+        "sourceMapArtifactHash": digest("map"),
+    }
+    review["grounding"] = {"status": "unresolved_reference", **pins}
+    original["evidence"] = [
+        {
+            "documentVersionId": "D",
+            "documentContentHash": digest("file"),
+            "sourceSpanRef": "paragraph",
+            "textRange": span_range,
+            "page": 2,
+        }
+    ]
+    active = row("claim:active", revision=1, factId="accepted")
+
+    def edition(rows, generation):
+        return manifest(
+            [stage(service, rows)], generation, "3", ["active"], held=["criterion"]
+        )
+
+    first = put(service, edition([active, original], 0))
+    improved = deepcopy(original)
+    improved["exactQuote"] = text
+    improved["warnings"] = ["SOURCE_REVIEW_REQUIRED"]
+    improved["fields"]["sourceReview"]["grounding"] = {
+        **pins,
+        "status": "exact",
+        "matchBasis": "verbatim",
+        "textSha256": sha256_bytes(text),
+        "targetKind": "span",
+        "targetId": "paragraph",
+        "semanticChunkId": "chunk",
+        "memberProof": {
+            "basis": "cited-block-member/1",
+            "priorGrounding": review["grounding"],
+            "page": 2,
+            "blockRange": span_range,
+            "sourceSpanRef": "paragraph",
+            "blockHash": digest("block"),
+        },
+    }
+    missing_proof = deepcopy(improved)
+    del missing_proof["fields"]["sourceReview"]["grounding"]["memberProof"]
+    negative_cases = (
+        ([active, missing_proof], "SOURCE_CUT_REPLAY_DIFFERS"),
+        ([active, dict(improved, label="rewritten")], "SOURCE_CUT_REPLAY_DIFFERS"),
+        ([improved], "SOURCE_CUT_REPLAY_DIFFERS"),
+        ([dict(active, label="unrelated"), improved], "CLAIM_REVISION_CONTENT_DIFFERS"),
+        ([active, improved, row("artifact:extra")], "SOURCE_CUT_REPLAY_DIFFERS"),
+    )
+    for rows, reason in negative_cases:
+        with pytest.raises(HTTPException, match=reason):
+            put(service, edition(rows, 1))
+        assert service.read("Study_1", 0, 0)["digest"] == first["digest"]
+    for key, value in (
+        ("page", 1),
+        ("sourceSpanRef", "neighbor"),
+        ("blockRange", "1-2"),
+        ("priorGrounding", {**pins, "status": "mismatch"}),
+    ):
+        altered = deepcopy(improved)
+        altered["fields"]["sourceReview"]["grounding"]["memberProof"][key] = value
+        with pytest.raises(ValueError, match="physical block member proof"):
+            chunk([altered])
+    accepted = edition([active, improved], 1)
+    assert put(service, accepted)["generation"] == 2
+    assert put(service, accepted)["generation"] == 2
+
+    def by_id(generation):
+        return {
+            r["unitId"]: r for r in service.read("Study_1", 0, 10, generation)["items"]
+        }
+
+    assert by_id(1)[original["unitId"]] == original
+    assert by_id(2)[improved["unitId"]] == improved
+    assert by_id(2)[active["unitId"]] == active
+    with pytest.raises(HTTPException, match="SOURCE_CUT_REPLAY_DIFFERS"):
+        put(service, edition([active, original], 2))
+
+
 def test_source_review_upgrade_preserves_every_prior_observation_and_rejects_misattribution():
     service = WorkingProjection(MemoryStore())
     primary = row("claim:active", revision=1, factId="accepted")

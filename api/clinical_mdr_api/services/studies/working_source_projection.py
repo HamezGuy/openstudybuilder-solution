@@ -24,6 +24,9 @@ from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
 from clinical_mdr_api.services.integrations.study_metadata_mapping import (
     NativeStudyMetadataPort,
 )
+from clinical_mdr_api.services.studies.review_member_upgrade import (
+    prior_block_member_hash,
+)
 from clinical_mdr_api.services.studies.schedule_occurrence_upgrade import (
     VERSION as SCHEDULE_OCCURRENCE_VERSION,
     ScheduleUpgrade,
@@ -119,6 +122,11 @@ class SourceRow(Model):
                     )
             if "originalPassage" in review:
                 verify_cited_passage(review, self.evidence, self.exactQuote)
+            if (
+                isinstance(review.get("grounding"), dict)
+                and "memberProof" in review["grounding"]
+            ):
+                prior_block_member_hash(payload(self))
         if self.revision is not None and (
             not str(self.revision).isascii()
             or not str(self.revision).isdigit()
@@ -373,6 +381,7 @@ def source_identity(row):
         without_passage = sha256_bytes(canonical_json(prior_row))
     return {
         "withoutPassage": without_passage,
+        "priorBlockMember": prior_block_member_hash(row),
         "factId": row.get("factId"),
         "revision": str(row["revision"]) if row.get("revision") is not None else None,
         "sourceHash": sha256_bytes(canonical_json(content)),
@@ -708,7 +717,8 @@ class NativeProjectionStore:
             """MATCH (:PlatformNativeStudyBinding {binding_id:$binding,status:'active'})-[:HAS_PROJECTION_CHUNK]->
                     (c:OsbWorkingProjectionChunk {digest:$digest,study:$study,tenant:$tenant})-[:HAS_PROJECTION_ROW]->(r:OsbWorkingProjectionRow)
                RETURN elementId(r),r.unit_id,r.kind,r.source_status,r.has_warnings,r.payload_hash,r.fact_id,r.revision,r.source_hash,r.without_passage,
-                      CASE WHEN $scheduleUpgrade AND r.kind='STUDY_ACTIVITY_SCHEDULE' THEN r.payload ELSE null END
+                      CASE WHEN ($scheduleUpgrade AND r.kind='STUDY_ACTIVITY_SCHEDULE') OR
+                        (r.kind='sourceReview' AND r.payload CONTAINS '"memberProof":') THEN r.payload ELSE null END
                ORDER BY r.position""",
             {
                 "binding": binding,
@@ -732,7 +742,7 @@ class NativeProjectionStore:
                         "revision",
                         "sourceHash",
                         "withoutPassage",
-                        "schedulePayload",
+                        "proofPayload",
                     ),
                     row,
                     strict=True,
@@ -742,12 +752,18 @@ class NativeProjectionStore:
         ]
 
         for member in result:
-            raw = member.pop("schedulePayload")
+            raw = member.pop("proofPayload")
             if raw is not None:
                 row = json.loads(raw)
                 if sha256_bytes(canonical_json(row)) != member["payloadHash"]:
                     refuse("PAGE_DIGEST_DIFFERS")
-                member["scheduleWitness"] = schedule_upgrade_witness(row)
+                if member["kind"] == "sourceReview":
+                    try:
+                        member["priorBlockMember"] = prior_block_member_hash(row)
+                    except ValueError:
+                        refuse("REVIEW_MEMBER_PROOF_INVALID", 422)
+                else:
+                    member["scheduleWitness"] = schedule_upgrade_witness(row)
         return result
 
     def previous_members(self, binding, generation):
@@ -1221,6 +1237,8 @@ class WorkingProjection:
                     count(member, True)
                 self.store.link(edition_id, members)
             carry, prior_count = [], 0
+            grounded_member_changed = False
+            omitted_observed = False
             for member in self.store.previous_members(
                 request.bindingId, scope["generation"]
             ):
@@ -1243,11 +1261,20 @@ class WorkingProjection:
                         refuse("SOURCE_CUT_REPLAY_DIFFERS")
                     if family in {"claim", "review"}:
                         verify_claim_revision(member, seen[unit])
+                    member_upgrade = (
+                        same_cut
+                        and family == "review"
+                        and member["status"] == seen[unit]["status"] == "observed"
+                        and seen[unit].get("priorBlockMember") == member["payloadHash"]
+                    )
+                    if member_upgrade:
+                        grounded_member_changed = True
                     if (
                         same_cut
                         and member["status"] == "observed"
                         and (seen[unit]["payloadHash"], seen[unit]["status"])
                         != (member["payloadHash"], "observed")
+                        and not member_upgrade
                         and not (
                             passage_upgrade
                             and seen[unit].get("withoutPassage")
@@ -1273,6 +1300,8 @@ class WorkingProjection:
                         repaired.add(unit)
                     seen.pop(unit)
                     continue
+                if member["status"] == "observed":
+                    omitted_observed = True
                 if (
                     plan_upgrade
                     or passage_upgrade
@@ -1314,6 +1343,8 @@ class WorkingProjection:
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
             if (passage_upgrade or (plan_upgrade and not review_upgrade)) and seen:
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
+            if grounded_member_changed and (omitted_observed or seen):
+                refuse("SOURCE_CUT_REPLAY_DIFFERS")
             if (
                 same_cut
                 and not review_upgrade
@@ -1321,6 +1352,7 @@ class WorkingProjection:
                 and not plan_upgrade
                 and not seen
                 and not repaired
+                and not grounded_member_changed
             ):
                 refuse("SOURCE_CUT_REPLAY_DIFFERS")
 
