@@ -291,3 +291,27 @@ async def test_hs256_signed_with_the_published_rsa_key_is_refused(jwk_good_key):
     )
     with pytest.raises(authlib.jose.errors.UnsupportedAlgorithmError):
         await service.validate_jwt(forged)
+
+
+@pytest.mark.asyncio
+async def test_both_issuer_keys_verify_until_revocation_even_while_both_are_published():
+    previous = _generate_jwk("previous-issuer")
+    current = _generate_jwk("current-issuer")
+    public = [
+        JsonWebKey.import_key(key).as_dict(is_private=False)
+        for key in (previous, current)
+    ]
+    service = _service_publishing(*public)
+    claims = mk_claims()
+    tokens = [
+        jwt.encode({"alg": "RS256", "kid": key["kid"]}, claims, key)
+        for key in (previous, current)
+    ]
+
+    for token in tokens:
+        assert await service.validate_jwt(token) == claims
+
+    service.revoked_kids.add(previous["kid"])
+    with pytest.raises(exceptions.NotAuthenticatedException, match="revoked"):
+        await service.validate_jwt(tokens[0])
+    assert await service.validate_jwt(tokens[1]) == claims
