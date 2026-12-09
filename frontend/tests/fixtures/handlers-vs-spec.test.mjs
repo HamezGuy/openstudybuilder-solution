@@ -231,11 +231,14 @@ const cases = [
   ...libraryHandlers.map((h) => ({ ...h, source: 'libraryHandlers' })),
 ]
 
+// A handler that answers only some queries returns undefined for the rest, and
+// mockBackend falls through to the spec-generated walker. Such a handler names
+// the query that reaches its hand-tuned case in `sampleParams`.
 function syntheticCtx(handler, samplePath) {
   return {
     method: handler.method,
     path: samplePath,
-    params: {},
+    params: structuredClone(handler.sampleParams ?? {}),
     data: {},
     state: {},
     persist: () => {},
@@ -261,6 +264,12 @@ for (const handler of cases) {
     }
 
     const result = await handler.respond(syntheticCtx(handler, samplePath))
+    if (result === undefined) {
+      throw new Error(
+        `${label} fell through to the schema walker, so its hand-tuned ` +
+          'payload was not checked: give the handler sampleParams that reach it'
+      )
+    }
     const status = result?.status ?? 200
     if (status >= 400) {
       t.skip(`handler returned status ${status} (skipped — error path)`)

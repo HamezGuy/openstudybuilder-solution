@@ -277,6 +277,13 @@ const DEMO_EPOCH_VERSIONS = [
   uid: 'StudyEpoch_000001',
   study_uid: 'Study_000001',
   order: 1,
+  // StudyEpochVersion requires the names and state the API derives from the
+  // terms and the draft epoch with two visits (services/studies/study_epoch.py).
+  epoch_name: 'Screening',
+  epoch_type_name: 'Screening',
+  epoch_subtype_name: 'Screening',
+  status: 'DRAFT',
+  possible_actions: ['edit', 'delete', 'lock'],
   epoch_ctterm: {
     term_uid: 'CTTerm_000001',
     sponsor_preferred_name: 'Screening',

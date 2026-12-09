@@ -454,23 +454,33 @@ export const libraryHandlers = [
     // (criteria/footnote breadcrumbs, sponsor tables) stay on the walker.
     method: 'GET',
     regex: /^\/ct\/codelists\/terms$/,
+    // The hand-tuned case, for tests/fixtures/handlers-vs-spec.test.mjs.
+    sampleParams: { codelist_submission_value: 'SEMTCDT' },
     respond: ({ params }) => {
       if (params?.codelist_submission_value !== 'SEMTCDT') return undefined
+      const term = (uid, name, order, submission_value) => ({
+        term_uid: uid,
+        order,
+        library_name: 'Sponsor',
+        sponsor_preferred_name: name,
+        sponsor_preferred_name_sentence_case: name.toLowerCase(),
+        concept_id: null,
+        nci_preferred_name: null,
+        definition: `${name} data type`,
+        name_date: '2026-01-15T10:00:00Z',
+        name_status: 'Final',
+        attributes_date: '2026-01-15T10:00:00Z',
+        attributes_status: 'Final',
+        start_date: '2026-01-15T10:00:00Z',
+        end_date: null,
+        name,
+        submission_value,
+      })
       const items = [
-        {
-          term_uid: 'CTTerm_DT_CTTERM',
-          sponsor_preferred_name: 'CT Term',
-          name: 'CT Term',
-          submission_value: 'ctTerm',
-        },
-        {
-          term_uid: 'CTTerm_DT_TEXT',
-          sponsor_preferred_name: 'Text',
-          name: 'Text',
-          submission_value: 'text',
-        },
+        term('CTTerm_DT_CTTERM', 'CT Term', 1, 'ctTerm'),
+        term('CTTerm_DT_TEXT', 'Text', 2, 'text'),
       ]
-      return { data: { items, total: items.length } }
+      return { data: { items, total: items.length, page: 1, size: items.length } }
     },
   },
 ]
