@@ -9,10 +9,8 @@ from neomodel import db
 from clinical_mdr_api.domain_repositories.odms.generic_repository import (
     OdmGenericRepository,
 )
-from clinical_mdr_api.domains._utils import get_iso_lang_data
 from clinical_mdr_api.domains.enums import OdmTranslatedTextTypeEnum
 from clinical_mdr_api.domains.odms.utils import (
-    EN_LANGUAGE,
     RelationType,
     VendorAttributeCompatibleType,
     VendorElementCompatibleType,
@@ -109,6 +107,50 @@ from common import exceptions
 from common.auth.user import user
 from common.config import settings
 from common.utils import strtobool
+
+
+def _read_text(element):
+    # XML language may be inherited. An untagged value has no language evidence.
+    scope = element
+    while scope.nodeType == scope.ELEMENT_NODE and not scope.hasAttribute("xml:lang"):
+        scope = scope.parentNode
+    tag = (
+        scope.getAttribute("xml:lang").strip().lower()
+        if scope.nodeType == scope.ELEMENT_NODE
+        else ""
+    )
+    value = "".join(
+        node.data
+        for node in element.childNodes
+        if node.nodeType in {node.TEXT_NODE, node.CDATA_SECTION_NODE}
+    )
+    if not tag or not value.strip():
+        raise exceptions.ValidationException(
+            msg="ODM TranslatedText requires xml:lang and text."
+        )
+    return tag, value
+
+
+def _choice_texts(item):
+    values = {}
+    parents = item.getElementsByTagName("Decode")
+    if len(parents) != 1 or not item.getAttribute("CodedValue").strip():
+        raise exceptions.ValidationException(
+            msg="An ODM choice requires one Decode and a submission code."
+        )
+    for node in parents[0].getElementsByTagName("TranslatedText"):
+        tag, text = _read_text(node)
+        language = {"eng": "en", "jpn": "ja"}.get(tag, tag)
+        if language not in {"en", "ja"} or language in values:
+            raise exceptions.ValidationException(
+                msg="Unsupported or duplicate ODM choice language."
+            )
+        values[language] = (tag, text)
+    if "en" not in values:
+        raise exceptions.ValidationException(
+            msg="An English ODM choice label is required."
+        )
+    return values["en"][1], dict([values["ja"]]) if "ja" in values else None
 
 
 class OdmXmlImporterService:
@@ -1045,13 +1087,12 @@ class OdmXmlImporterService:
             for translated_text in translated_text_parent_element[
                 0
             ].getElementsByTagName("TranslatedText"):
+                tag, text = _read_text(translated_text)
                 translated_texts.append(
                     OdmTranslatedTextModel(
                         text_type=translated_text_type,
-                        language=get_iso_lang_data(  # type: ignore[arg-type]
-                            translated_text.getAttribute("xml:lang") or EN_LANGUAGE
-                        ),
-                        text=str(translated_text.firstChild.nodeValue) or "TBD",
+                        language=tag,
+                        text=text,
                     )
                 )
 
@@ -1367,19 +1408,15 @@ class OdmXmlImporterService:
 
             for codelist_item in codelist.getElementsByTagName("CodeListItem"):
                 new_term = False
+                decode_value, japanese_labels = _choice_texts(codelist_item)
                 term_uid = codelist_item.getAttribute("osb:oid")
+                coded_value_value = codelist_item.getAttribute("CodedValue")
                 if not term_uid:
-                    coded_value_value = codelist_item.getAttribute("CodedValue")
                     term_uid = self._repos.ct_term_attributes_repository.find_uid_by_submission_value(
                         coded_value_value,
                         codelist_uid,
                     )
                     if not term_uid:
-                        decode_value = (
-                            codelist_item.getElementsByTagName("Decode")[0]
-                            .getElementsByTagName("TranslatedText")[0]
-                            .firstChild.nodeValue
-                        )
                         term_uid = (
                             self._repos.ct_term_attributes_repository.find_uid_by_field(
                                 decode_value,
@@ -1427,9 +1464,8 @@ class OdmXmlImporterService:
                             else True
                         ),
                         order=codelist_item.getAttribute("OrderNumber") or None,
-                        display_text=codelist_item.getElementsByTagName(
-                            "TranslatedText"
-                        )[0].firstChild.nodeValue,
+                        display_text=decode_value,
+                        display_text_translations=japanese_labels,
                     )
                 )
 

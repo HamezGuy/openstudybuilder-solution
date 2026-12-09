@@ -29,7 +29,7 @@ class UserPreferencesResponse(BaseModel):
 
 
 class PreferencesFields(PatchInputModel):
-    language: Annotated[Literal["en"] | None, Field()] = None
+    language: Annotated[Literal["en", "ja"] | None, Field()] = None
     theme: Annotated[str | None, Field()] = None
     rows_per_page: Annotated[int | None, Field(ge=5, le=100)] = None
     sidebar_visible: Annotated[StrictBool | None, Field()] = None

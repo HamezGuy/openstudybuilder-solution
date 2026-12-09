@@ -403,6 +403,7 @@ class OdmItemTermVO:
     display_text: str
     version: str
     submission_value: str
+    display_text_translations: dict[str, str] | None = None
 
     @classmethod
     def from_repository_values(
@@ -414,6 +415,7 @@ class OdmItemTermVO:
         display_text: str,
         version: str,
         submission_value: str,
+        display_text_translations: dict[str, str] | None = None,
     ) -> Self:
         return cls(
             uid=uid,
@@ -421,6 +423,7 @@ class OdmItemTermVO:
             mandatory=mandatory,
             order=order,
             display_text=display_text,
+            display_text_translations=display_text_translations,
             version=version,
             submission_value=submission_value,
         )

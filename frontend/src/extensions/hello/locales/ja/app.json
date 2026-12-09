@@ -1,0 +1,11 @@
+{
+  "HelloExtension": {
+    "menu_label": "サンプル拡張機能",
+    "title": "サンプル拡張機能",
+    "description": "この拡張機能の説明",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "success_message": "操作が完了しました",
+    "error_message": "エラーが発生しました"
+  }
+}

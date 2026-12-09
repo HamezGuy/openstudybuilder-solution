@@ -28,6 +28,7 @@ from clinical_mdr_api.services.integrations.native_capture_projection import (
     project_native_values,
     source_values,
 )
+from clinical_mdr_api.services.integrations.odm_translations import CAPTURE_SLOTS
 from clinical_mdr_api.services.odms.datatypes import odm_item_datatype_cypher
 
 # Fail-closed contract checks list every required property in one condition;
@@ -79,8 +80,29 @@ def _order(fields):
     return value
 
 
-def _translated(kind, value):
-    return {"text_type": kind, "language": "en", "text": value}
+def _translated(kind, value, language="en"):
+    return {"text_type": kind, "language": language, "text": value}
+
+
+def _original_options(fields):
+    return [
+        {key: value for key, value in option.items() if key != "translations"}
+        for option in fields["options"]
+    ]
+
+
+def _japanese(source, allowed):
+    if "translations" not in source:
+        return {}
+    translations = source["translations"]
+    if not isinstance(translations, dict) or set(translations) != {"ja"}:
+        fail("OSB_CAPTURE_TRANSLATION_INVALID", "Expected Japanese translations.")
+    slots = translations["ja"]
+    if not isinstance(slots, dict) or not slots or not set(slots) <= set(allowed):
+        fail("OSB_CAPTURE_TRANSLATION_INVALID", "Unknown or missing translation slot.")
+    for slot in slots:
+        _text(slots, slot)
+    return slots
 
 
 def plan_native_capture(
@@ -124,6 +146,11 @@ def plan_native_capture(
                 "The source description must be text.",
             )
         body["translated_texts"] = [_translated("Description", description)]
+        kinds = CAPTURE_SLOTS[family]
+        japanese = _japanese(fields, kinds.values())
+        for kind, slot in kinds.items():
+            if slot in japanese:
+                body["translated_texts"].append(_translated(kind, japanese[slot], "ja"))
         if family in {"odm_forms", "odm_item_groups"}:
             body["repeating"] = _boolean(fields, "repeating")
         if family == "odm_item_groups":
@@ -162,6 +189,14 @@ def plan_native_capture(
             relationship_field("required", lambda values: _boolean(values, "required"))
             if fields.get("options"):
                 _text(fields, "codelistKey")
+                for option in fields["options"]:
+                    if not isinstance(option, dict):
+                        fail(
+                            "OSB_CAPTURE_TRANSLATION_INVALID",
+                            "Expected a coded option.",
+                        )
+                    if _japanese(option, {"label"}):
+                        _text(option, "value")
                 if not isinstance(fields.get("allowsMultiChoice"), bool):
                     # Widget cardinality is an explicit source fact, not inferred
                     # from the number of listed options or the datatype.
@@ -975,7 +1010,7 @@ def apply_native_capture_selections(  # pylint: disable=too-many-locals
                             values, key=lambda value: value["orderNumber"]
                         )
                     ]
-                    if expected != fields["options"]:
+                    if expected != _original_options(fields):
                         fail(
                             "OSB_CAPTURE_CODELIST_TERM_MISMATCH",
                             "Item options differ from the mapped codelist.",
@@ -1111,7 +1146,7 @@ def apply_native_capture_selections(  # pylint: disable=too-many-locals
                     }
                     for term in terms
                 ]
-                if expected != fields["options"]:
+                if expected != _original_options(fields):
                     fail(
                         "OSB_CAPTURE_CODELIST_TERM_MISMATCH",
                         "Item options differ from the mapped codelist.",
@@ -1127,9 +1162,18 @@ def apply_native_capture_selections(  # pylint: disable=too-many-locals
                         "uid": term["term_uid"],
                         "order": term["order"],
                         "display_text": term["sponsor_preferred_name"],
+                        **(
+                            {
+                                "display_text_translations": {
+                                    "ja": option["translations"]["ja"]["label"]
+                                }
+                            }
+                            if "translations" in option
+                            else {}
+                        ),
                         "mandatory": False,
                     }
-                    for term in terms
+                    for term, option in zip(terms, fields["options"], strict=True)
                 ]
             if family == "odm_items" and fields.get("unit") is not None:
                 units = []

@@ -1,0 +1,19 @@
+{
+  "api": {
+    "errors": {
+      "missing": "{field}は必須です",
+      "literal_error": "{field}には次のいずれかを指定してください。{expected}",
+      "bool_parsing": "{field}には有効な真偽値を指定してください",
+      "bool_type": "{field}には真偽値を指定してください"
+    },
+    "fields": {
+      "body,description": "説明",
+      "body,label": "ラベル",
+      "body,name": "名称",
+      "body,translated_texts": "翻訳",
+      "body,translated_texts,a,language": "翻訳{a}の言語",
+      "body,translated_texts,a,text": "翻訳{a}のテキスト",
+      "body,translated_texts,a,text_type": "翻訳{a}のテキストの種類"
+    }
+  }
+}

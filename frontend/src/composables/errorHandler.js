@@ -45,11 +45,9 @@ export function useErrorHandler(error) {
       return item.replaceAll('[]', '')
     })
 
-    if (te(`api.fields.${field.join(',')}`, i18n.global.fallbackLocale.value)) {
-      return t(
-        `api.fields.${field.join(',')}`,
-        i18n.global.fallbackLocale.value
-      )
+    const exactKey = `api.fields.${field.join(',')}`
+    if (te(exactKey) || te(exactKey, i18n.global.fallbackLocale.value)) {
+      return t(exactKey)
     }
 
     const alphabet = 'abcdefghijklmnopqrstuvwxyz'
@@ -67,8 +65,8 @@ export function useErrorHandler(error) {
 
     const fieldKey = `api.fields.${mappedField.join(',')}`
 
-    if (te(fieldKey, i18n.global.fallbackLocale.value)) {
-      return t(fieldKey, ctx, i18n.global.fallbackLocale.value)
+    if (te(fieldKey) || te(fieldKey, i18n.global.fallbackLocale.value)) {
+      return t(fieldKey, ctx)
     }
 
     const fallbackField = field

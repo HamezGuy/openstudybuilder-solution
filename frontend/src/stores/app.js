@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 
-import { i18n } from '@/plugins/i18n'
+import { i18n, takeLaunchLocale } from '@/plugins/i18n'
+import { preferenceLocale, uiLocale } from '@/locales/language'
 import {
   DEFAULT_THEME,
   THEME_NAMES,
@@ -65,7 +66,7 @@ export const useAppStore = defineStore('app', {
         url: '/library',
         items: [
           {
-            title: i18n.t('Sidebar.library.about'),
+            title: computed(() => i18n.t('Sidebar.library.about')),
             url: { name: 'LibrarySummary' },
             icon: 'mdi-information-outline',
           },
@@ -78,24 +79,24 @@ export const useAppStore = defineStore('app', {
           // },
           {
             id: 'codelists_tile',
-            title: i18n.t('Sidebar.library.code_lists'),
+            title: computed(() => i18n.t('Sidebar.library.code_lists')),
             icon: 'mdi-folder-text-outline',
-            description: i18n.t('Library.codelist_description'),
+            description: computed(() => i18n.t('Library.codelist_description')),
             children: [
               {
-                title: i18n.t('Sidebar.dashboard'),
+                title: computed(() => i18n.t('Sidebar.dashboard')),
                 url: { name: 'CTDashboard' },
               },
               {
-                title: i18n.t('Sidebar.library.ct_catalogues'),
+                title: computed(() => i18n.t('Sidebar.library.ct_catalogues')),
                 url: { name: 'CtCatalogues' },
               },
               {
-                title: i18n.t('Sidebar.library.ct_packages'),
+                title: computed(() => i18n.t('Sidebar.library.ct_packages')),
                 url: { name: 'CtPackages' },
               },
               {
-                title: i18n.t('Sidebar.library.sponsor'),
+                title: computed(() => i18n.t('Sidebar.library.sponsor')),
                 url: { name: 'Sponsor' },
               },
               // {
@@ -103,69 +104,75 @@ export const useAppStore = defineStore('app', {
               //   url: { name: 'CDISC' },
               // },
               {
-                title: i18n.t('Sidebar.library.sponsor_ct_packages'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.sponsor_ct_packages')
+                ),
                 url: { name: 'SponsorCtPackages' },
               },
               {
-                title: i18n.t('Sidebar.library.terms'),
+                title: computed(() => i18n.t('Sidebar.library.terms')),
                 url: { name: 'TermsPage' },
               },
               {
-                title: i18n.t('Sidebar.library.trial_summary_parameters'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.trial_summary_parameters')
+                ),
                 url: { name: 'TrialSummaryParameters' },
               },
             ],
           },
           {
             id: 'dictionaries_tile',
-            title: i18n.t('Sidebar.library.dictionaries'),
+            title: computed(() => i18n.t('Sidebar.library.dictionaries')),
             icon: 'mdi-book-open-outline',
-            description: i18n.t('Library.dictionaries_description'),
+            description: computed(() =>
+              i18n.t('Library.dictionaries_description')
+            ),
             children: [
               {
-                title: i18n.t('Sidebar.library.snomed'),
+                title: computed(() => i18n.t('Sidebar.library.snomed')),
                 url: { name: 'Snomed' },
               },
               {
-                title: i18n.t('Sidebar.library.meddra'),
+                title: computed(() => i18n.t('Sidebar.library.meddra')),
                 url: { name: 'MedDra' },
                 featureFlag: 'meddra_dictionary',
               },
               {
-                title: i18n.t('Sidebar.library.medrt'),
+                title: computed(() => i18n.t('Sidebar.library.medrt')),
                 url: { name: 'MedRt' },
               },
               {
-                title: i18n.t('Sidebar.library.unii'),
+                title: computed(() => i18n.t('Sidebar.library.unii')),
                 url: { name: 'Unii' },
               },
               {
-                title: i18n.t('Sidebar.library.loinc'),
+                title: computed(() => i18n.t('Sidebar.library.loinc')),
                 url: { name: 'Loinc' },
                 featureFlag: 'loinc_dictionary',
               },
               {
-                title: i18n.t('Sidebar.library.ucum'),
+                title: computed(() => i18n.t('Sidebar.library.ucum')),
                 url: { name: 'Ucum' },
               },
             ],
           },
           {
             id: 'concepts_tile',
-            title: i18n.t('Sidebar.library.concepts'),
+            title: computed(() => i18n.t('Sidebar.library.concepts')),
             icon: 'mdi-car-shift-pattern',
-            description: i18n.t('Library.concepts_description'),
+            description: computed(() => i18n.t('Library.concepts_description')),
             children: [
               {
-                title: i18n.t('Sidebar.library.activities'),
+                title: computed(() => i18n.t('Sidebar.library.activities')),
                 url: { name: 'Activities' },
               },
               {
-                title: i18n.t('Sidebar.library.units'),
+                title: computed(() => i18n.t('Sidebar.library.units')),
                 url: { name: 'Units' },
               },
               {
-                title: i18n.t('Sidebar.library.interventions'),
+                title: computed(() => i18n.t('Sidebar.library.interventions')),
                 url: { name: 'Interventions' },
                 featureFlag: 'compounds_library',
               },
@@ -173,82 +180,94 @@ export const useAppStore = defineStore('app', {
           },
           {
             id: 'data_collection_standards_title',
-            title: i18n.t('Sidebar.library.data_collection_standards'),
+            title: computed(() =>
+              i18n.t('Sidebar.library.data_collection_standards')
+            ),
             icon: 'mdi-arrow-collapse-all',
-            description: i18n.t(
-              'Library.data_collection_standards_description'
+            description: computed(() =>
+              i18n.t('Library.data_collection_standards_description')
             ),
             children: [
               {
-                title: i18n.t('Sidebar.library.crf_viewer'),
+                title: computed(() => i18n.t('Sidebar.library.crf_viewer')),
                 url: { name: 'CrfViewer' },
               },
               {
-                title: i18n.t('Sidebar.library.crf_builder'),
+                title: computed(() => i18n.t('Sidebar.library.crf_builder')),
                 url: { name: 'CrfBuilder' },
               },
             ],
           },
           {
             id: 'syntax_templates_tile',
-            title: i18n.t('Sidebar.library.syntax_templates'),
+            title: computed(() => i18n.t('Sidebar.library.syntax_templates')),
             icon: 'mdi-folder-star-outline',
-            description: i18n.t('Library.syntax_templates_description'),
+            description: computed(() =>
+              i18n.t('Library.syntax_templates_description')
+            ),
             children: [
               {
-                title: i18n.t('Sidebar.library.objectives'),
+                title: computed(() => i18n.t('Sidebar.library.objectives')),
                 url: { name: 'ObjectiveTemplates' },
               },
               {
-                title: i18n.t('Sidebar.library.endpoints'),
+                title: computed(() => i18n.t('Sidebar.library.endpoints')),
                 url: { name: 'EndpointTemplates' },
               },
               {
-                title: i18n.t('Sidebar.library.timeframes'),
+                title: computed(() => i18n.t('Sidebar.library.timeframes')),
                 url: { name: 'TimeframeTemplates' },
               },
               {
-                title: i18n.t('Sidebar.library.criteria'),
+                title: computed(() => i18n.t('Sidebar.library.criteria')),
                 url: { name: 'CriteriaTemplates' },
               },
               {
-                title: i18n.t('Sidebar.library.activity_instructions'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.activity_instructions')
+                ),
                 url: { name: 'ActivityTemplates' },
               },
               {
-                title: i18n.t('Sidebar.library.footnotes'),
+                title: computed(() => i18n.t('Sidebar.library.footnotes')),
                 url: { name: 'FootnoteTemplates' },
               },
             ],
           },
           {
             id: 'template_instantiations_tile',
-            title: i18n.t('Sidebar.library.template_instantiations'),
+            title: computed(() =>
+              i18n.t('Sidebar.library.template_instantiations')
+            ),
             icon: 'mdi-folder-account-outline',
-            description: i18n.t('Library.template_instantiations_description'),
+            description: computed(() =>
+              i18n.t('Library.template_instantiations_description')
+            ),
             children: [
               {
-                title: i18n.t('Sidebar.library.objectives'),
+                title: computed(() => i18n.t('Sidebar.library.objectives')),
                 url: { name: 'Objectives' },
               },
               {
-                title: i18n.t('Sidebar.library.endpoints'),
+                title: computed(() => i18n.t('Sidebar.library.endpoints')),
                 url: { name: 'Endpoints' },
               },
               {
-                title: i18n.t('Sidebar.library.timeframes'),
+                title: computed(() => i18n.t('Sidebar.library.timeframes')),
                 url: { name: 'Timeframes' },
               },
               {
-                title: i18n.t('Sidebar.library.criteria'),
+                title: computed(() => i18n.t('Sidebar.library.criteria')),
                 url: { name: 'CriteriaInstances' },
               },
               {
-                title: i18n.t('Sidebar.library.activity_instructions'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.activity_instructions')
+                ),
                 url: { name: 'ActivityInstructions' },
               },
               {
-                title: i18n.t('Sidebar.library.footnotes'),
+                title: computed(() => i18n.t('Sidebar.library.footnotes')),
                 url: { name: 'FootnoteInstances' },
               },
             ],
@@ -275,32 +294,38 @@ export const useAppStore = defineStore('app', {
           // },
           {
             id: 'overview_pages_title',
-            title: i18n.t('Sidebar.library.overview_pages'),
+            title: computed(() => i18n.t('Sidebar.library.overview_pages')),
             icon: 'mdi-overscan',
-            description: i18n.t('Library.overview_pages_description'),
+            description: computed(() =>
+              i18n.t('Library.overview_pages_description')
+            ),
             children: [
               {
-                title: i18n.t('Sidebar.library.study_structures'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.study_structures')
+                ),
                 url: { name: 'StudyStructureOverview' },
               },
             ],
           },
           {
             id: 'data_exchange_std_tile',
-            title: i18n.t('Sidebar.library.data_exchange_std'),
+            title: computed(() => i18n.t('Sidebar.library.data_exchange_std')),
             icon: 'mdi-arrow-decision-outline',
-            description: i18n.t('Library.data_exchange_standards_description'),
+            description: computed(() =>
+              i18n.t('Library.data_exchange_standards_description')
+            ),
             children: [
               {
-                title: i18n.t('Sidebar.library.cdash'),
+                title: computed(() => i18n.t('Sidebar.library.cdash')),
                 url: { name: 'Cdash' },
               },
               {
-                title: i18n.t('Sidebar.library.sdtm'),
+                title: computed(() => i18n.t('Sidebar.library.sdtm')),
                 url: { name: 'Sdtm' },
               },
               {
-                title: i18n.t('Sidebar.library.sdtm_sponsor'),
+                title: computed(() => i18n.t('Sidebar.library.sdtm_sponsor')),
                 url: { name: 'SponsorSdtm' },
               },
               // {
@@ -311,33 +336,41 @@ export const useAppStore = defineStore('app', {
           },
           {
             id: 'admin_defs_tile',
-            title: i18n.t('Sidebar.library.administrative_definitions'),
+            title: computed(() =>
+              i18n.t('Sidebar.library.administrative_definitions')
+            ),
             icon: 'mdi-police-badge-outline',
-            description: i18n.t('Library.administrative_definitions'),
+            description: computed(() =>
+              i18n.t('Library.administrative_definitions')
+            ),
             children: [
               {
                 id: 'clinical_programmes',
-                title: i18n.t('Sidebar.library.clinical_programmes'),
+                title: computed(() =>
+                  i18n.t('Sidebar.library.clinical_programmes')
+                ),
                 icon: 'mdi-archive-outline',
                 url: { name: 'ClinicalProgrammes' },
-                description: i18n.t('Library.clinical_programmes'),
+                description: computed(() =>
+                  i18n.t('Library.clinical_programmes')
+                ),
               },
               {
                 id: 'projects',
-                title: i18n.t('Sidebar.library.projects'),
+                title: computed(() => i18n.t('Sidebar.library.projects')),
                 icon: 'mdi-clipboard-outline',
                 url: { name: 'Projects' },
-                description: i18n.t('Library.projects'),
+                description: computed(() => i18n.t('Library.projects')),
               },
               {
                 id: 'data_suppliers',
-                title: i18n.t('Sidebar.library.data_suppliers'),
+                title: computed(() => i18n.t('Sidebar.library.data_suppliers')),
                 icon: 'mdi-archive-outline',
                 url: { name: 'DataSuppliers' },
               },
               {
                 id: 'template_study',
-                title: i18n.t('Sidebar.library.template_study'),
+                title: computed(() => i18n.t('Sidebar.library.template_study')),
                 icon: 'mdi-clipboard-outline',
                 url: { name: 'TemplateStudy' },
               },
@@ -377,7 +410,7 @@ export const useAppStore = defineStore('app', {
         url: '/study',
         items: [
           {
-            title: i18n.t('Sidebar.study.about'),
+            title: computed(() => i18n.t('Sidebar.study.about')),
             url: { name: 'StudySummary' },
             icon: 'mdi-information-outline',
           },
@@ -395,24 +428,26 @@ export const useAppStore = defineStore('app', {
           //   description: i18n.t('Studies.process_overview_description'),
           // },
           {
-            title: i18n.t('Sidebar.study.select'),
+            title: computed(() => i18n.t('Sidebar.study.select')),
             url: { name: 'SelectOrAddStudy' },
-            description: i18n.t('Studies.select_description'),
+            description: computed(() => i18n.t('Studies.select_description')),
             icon: 'mdi-view-list',
           },
           {
             id: 'manage_study_tile',
-            title: i18n.t('Sidebar.study.manage'),
+            title: computed(() => i18n.t('Sidebar.study.manage')),
             icon: 'mdi-wrench-outline',
-            description: i18n.t('Studies.manage_description'),
+            description: computed(() => i18n.t('Studies.manage_description')),
             children: [
               {
-                title: i18n.t('Sidebar.study.study_status'),
+                title: computed(() => i18n.t('Sidebar.study.study_status')),
                 url: { name: 'StudyStatus', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.data_standard_versions'),
+                title: computed(() =>
+                  i18n.t('Sidebar.study.data_standard_versions')
+                ),
                 url: {
                   name: 'StudyDataStandardVersions',
                   params: { study_id: studyId },
@@ -435,9 +470,9 @@ export const useAppStore = defineStore('app', {
           },
           {
             id: 'define_study_tile',
-            title: i18n.t('Sidebar.study.define'),
+            title: computed(() => i18n.t('Sidebar.study.define')),
             icon: 'mdi-note-edit-outline',
-            description: i18n.t('Studies.define_description'),
+            description: computed(() => i18n.t('Studies.define_description')),
             children: [
               // {
               //   title: i18n.t('Sidebar.study.specification_overview'),
@@ -446,12 +481,12 @@ export const useAppStore = defineStore('app', {
               //   hidden: true
               // },
               {
-                title: i18n.t('Sidebar.study.study_title'),
+                title: computed(() => i18n.t('Sidebar.study.study_title')),
                 url: { name: 'StudyTitle', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.registry_ids'),
+                title: computed(() => i18n.t('Sidebar.study.registry_ids')),
                 url: {
                   name: 'StudyRegistryIdentifiers',
                   params: { study_id: studyId },
@@ -459,22 +494,22 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.study_properties'),
+                title: computed(() => i18n.t('Sidebar.study.study_properties')),
                 url: { name: 'StudyProperties', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.study_structure'),
+                title: computed(() => i18n.t('Sidebar.study.study_structure')),
                 url: { name: 'StudyStructure', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.population'),
+                title: computed(() => i18n.t('Sidebar.study.population')),
                 url: { name: 'StudyPopulation', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.study_criteria'),
+                title: computed(() => i18n.t('Sidebar.study.study_criteria')),
                 url: {
                   name: 'StudySelectionCriteria',
                   params: { study_id: studyId },
@@ -482,7 +517,9 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.study_interventions'),
+                title: computed(() =>
+                  i18n.t('Sidebar.study.study_interventions')
+                ),
                 url: {
                   name: 'StudyInterventions',
                   params: { study_id: studyId },
@@ -491,17 +528,19 @@ export const useAppStore = defineStore('app', {
                 featureFlag: 'compounds_studies',
               },
               {
-                title: i18n.t('Sidebar.study.purpose'),
+                title: computed(() => i18n.t('Sidebar.study.purpose')),
                 url: { name: 'StudyPurpose', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.activities'),
+                title: computed(() => i18n.t('Sidebar.study.activities')),
                 url: { name: 'StudyActivities', params: { study_id: studyId } },
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.data_specifications'),
+                title: computed(() =>
+                  i18n.t('Sidebar.study.data_specifications')
+                ),
                 url: {
                   name: 'StudyDataSpecifications',
                   params: { study_id: studyId },
@@ -517,9 +556,9 @@ export const useAppStore = defineStore('app', {
           },
           {
             id: 'build_study_tile',
-            title: i18n.t('Sidebar.study.build'),
+            title: computed(() => i18n.t('Sidebar.study.build')),
             icon: 'mdi-apps',
-            description: i18n.t('Studies.build_description'),
+            description: computed(() => i18n.t('Studies.build_description')),
             children: [
               // {
               //   title: i18n.t('Sidebar.study.standarisation_plan'),
@@ -527,7 +566,9 @@ export const useAppStore = defineStore('app', {
               //   hidden: true
               // },
               {
-                title: i18n.t('Sidebar.study.protocol_elements'),
+                title: computed(() =>
+                  i18n.t('Sidebar.study.protocol_elements')
+                ),
                 url: {
                   name: 'ProtocolElements',
                   params: { study_id: studyId },
@@ -535,7 +576,7 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.edc_export'),
+                title: computed(() => i18n.t('Sidebar.study.edc_export')),
                 url: { name: 'EdcExport', params: { study_id: studyId } },
                 studyRequired: true,
               },
@@ -560,7 +601,7 @@ export const useAppStore = defineStore('app', {
               //   hidden: true
               // },
               {
-                title: i18n.t('Sidebar.study.sdtm_study'),
+                title: computed(() => i18n.t('Sidebar.study.sdtm_study')),
                 url: {
                   name: 'SdtmStudyDesignDatasets',
                   params: { study_id: studyId },
@@ -568,7 +609,7 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.usdm'),
+                title: computed(() => i18n.t('Sidebar.study.usdm')),
                 url: {
                   name: 'Usdm',
                   params: { study_id: studyId },
@@ -576,7 +617,7 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.ichm11'),
+                title: computed(() => i18n.t('Sidebar.study.ichm11')),
                 url: {
                   name: 'IchM11',
                   params: { study_id: studyId },
@@ -584,7 +625,7 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t('Sidebar.study.study_disclosure'),
+                title: computed(() => i18n.t('Sidebar.study.study_disclosure')),
                 url: {
                   name: 'StudyDisclosure',
                   params: { study_id: studyId },
@@ -595,9 +636,9 @@ export const useAppStore = defineStore('app', {
           },
           {
             id: 'list_study_tile',
-            title: i18n.t('Sidebar.study.list'),
+            title: computed(() => i18n.t('Sidebar.study.list')),
             icon: 'mdi-format-list-bulleted-square',
-            description: i18n.t('Studies.list_description'),
+            description: computed(() => i18n.t('Studies.list_description')),
             children: [
               // {
               //   title: i18n.t('Sidebar.study.mma_trial_metadata'),
@@ -635,7 +676,9 @@ export const useAppStore = defineStore('app', {
               //   hidden: true
               // },
               {
-                title: i18n.t('Sidebar.study.analysis_study_metadata_new'),
+                title: computed(() =>
+                  i18n.t('Sidebar.study.analysis_study_metadata_new')
+                ),
                 url: {
                   name: 'AnalysisStudyMetadataNew',
                   params: { study_id: studyId },
@@ -652,33 +695,37 @@ export const useAppStore = defineStore('app', {
         url: '/admin',
         items: [
           {
-            title: i18n.t('Sidebar.admin.global_preferences'),
+            title: computed(() => i18n.t('Sidebar.admin.global_preferences')),
             url: { name: 'GlobalPreferences' },
             icon: 'mdi-tune',
           },
           {
-            title: i18n.t('Sidebar.admin.feature_flags'),
+            title: computed(() => i18n.t('Sidebar.admin.feature_flags')),
             url: { name: 'FeatureFlags' },
             icon: 'mdi-eye-check-outline',
           },
           {
-            title: i18n.t('Sidebar.admin.announcements'),
+            title: computed(() => i18n.t('Sidebar.admin.announcements')),
             url: { name: 'SystemAnnouncements' },
             icon: 'mdi-information-outline',
           },
           {
-            title: i18n.t('Sidebar.admin.data_completeness_tags'),
+            title: computed(() =>
+              i18n.t('Sidebar.admin.data_completeness_tags')
+            ),
             url: { name: 'DataCompletenessTags' },
             icon: 'mdi-progress-check',
           },
           {
-            title: i18n.t('Sidebar.admin.complexity_burdens'),
+            title: computed(() => i18n.t('Sidebar.admin.complexity_burdens')),
             url: { name: 'ComplexityBurdens' },
             icon: 'mdi-sigma',
             featureFlag: 'complexity_score_calculation',
           },
           {
-            title: i18n.t('Sidebar.admin.odm_vendor_extensions'),
+            title: computed(() =>
+              i18n.t('Sidebar.admin.odm_vendor_extensions')
+            ),
             url: { name: 'OdmVendorExtensions' },
             icon: 'mdi-puzzle-outline',
           },
@@ -865,12 +912,17 @@ export const useAppStore = defineStore('app', {
       await studiesGeneralStore.initialize()
       this.syncStudyMenuParams(studiesGeneralStore.selectedStudy?.uid)
 
-      // Load user preferences from API
+      // The response already merges the signed-in account and global defaults.
+      const launch = takeLaunchLocale()
       try {
         const resp = await preferencesApi.getUserPreferences()
-        this.applyPreferences(resp.data.preferences)
+        this.applyPreferences({
+          ...resp.data.preferences,
+          language: preferenceLocale(resp.data, launch, navigator.language),
+        })
       } catch (error) {
         console.error('Failed to load preferences:', error)
+        i18n.locale.value = uiLocale(launch ?? navigator.language)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
         this.studyNumberLength = 4
@@ -930,9 +982,7 @@ export const useAppStore = defineStore('app', {
           ? true
           : preferences.sidebar_visible
       this.sidebarAutoMinimize = preferences.sidebar_auto_minimize || false
-      if (preferences.language) {
-        i18n.locale.value = preferences.language
-      }
+      i18n.locale.value = uiLocale(preferences.language)
       this.applyThemePreference(preferences.theme || DEFAULT_THEME)
     },
     applyThemePreference(themeName) {

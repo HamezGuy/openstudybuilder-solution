@@ -56,7 +56,7 @@ class TranslatedText:
 
 @dataclass
 class Decode:
-    translated_text: TranslatedText
+    translated_text: TranslatedText | list[TranslatedText]
 
 
 class CodeListItem:

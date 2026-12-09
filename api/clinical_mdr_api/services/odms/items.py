@@ -243,6 +243,7 @@ class OdmItemService(OdmGenericService[OdmItemAR]):
                 mandatory=term.mandatory,
                 order=term.order,
                 display_text=term.display_text,
+                display_text_translations=term.display_text_translations,
             )
             for term, term_uid in zip(terms, old_item.odm_vo.term_uids)
             if term is not None
@@ -298,6 +299,7 @@ class OdmItemService(OdmGenericService[OdmItemAR]):
                 mandatory=term.mandatory,
                 order=term.order,
                 display_text=term.display_text,
+                display_text_translations=term.display_text_translations,
             )
             for term, term_uid in zip(terms, old_item.odm_vo.term_uids)
             if term is not None
@@ -354,6 +356,7 @@ class OdmItemService(OdmGenericService[OdmItemAR]):
                 mandatory=term.mandatory,
                 order=term.order,
                 display_text=term.display_text,
+                display_text_translations=term.display_text_translations,
             )
             for term, term_uid in zip(terms, old_item.odm_vo.term_uids)
             if term is not None
@@ -419,6 +422,7 @@ class OdmItemService(OdmGenericService[OdmItemAR]):
                             if input_term.order is not None
                             else props.get("order", 999999) or 999999
                         ),
+                        "display_text_translations": input_term.display_text_translations,
                         "display_text": (
                             input_term.display_text
                             if not any(

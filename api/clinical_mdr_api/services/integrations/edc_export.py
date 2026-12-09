@@ -38,6 +38,12 @@ from clinical_mdr_api.services.integrations.edc_study_exchange import (
     build_study_exchange,
     source_execution,
 )
+from clinical_mdr_api.services.integrations.odm_translations import (
+    TranslationError,
+    tagged_text,
+    translated_choice,
+    translated_slots,
+)
 from clinical_mdr_api.services.odms.datatypes import odm_datatype_value
 from common import config
 from common.utils import strtobool
@@ -117,10 +123,42 @@ def _source_study_id(study: dict[str, Any]) -> str | None:
 
 
 def _english_text(entity: dict, text_type: str) -> str | None:
-    for tt in entity.get("translated_texts", []) or []:
-        if tt.get("text_type") == text_type and tt.get("language", "").startswith("en"):
-            return tt.get("text")
-    return None
+    try:
+        return tagged_text(entity, text_type)
+    except TranslationError as error:
+        raise EdcExportError(f"EDC_NATIVE_TRANSLATION_INVALID:{error}") from error
+
+
+def _merge_translations(target, projection):
+    if not projection:
+        return
+    current = deepcopy(target.get("translations", {}))
+    if not isinstance(current, dict) or not isinstance(current.get("ja", {}), dict):
+        raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:malformed source translations")
+    current["ja"] = {**current.get("ja", {}), **projection["translations"]["ja"]}
+    target["translations"] = current
+
+
+def _apply_native_text(target, native, slots):
+    try:
+        _merge_translations(target, translated_slots(native, slots))
+    except TranslationError as error:
+        raise EdcExportError(f"EDC_NATIVE_TRANSLATION_INVALID:{error}") from error
+
+
+def _apply_choice_text(options, terms):
+    for term in terms:
+        try:
+            projection = translated_choice(term)
+        except TranslationError as error:
+            raise EdcExportError(f"EDC_NATIVE_TRANSLATION_INVALID:{error}") from error
+        if not projection:
+            continue
+        code = term["submission_value"]
+        matches = [option for option in options if option.get("value") == code]
+        if len(matches) != 1 or sum(t.get("submission_value") == code for t in terms) != 1:
+            raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:ambiguous option code")
+        _merge_translations(matches[0], projection)
 
 
 def _term_name(value: Any) -> str | None:
@@ -722,6 +760,11 @@ class EdcExportService:
             for row in source_form["fields"]:
                 native = native_by_ref.get(row.get("refKey"))
                 if native:
+                    if "translations" in row or "translations" in native:
+                        self._semantic_difference(
+                            f"fields/{source_form.get('refKey')}/{row.get('refKey')}/translations",
+                            row.get("translations"), native.get("translations"),
+                        )
                     for key in (
                         "name",
                         "label",
@@ -762,6 +805,17 @@ class EdcExportService:
             # Source wins for values OSB cannot represent faithfully (option
             # codes, validation objects, evidence annotations, null-vs-default).
             merged = {**field, **original}
+            if "translations" in field and "ja" in field["translations"]:
+                _merge_translations(merged, field)
+            if "options" in original and "options" in field:
+                merged["options"] = deepcopy(original["options"])
+                for current_option in field["options"]:
+                    if "ja" not in current_option.get("translations", {}):
+                        continue
+                    matching = [row for row in merged["options"] if row.get("value") == current_option.get("value")]
+                    if len(matching) != 1:
+                        raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:unmatched option")
+                    _merge_translations(matching[0], current_option)
             # Current OSB state wins for fields it does model and users can edit.
             for key in (
                 "name",
@@ -1216,6 +1270,9 @@ class EdcExportService:
                 )
                 if candidate is None:
                     self._restore_vendor_extensions(group, sections[-1], f"{ref}/{section_id}")
+                _apply_native_text(sections[-1], group, {
+                    "Description": "description", "osb:CompletionInstructions": "instructions",
+                })
                 for ii, item_ref in enumerate(group.get("items", []) or [], start=1):
                     item = (candidate_group["items"][ii - 1]["record"] if candidate_group is not None else
                             self.item_service.get_by_uid(
@@ -1266,6 +1323,17 @@ class EdcExportService:
                         "formLinks": [],
                     }
                 )
+            if not self._uses_semantic_source():
+                _apply_native_text(forms[-1], form, {"Description": "description"})
+                if source_form:
+                    for section in sections:
+                        if "ja" not in section.get("translations", {}):
+                            continue
+                        matches = [row for row in forms[-1].get("sections", [])
+                                   if row.get("id") == section["id"]]
+                        if len(matches) != 1:
+                            raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:unmatched section")
+                        _merge_translations(matches[0], section)
             if candidate is not None:
                 forms[-1]["_nativeCandidate"] = {
                     key: deepcopy(candidate[key]) for key in (
@@ -1411,17 +1479,15 @@ class EdcExportService:
                                 "nativeValues": deepcopy(units)})
         terms = item.get("terms") or []
         if terms and "options" not in source_field:
+            codes = [str(term["submission_value"]) for term in terms
+                     if term.get("submission_value") is not None and str(term["submission_value"]).strip()]
+            if len(codes) != len(terms) or len(set(codes)) != len(terms):
+                raise EdcExportError(f"EDC_NATIVE_OPTION_CODE_INVALID:{form_ref}/{field_ref}")
             field["options"] = [
                 {
                     "label": t["display_text"] if t.get("display_text") is not None
                     else t["name"] if t.get("name") is not None else str(t.get("uid")),
-                    "value": (
-                        str(t["submission_value"])
-                        if t.get("submission_value") is not None
-                        else t.get("display_text")
-                        or t.get("name")
-                        or str(t.get("term_uid") or t.get("uid"))
-                    ),
+                    "value": str(t["submission_value"]),
                     "order": t["order"] if t.get("order") is not None else ti + 1,
                 }
                 for ti, t in enumerate(terms)
@@ -1430,6 +1496,27 @@ class EdcExportService:
         # rules, SDTM annotation parts) from the ext blob, when stamped.
         if not native_candidate:
             self._restore_vendor_extensions(item, field, f"{form_ref}/{field_ref}")
+        _apply_native_text(field, item, {
+            "Question": "label", "Description": "description", "osb:CompletionInstructions": "helpText",
+        })
+        if field.get("translations", {}).get("ja"):
+            if "description" in field["translations"]["ja"] and field.get("description") is None:
+                description = _english_text(item, "Description")
+                if description is not None:
+                    field["description"] = description
+            # Capture uses Description for its label when there is no separate
+            # question. Keep both captions on the same source slot in that case.
+            japanese = field["translations"]["ja"]
+            if not field.get("label") and japanese.get("description") and not japanese.get("label"):
+                original = _english_text(item, "Description")
+                if original:
+                    field["label"] = original
+                    japanese["label"] = japanese["description"]
+            if "helpText" in field["translations"]["ja"] and field.get("helpText") is None:
+                instructions = _english_text(item, "osb:CompletionInstructions")
+                if instructions is not None:
+                    field["helpText"] = instructions
+        _apply_choice_text(field.get("options") or [], terms)
         return field
 
     def _restore_vendor_extensions(self, entity, target, ref):

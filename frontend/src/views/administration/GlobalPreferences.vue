@@ -85,8 +85,17 @@ async function savePreferences() {
       payload[key] = preferences.value[key]
     }
     await preferencesApi.updateGlobalPreferences(payload)
-    appStore.applyPreferences(preferences.value)
     changedKeys.value = new Set()
+    // Global defaults do not supersede this administrator's personal settings.
+    try {
+      const current = await preferencesApi.getUserPreferences()
+      appStore.applyPreferences(current.data.preferences)
+    } catch {
+      notificationHub.add({
+        msg: t('UserPreferencesView.load_error'),
+        type: 'error',
+      })
+    }
     notificationHub.add({
       msg: t('GlobalPreferencesView.update_success'),
       type: 'success',

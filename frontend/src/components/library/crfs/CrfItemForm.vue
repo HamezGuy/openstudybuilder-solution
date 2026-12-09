@@ -314,7 +314,18 @@
                 <td v-if="!isTermRemoved(item)">
                   <v-text-field
                     v-model="item.display_text"
+                    :label="$t('CRFItems.displayed_name')"
                     :readonly="isReadOnly"
+                  />
+                  <v-text-field
+                    :model-value="
+                      item.display_text_translations?.ja ??
+                      item.display_text_translations?.jpn
+                    "
+                    label="日本語"
+                    lang="ja"
+                    :readonly="isReadOnly"
+                    @update:model-value="setJapaneseLabel(item, $event)"
                   />
                 </td>
                 <td>
@@ -470,7 +481,14 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, inject, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import crfs from '@/api/crfs'
@@ -495,8 +513,8 @@ import { useAccessGuard } from '@/composables/accessGuard'
 import { useEditableLibraries } from '@/composables/editableLibraries'
 import { useDragAndDrop } from '@formkit/drag-and-drop/vue'
 
-const CrfTranslatedTextSelection = defineAsyncComponent(() =>
-  import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
+const CrfTranslatedTextSelection = defineAsyncComponent(
+  () => import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
 )
 const notificationHub = inject('notificationHub')
 const formRules = inject('formRules')
@@ -691,6 +709,11 @@ const termsHeaders = ref([
   { title: t('_global.name'), key: 'sponsor_preferred_name' },
   { title: '', key: 'add' },
 ])
+
+function setJapaneseLabel(item, value) {
+  const tag = item.display_text_translations?.jpn ? 'jpn' : 'ja'
+  item.display_text_translations = value?.trim() ? { [tag]: value } : null
+}
 
 const selectedTermsHeaders = ref([
   {
@@ -1229,6 +1252,7 @@ async function submit() {
       uid: el.term_uid,
       mandatory: el.mandatory,
       display_text: el.display_text,
+      display_text_translations: el.display_text_translations,
       order: idx + 1,
     }))
   } else {

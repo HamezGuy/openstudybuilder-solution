@@ -3,6 +3,9 @@ import '@/styles/global.scss'
 import '@fontsource-variable/open-sans'
 import '@mdi/font/css/materialdesignicons.css'
 import { createVuetify } from 'vuetify'
+import { ja } from 'vuetify/locale'
+import { watch } from 'vue'
+import { i18n } from '@/plugins/i18n'
 
 export const DEFAULT_THEME = 'NNCustomLightTheme'
 
@@ -19,6 +22,8 @@ export const APP_THEMES = Object.fromEntries(
 export const THEME_NAMES = Object.keys(APP_THEMES)
 
 const vuetify = createVuetify({
+  locale: { locale: i18n.locale.value, fallback: 'en', messages: { ja } },
+  date: { locale: { ja: 'ja-JP' } },
   defaults: {
     VBtn: {
       class: 'text-uppercase',
@@ -88,6 +93,10 @@ const vuetify = createVuetify({
     defaultTheme: DEFAULT_THEME,
     themes: APP_THEMES,
   },
+})
+
+watch(i18n.locale, (locale) => {
+  vuetify.locale.current.value = locale
 })
 
 export function setApplicationTheme(themeName) {

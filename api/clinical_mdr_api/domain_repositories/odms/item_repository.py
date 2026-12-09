@@ -443,6 +443,8 @@ class ItemRepository(OdmGenericRepository[OdmItemAR]):
             {
                 uid: tr.uid,
                 display_text: hct.display_text,
+                display_text_translations: CASE WHEN hct.display_text_translations IS NULL THEN NULL
+                    ELSE apoc.convert.fromJsonMap(hct.display_text_translations) END,
                 mandatory: hct.mandatory,
                 order: hct.order,
                 name: head([(tr)-[:HAS_NAME_ROOT]->(:CTTermNameRoot)-[:LATEST]->(tnv:CTTermNameValue) | tnv.name]),
@@ -910,6 +912,7 @@ class ItemRepository(OdmGenericRepository[OdmItemAR]):
                 mandatory=rel.mandatory,
                 order=rel.order,
                 display_text=rel.display_text,
+                display_text_translations=rel.display_text_translations,
                 version=_get_relationship().version,
                 submission_value=submission_value,
             )

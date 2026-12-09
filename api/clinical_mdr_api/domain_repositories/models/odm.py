@@ -280,6 +280,7 @@ class OdmItemTermRelationship(ClinicalMdrRel):
     mandatory = BooleanProperty()
     order = IntegerProperty()
     display_text = StringProperty()
+    display_text_translations = JSONProperty()
 
 
 class OdmItemUnitDefinitionRelationship(ClinicalMdrRel):

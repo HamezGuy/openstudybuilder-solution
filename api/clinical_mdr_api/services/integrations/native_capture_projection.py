@@ -13,6 +13,9 @@ from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import (
     canonical_json,
     canonical_json_hash_ref,
 )
+from clinical_mdr_api.services.integrations.odm_translations import (
+    CAPTURE_SLOTS, TranslationError, tagged_text, translated_choice, translated_slots,
+)
 from clinical_mdr_api.services.integrations.osb_vocabulary_registry import ROWS
 
 CAPTURE_READBACK_SCHEMA = "OsbNativeCaptureReadBackV1@1.0.0"
@@ -75,11 +78,10 @@ def _boolean(value):
 
 
 def _text(native, kind):
-    values = [value["text"] for value in native.get("translated_texts", [])
-              if value.get("text_type") == kind and value.get("language") == "en"]
-    if len(values) > 1:
-        fail("OSB_CAPTURE_NATIVE_INVALID", "Native translated text is ambiguous.")
-    return values[0] if values else None
+    try:
+        return tagged_text(native, kind)
+    except TranslationError as error:
+        fail("OSB_CAPTURE_NATIVE_INVALID", str(error))
 
 
 def _one(values, label):
@@ -105,7 +107,10 @@ def project_native_values(family: str, native: dict[str, Any]) -> dict[str, Any]
     if family not in CAPTURE_FAMILY_TYPES or not isinstance(native, dict):
         fail("OSB_CAPTURE_NATIVE_INVALID", "Unknown capture readback family.")
     if family in {"odm_forms", "odm_item_groups", "odm_items"}:
-        result = {"name": native.get("name")}
+        try:
+            result = {"name": native.get("name"), **translated_slots(native, CAPTURE_SLOTS[family])}
+        except TranslationError as error:
+            fail("OSB_CAPTURE_NATIVE_INVALID", str(error))
         if family == "odm_forms":
             result.update(formRef=native.get("oid"), repeating=_boolean(native.get("repeating")),
                           description=_text(native, "Description"))
@@ -132,11 +137,14 @@ def project_native_values(family: str, native: dict[str, Any]) -> dict[str, Any]
             unit = _one(native.get("unit_definitions", []), "unit")
             if unit:
                 result["unit"] = unit.get("name")
-            result["options"] = [
-                {"label": term.get("display_text") if term.get("display_text") is not None else term.get("name"),
-                 "value": term.get("submission_value")}
-                for term in _ordered(native.get("terms", []))
-            ]
+            try:
+                result["options"] = [
+                    {"label": term.get("display_text") if term.get("display_text") is not None else term.get("name"),
+                     "value": term.get("submission_value"), **translated_choice(term)}
+                    for term in _ordered(native.get("terms", []))
+                ]
+            except TranslationError as error:
+                fail("OSB_CAPTURE_NATIVE_INVALID", str(error))
             codelist = native.get("codelist")
             if codelist:
                 result["codelistName"] = codelist.get("name")

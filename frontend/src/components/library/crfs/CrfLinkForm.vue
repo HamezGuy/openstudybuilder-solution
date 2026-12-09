@@ -66,6 +66,7 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { displayText } from '@/locales/language'
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import crfs from '@/api/crfs'
 import constants from '@/constants/parameters'
@@ -89,7 +90,7 @@ const notificationHub = inject('notificationHub')
 
 const emit = defineEmits(['close'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const formRef = ref()
 
 const helpItems = ref([])
@@ -146,41 +147,12 @@ const sanitizeHTMLHandler = (html) => {
   return sanitizeHTML(html)
 }
 
-const getDescription = (item) => {
-  const engDesc = item.translated_texts.find(
-    (el) =>
-      [constants.EN, constants.ENG].includes(el.language) &&
-      el.text_type == 'Description'
-  )
-  return engDesc ? engDesc.text : ''
-}
-
-const getNotes = (item) => {
-  const engDesc = item.translated_texts.find(
-    (el) =>
-      [constants.EN, constants.ENG].includes(el.language) &&
-      el.text_type == 'osb:DesignNotes'
-  )
-  return engDesc ? engDesc.text : ''
-}
-
-const getDisplayText = (item) => {
-  const engText = item.translated_texts.find(
-    (el) =>
-      [constants.EN, constants.ENG].includes(el.language) &&
-      el.text_type == 'osb:DisplayText'
-  )
-  return engText ? engText.text : ''
-}
-
-const getQuestion = (item) => {
-  const engQuestion = item.translated_texts.find(
-    (el) =>
-      [constants.EN, constants.ENG].includes(el.language) &&
-      el.text_type == 'Question'
-  )
-  return engQuestion ? engQuestion.text : ''
-}
+const localizedText = (item, kind) =>
+  displayText(item.translated_texts, kind, locale.value)
+const getDescription = (item) => localizedText(item, 'Description')
+const getNotes = (item) => localizedText(item, 'osb:DesignNotes')
+const getDisplayText = (item) => localizedText(item, 'osb:DisplayText')
+const getQuestion = (item) => localizedText(item, 'Question')
 
 const submit = () => {
   const payload = []

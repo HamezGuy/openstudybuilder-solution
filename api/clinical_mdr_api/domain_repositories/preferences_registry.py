@@ -25,7 +25,7 @@ PREFERENCE_DEFINITIONS: tuple[PreferenceDefinition, ...] = (
         label="Language",
         description="Preferred language for the application",
         default="en",
-        allowed_values=["en"],
+        allowed_values=["en", "ja"],
     ),
     PreferenceDefinition(
         key="theme",

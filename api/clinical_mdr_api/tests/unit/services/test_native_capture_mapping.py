@@ -201,6 +201,11 @@ class NativePort(NativeCapturePort):
                     "term_uid": term["uid"],
                     "order": term["order"],
                     "display_text": term["display_text"],
+                    **(
+                        {"display_text_translations": term["display_text_translations"]}
+                        if term.get("display_text_translations")
+                        else {}
+                    ),
                     "name": self.values[term["uid"]]["name"]["sponsor_preferred_name"],
                     "submission_value": self.values[term["uid"]]["codelists"][0][
                         "submission_value"

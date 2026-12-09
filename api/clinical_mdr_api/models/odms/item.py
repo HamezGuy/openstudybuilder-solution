@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Annotated, Any, Self, overload
+from typing import Annotated, Any, Literal, Self, overload
 
 from pydantic import Field, field_validator
 
@@ -57,6 +57,13 @@ from clinical_mdr_api.models.validators import (
 )
 from common.config import settings
 
+# Keep the original ODM language tag. A second alias for the same locale
+# is ambiguous, even when its text happens to match.
+ChoiceTranslations = Annotated[
+    dict[Literal["ja", "jpn"], Annotated[str, Field(pattern=r"\S")]],
+    Field(min_length=1, max_length=1),
+]
+
 
 class OdmItemTermRelationshipModel(BaseModel):
     @overload
@@ -100,6 +107,7 @@ class OdmItemTermRelationshipModel(BaseModel):
                     mandatory=term.mandatory,
                     order=term.order,
                     display_text=term.display_text,
+                    display_text_translations=term.display_text_translations,
                     version=term.version,
                     submission_value=term.submission_value,
                 )
@@ -119,6 +127,9 @@ class OdmItemTermRelationshipModel(BaseModel):
     name: Annotated[str | None, Field(json_schema_extra={"nullable": True})] = None
     mandatory: Annotated[bool, Field()] = False
     order: Annotated[int | None, Field(json_schema_extra={"nullable": True})] = None
+    display_text_translations: ChoiceTranslations | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     display_text: Annotated[str | None, Field(json_schema_extra={"nullable": True})] = (
         None
     )
@@ -607,6 +618,7 @@ class OdmItemTermRelationshipInput(InputModel):
     mandatory: Annotated[bool, Field()] = True
     order: Annotated[int | None, Field()] = None
     display_text: Annotated[str | None, Field()] = None
+    display_text_translations: ChoiceTranslations | None = None
 
 
 class OdmItemUnitDefinitionRelationshipInput(InputModel):

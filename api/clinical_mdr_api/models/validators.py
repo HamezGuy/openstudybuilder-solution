@@ -262,7 +262,10 @@ def translated_text_uniqueness_check(translated_texts: list[Any]):
     seen = set()
 
     for translated_text in translated_texts:
-        identifier = (translated_text.text_type, translated_text.language)
+        language = {"eng": "en", "jpn": "ja"}.get(
+            translated_text.language, translated_text.language
+        )
+        identifier = (translated_text.text_type, language)
         if identifier in seen:
             raise ValidationException(
                 msg=f"Duplicate Translated Text found for text_type '{translated_text.text_type.value}' and language '{translated_text.language}'."

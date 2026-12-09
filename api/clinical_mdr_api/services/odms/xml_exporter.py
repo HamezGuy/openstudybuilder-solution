@@ -73,6 +73,18 @@ def _render_html_to_pdf(html: str) -> bytes:
     return HTML(string=html).write_pdf()
 
 
+def _choice_decode(term, default_label):
+    labels = [
+        TranslatedText(
+            term.get("display_text") or default_label,
+            Attribute("xml:lang", EN_LANGUAGE),
+        )
+    ]
+    for tag, label in (term.get("display_text_translations") or {}).items():
+        labels.append(TranslatedText(label, Attribute("xml:lang", tag)))
+    return Decode(labels)
+
+
 class OdmXmlExporterService:
     odm_data_extractor: OdmDataExtractor
     xml_document: Document
@@ -1131,6 +1143,7 @@ class OdmXmlExporterService:
                             "mandatory": term.mandatory,
                             "order": term.order,
                             "display_text": term.display_text,
+                            "display_text_translations": term.display_text_translations,
                             "version": term.version,
                         }
                         for term in item.terms
@@ -1159,17 +1172,9 @@ class OdmXmlExporterService:
                                         "CodedValue",
                                         codelist_item["submission_value"],
                                     ),
-                                    decode=Decode(
-                                        TranslatedText(
-                                            terms_by_uid.get(
-                                                codelist_item["term_uid"]
-                                            ).get("display_text")
-                                            or codelist_item["nci_preferred_name"],
-                                            Attribute(
-                                                self.XML_LANG,
-                                                get_iso_lang_data(query=EN_LANGUAGE),  # type: ignore[arg-type]
-                                            ),
-                                        )
+                                    decode=_choice_decode(
+                                        terms_by_uid[codelist_item["term_uid"]],
+                                        codelist_item["nci_preferred_name"],
                                     ),
                                     order_number=Attribute(
                                         "OrderNumber",

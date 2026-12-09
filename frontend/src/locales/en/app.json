@@ -5516,6 +5516,13 @@
         "reset_error": "Failed to reset preference"
     },
     "PreferenceField": {
+        "labels": {
+            "language": "Language",
+            "theme": "Theme",
+            "rows_per_page": "Rows per page",
+            "sidebar_visible": "Sidebar visible",
+            "sidebar_auto_minimize": "Auto-minimize sidebar"
+        },
         "min_error": "Minimum value is {min}",
         "max_error": "Maximum value is {max}"
     },
