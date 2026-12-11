@@ -32,11 +32,13 @@ export function takeLaunchLocale() {
   return hint
 }
 
+// Until the stored preference is read: the launch hand-off, else English. VUE_APP_I18N_LOCALE is upstream's
+// expression, kept for parity; Vite does not expose VUE_APP_* variables in this build, so it is always undefined
+// here and the start-up language is English. Never the browser's language.
 const instance = createI18n({
   legacy: false,
   locale:
-    pendingLaunch ??
-    uiLocale(import.meta.env.VUE_APP_I18N_LOCALE || navigator.language),
+    pendingLaunch ?? uiLocale(import.meta.env.VUE_APP_I18N_LOCALE || 'en'),
   fallbackLocale: 'en',
   warnHtmlMessage: false,
   messages,

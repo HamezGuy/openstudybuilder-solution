@@ -1,0 +1,304 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, posix } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createServer, createServerModuleRunner } from 'vite'
+
+// Owner decision, 11 December 2026: English is the default and nobody sees Japanese without choosing it. The
+// interface language is the Command Center launch hand-off, then the stored preference, then English; the browser's
+// language is never followed, nor is it in a relative date ("3 hours ago"). This runs the real start-up path (the
+// i18n plugin and the app store's initialize, then the date filter) with typed doubles for the preferences API and
+// the store's other dependencies. Each start is a fresh module runner, as a page load is.
+const root = fileURLToPath(new URL('../', import.meta.url))
+const src = posix.join(root.replace(/\\/g, '/'), 'src')
+const HAND_OFF = 'accuratrials.uiLocale'
+
+// The preferences API reads and writes one synthetic account on the fake backend of the running scenario.
+const doubles = {
+  'api/preferences': `export default {
+    getUserPreferences: () => globalThis.osbPreferenceBackend.get(),
+    updateUserPreferences: (payload) => globalThis.osbPreferenceBackend.update(payload),
+  }`,
+  'api/libraries':
+    'export default { getEditable: async () => ({ data: { items: [] } }) }',
+  'plugins/vuetify': `export const DEFAULT_THEME = 'NNCustomLightTheme'
+    export const THEME_NAMES = ['NNCustomLightTheme']
+    export function setApplicationTheme() {}`,
+  'utils/generalUtils': 'export default { extractStudyUidFromUrl: () => null }',
+  'stores/studies-general': `import { defineStore } from 'pinia'
+    export const useStudiesGeneralStore = defineStore('studiesGeneral', {
+      state: () => ({ selectedStudy: null }),
+      actions: { async initialize() {} },
+    })`,
+  'fixture-start': `import { createPinia, setActivePinia } from 'pinia'
+    import { Settings } from 'luxon'
+    import { i18n } from '@/plugins/i18n'
+    import { useAppStore } from '@/stores/app'
+    import preferencesApi from '@/api/preferences'
+    import filters from '@/filters'
+    export async function start() {
+      const startup = i18n.locale.value
+      setActivePinia(createPinia())
+      const store = useAppStore()
+      await store.initialize()
+      return { startup, store, i18n, preferencesApi, filters, Settings }
+    }`,
+}
+
+function doubleFor(id, importer) {
+  let path = id.replace(/\\/g, '/')
+  if (path.startsWith('@/')) path = posix.join(src, path.slice(2))
+  else if (path.startsWith('/src/')) path = posix.join(src, path.slice(5))
+  else if (path.startsWith('.') && importer)
+    path = posix.join(posix.dirname(importer.replace(/\\/g, '/')), path)
+  if (!path.startsWith(src + '/')) return undefined
+  const name = path.slice(src.length + 1).replace(/\.(js|mjs)$/, '')
+  return Object.hasOwn(doubles, name) ? name : undefined
+}
+
+// Synthetic accounts: the global default, then the account's own values, as the API merges them.
+function backend({
+  global = { language: 'en' },
+  user = {},
+  fail = false,
+} = {}) {
+  const writes = []
+  const read = () => ({
+    data: {
+      preferences: { rows_per_page: 10, ...global, ...user },
+      overrides: Object.fromEntries(
+        Object.keys(user).map((key) => [key, global[key]])
+      ),
+    },
+  })
+  return {
+    writes,
+    get: async () => {
+      if (fail) throw new Error('preferences unavailable')
+      return read()
+    },
+    update: async (payload) => {
+      writes.push(payload)
+      Object.assign(user, payload)
+      return read()
+    },
+  }
+}
+
+function storage(map) {
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: (key) => map.delete(key),
+  }
+}
+
+const hoursAgo = (hours) =>
+  new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+
+// The page's lang follows the language through Vue's scheduler: let queued watchers run.
+const settled = () => new Promise((resolve) => setImmediate(resolve))
+
+const GLOBALS = [
+  'navigator',
+  'window',
+  'document',
+  'sessionStorage',
+  'localStorage',
+  'osbPreferenceBackend',
+]
+
+// One browser: its language preference, this tab's session storage (where a hand-off waits) and the page.
+function browser(languages, session = new Map()) {
+  const page = {
+    documentElement: { lang: '' },
+    location: { pathname: '/' },
+    // Vue's DOM runtime makes one template element when it is first imported.
+    createElement: () => ({ content: {} }),
+  }
+  const values = {
+    navigator: { language: languages[0], languages },
+    // vue-i18n times message resolution through window.performance when a window exists.
+    window: { sessionStorage: storage(session), performance },
+    document: page,
+    sessionStorage: storage(session),
+    localStorage: storage(new Map()),
+  }
+  for (const [name, value] of Object.entries(values))
+    Object.defineProperty(globalThis, name, {
+      value,
+      configurable: true,
+      writable: true,
+    })
+  return { page, session }
+}
+
+test('the interface starts in English unless the reader chose Japanese', async (t) => {
+  const saved = Object.fromEntries(
+    GLOBALS.map((name) => [
+      name,
+      Object.getOwnPropertyDescriptor(globalThis, name),
+    ])
+  )
+  const cacheDir = await mkdtemp(join(tmpdir(), 'osb-language-default-'))
+  const server = await createServer({
+    configFile: false,
+    root,
+    cacheDir,
+    publicDir: false,
+    logLevel: 'error',
+    appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: [] },
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) },
+    },
+    server: { middlewareMode: true, hmr: false, ws: false },
+    plugins: [
+      {
+        name: 'language-default-doubles',
+        enforce: 'pre',
+        resolveId(id, importer) {
+          const name = doubleFor(id, importer)
+          if (name) return '\0double:' + name
+        },
+        load(id) {
+          if (id.startsWith('\0double:'))
+            return doubles[id.slice('\0double:'.length)]
+        },
+      },
+    ],
+  })
+  const runners = []
+  t.after(async () => {
+    for (const runner of runners) await runner.close()
+    await server.close()
+    await rm(cacheDir, { recursive: true, force: true })
+    for (const [name, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+      else delete globalThis[name]
+    }
+  })
+  // A page load: a fresh module runner evaluates the i18n plugin (which takes the hand-off) and the store again.
+  async function load(account) {
+    globalThis.osbPreferenceBackend = account
+    const runner = createServerModuleRunner(server.environments.ssr, {
+      hmr: false,
+    })
+    runners.push(runner)
+    const { start } = await runner.import('/src/fixture-start.js')
+    return start()
+  }
+  const english = 'My Preferences'
+  const japanese = '個人設定'
+
+  await t.test(
+    'a browser preferring Japanese, with nothing chosen and no hand-off, reads English',
+    async (t) => {
+      const cases = [
+        ['the global default is English', backend()],
+        ['no language is stored at all', backend({ global: {} })],
+        ['the preferences cannot be read', backend({ fail: true })],
+      ]
+      for (const [name, account] of cases) {
+        const { page } = browser(['ja-JP', 'ja'])
+        const logged = t.mock.method(console, 'error', () => {})
+        const { startup, i18n, filters, Settings } = await load(account)
+        const errors = logged.mock.callCount()
+        logged.mock.restore()
+        assert.equal(startup, 'en', name)
+        assert.equal(i18n.locale.value, 'en', name)
+        assert.equal(page.documentElement.lang, 'en', name)
+        assert.equal(i18n.t('UserPreferencesView.title'), english, name)
+        assert.equal(account.writes.length, 0, name)
+        assert.equal(errors, name.includes('cannot') ? 1 : 0, name)
+        // A date given no locale takes luxon's default, then the browser's own: stand in a Japanese one.
+        Settings.defaultLocale = 'ja-JP'
+        try {
+          assert.equal(filters.dateRelative(hoursAgo(3)), '3 hours ago', name)
+        } finally {
+          Settings.defaultLocale = undefined
+        }
+      }
+    }
+  )
+
+  await t.test(
+    'an explicit Japanese choice gives Japanese and survives a reload',
+    async () => {
+      const account = backend()
+      const { page } = browser(['en-US', 'en'])
+      const first = await load(account)
+      assert.equal(first.i18n.locale.value, 'en')
+      // As My Preferences saves: write the account's choice, then apply what was saved.
+      const saved = await first.preferencesApi.updateUserPreferences({
+        language: 'ja',
+      })
+      first.store.applyPreferences(saved.data.preferences)
+      assert.equal(first.i18n.locale.value, 'ja')
+      await settled()
+      assert.equal(page.documentElement.lang, 'ja')
+      assert.equal(first.i18n.t('UserPreferencesView.title'), japanese)
+
+      // Reload, in a browser that still prefers English: the stored choice wins.
+      const reload = browser(['en-US', 'en'])
+      const second = await load(account)
+      assert.equal(second.i18n.locale.value, 'ja')
+      assert.equal(reload.page.documentElement.lang, 'ja')
+      assert.equal(second.i18n.t('UserPreferencesView.title'), japanese)
+      assert.equal(second.filters.dateRelative(hoursAgo(3)), '3 時間前')
+      assert.deepEqual(account.writes, [{ language: 'ja' }])
+
+      // Choosing English again is just as explicit, and also survives a reload.
+      second.store.applyPreferences(
+        (await second.preferencesApi.updateUserPreferences({ language: 'en' }))
+          .data.preferences
+      )
+      assert.equal(second.i18n.locale.value, 'en')
+      browser(['ja-JP', 'ja'])
+      const third = await load(account)
+      assert.equal(third.i18n.locale.value, 'en')
+    }
+  )
+
+  await t.test(
+    'the Command Center hand-off applies once and is not saved as the account setting',
+    async (t) => {
+      const account = backend()
+      const { page, session } = browser(
+        ['en-US', 'en'],
+        new Map([[HAND_OFF, 'ja']])
+      )
+      const launched = await load(account)
+      assert.equal(launched.startup, 'ja')
+      assert.equal(launched.i18n.locale.value, 'ja')
+      assert.equal(page.documentElement.lang, 'ja')
+      assert.equal(session.has(HAND_OFF), false)
+      assert.deepEqual(account.writes, [])
+
+      // The next page load has no hand-off: the account's English.
+      browser(['en-US', 'en'], session)
+      const next = await load(account)
+      assert.equal(next.i18n.locale.value, 'en')
+
+      // A hand-off to English is followed over a stored Japanese choice and a Japanese browser, as before.
+      const chosen = backend({ user: { language: 'ja' } })
+      browser(['ja-JP', 'ja'], new Map([[HAND_OFF, 'en']]))
+      const english = await load(chosen)
+      assert.equal(english.startup, 'en')
+      assert.equal(english.i18n.locale.value, 'en')
+      assert.deepEqual(chosen.writes, [])
+
+      // The hand-off still applies when the preferences cannot be read.
+      browser(['en-US', 'en'], new Map([[HAND_OFF, 'ja']]))
+      const offline = backend({ fail: true })
+      const logged = t.mock.method(console, 'error', () => {})
+      const unread = await load(offline)
+      const errors = logged.mock.callCount()
+      logged.mock.restore()
+      assert.equal(unread.i18n.locale.value, 'ja')
+      assert.equal(errors, 1)
+    }
+  )
+})

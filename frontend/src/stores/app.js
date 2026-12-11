@@ -918,11 +918,12 @@ export const useAppStore = defineStore('app', {
         const resp = await preferencesApi.getUserPreferences()
         this.applyPreferences({
           ...resp.data.preferences,
-          language: preferenceLocale(resp.data, launch, navigator.language),
+          language: preferenceLocale(resp.data, launch),
         })
       } catch (error) {
         console.error('Failed to load preferences:', error)
-        i18n.locale.value = uiLocale(launch ?? navigator.language)
+        // No stored preference to read: the launch hand-off, else English.
+        i18n.locale.value = preferenceLocale({}, launch)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
         this.studyNumberLength = 4

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createI18n } from 'vue-i18n'
 import {
   displayText,
@@ -92,9 +92,15 @@ test('launch language is consumed once and never replaces the account or another
     preferences: { language: 'en' },
     overrides: { language: 'ja' },
   }
-  assert.equal(preferenceLocale(account, launchLocale(storage), 'en'), 'ja')
-  assert.equal(preferenceLocale(account, launchLocale(storage), 'ja'), 'en')
-  assert.equal(preferenceLocale({}, undefined, 'ja-JP'), 'ja')
+  assert.equal(preferenceLocale(account, launchLocale(storage)), 'ja')
+  assert.equal(preferenceLocale(account, launchLocale(storage)), 'en')
+  // Nothing chosen and nothing stored is English: the browser's language is never an input.
+  assert.equal(preferenceLocale({}, undefined), 'en')
+  assert.equal(preferenceLocale({ preferences: {} }, undefined), 'en')
+  assert.equal(
+    preferenceLocale({ preferences: { language: 'ja' } }, undefined),
+    'ja'
+  )
   assert.equal(uiLocale('invalid'), 'en')
   fake.set('accuratrials.uiLocale', 'invalid')
   assert.equal(launchLocale(storage), undefined)
@@ -119,4 +125,25 @@ test('CRF selection resolves Japanese by text type and keeps authored content in
   assert.equal(displayText(rows, 'Description', 'ja'), 'Description')
   assert.equal(displayText(rows, 'Question', 'en'), 'Priority?')
   assert.equal(displayText(rows, 'osb:DesignNotes', 'ja'), '')
+})
+
+test('no interface code reads the browser language', () => {
+  // Owner decision, 11 December 2026: English unless the reader chose Japanese. The order is the launch hand-off,
+  // the stored preference, then English (tests/interface-language-default.test.mjs runs it); a browser read here
+  // would choose for the reader.
+  const src = new URL('../../src/', import.meta.url)
+  const browserLanguage =
+    /navigator\s*\.\s*(languages?|userLanguage|browserLanguage)\b|navigator\s*\[\s*['"`](languages?|userLanguage|browserLanguage)['"`]|\}\s*=\s*(window\s*\.\s*|globalThis\s*\.\s*)?navigator\b|resolvedOptions\(\)\s*\.\s*locale\b/
+  const reads = readdirSync(src, { recursive: true })
+    .map((path) => path.replace(/\\/g, '/'))
+    .filter((path) => /\.(js|mjs|ts|vue)$/.test(path))
+    .filter((path) =>
+      browserLanguage.test(readFileSync(new URL(path, src), 'utf8'))
+    )
+  const page = readFileSync(
+    new URL('../../index.html', import.meta.url),
+    'utf8'
+  )
+  if (browserLanguage.test(page)) reads.push('../index.html')
+  assert.deepEqual(reads, [])
 })

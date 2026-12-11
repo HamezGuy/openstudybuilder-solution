@@ -15,8 +15,11 @@ export function launchLocale(storage) {
   }
 }
 
-export function preferenceLocale({ preferences }, launch, browser) {
-  return uiLocale(launch ?? preferences?.language ?? browser)
+// The interface language, in order: the Command Center launch hand-off (a choice the reader made there, for this
+// navigation only), the stored preference (the signed-in account's, else the global default), then English.
+// The browser's own language is never read: nobody sees Japanese without choosing it.
+export function preferenceLocale({ preferences }, launch) {
+  return uiLocale(launch ?? preferences?.language)
 }
 
 export function displayText(rows, kind, locale) {
