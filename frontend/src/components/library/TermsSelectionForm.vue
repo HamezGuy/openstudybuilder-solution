@@ -104,7 +104,14 @@
           </template>
           <template #[`item.select`]="{ item }">
             <v-radio-group v-model="selectedCodelistUid" hide-details>
-              <v-radio :value="item.uid" />
+              <v-radio
+                :value="item.uid"
+                :aria-label="
+                  $t('TermsSelectionForm.select_codelist_row', {
+                    name: item.sponsor_preferred_name,
+                  })
+                "
+              />
             </v-radio-group>
           </template>
         </NNTable>
@@ -135,7 +142,16 @@
           </template>
           <template v-if="!props.multiple" #[`item.select`]="{ item }">
             <v-radio-group v-model="selectedTerm" hide-details>
-              <v-radio :value="item.term_uid" />
+              <v-radio
+                :value="item.term_uid"
+                :aria-label="
+                  $t('TermsSelectionForm.select_term_row', {
+                    name: props.pairedCodelistMode
+                      ? item.name_submission_value
+                      : item.sponsor_preferred_name,
+                  })
+                "
+              />
             </v-radio-group>
           </template>
         </NNTable>
@@ -175,7 +191,7 @@ const termSelection = defineModel('termSelection', { type: [String, Array] })
 
 const { t } = useI18n()
 
-const codelistHeaders = [
+const codelistHeaders = computed(() => [
   { title: '', key: 'select', sortable: false, width: '50px' },
   { title: t('TermsSelectionForm.library'), key: 'library_name' },
   {
@@ -184,7 +200,7 @@ const codelistHeaders = [
   },
   { title: t('TermsSelectionForm.submission_value'), key: 'submission_value' },
   { title: 'UID', key: 'uid' },
-]
+])
 const termHeaders = computed(() => {
   const headers = props.pairedCodelistMode
     ? [

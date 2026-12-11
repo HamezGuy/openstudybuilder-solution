@@ -57,6 +57,19 @@ const LIVE_LANGUAGE = [
   'components/library/ActivityInstanceClassForm.vue',
   'components/library/NonStandardVariableForm.vue',
   'components/library/CodelistSelectionForm.vue',
+  // The activity instance wizard (add, edit, edit groupings, edit attributes), the fields and the term chooser it
+  // draws with, its stepper frame, the instance linking dialog and its instance picker.
+  'components/tools/HorizontalStepperForm.vue',
+  'components/tools/FeatureDisabledDialog.vue',
+  'components/tools/SelectCTTermField.vue',
+  'components/tools/SelectMenuSearch.vue',
+  'components/library/ActivityInstanceForm.vue',
+  'components/library/ActivityItemClassField.vue',
+  'components/library/TestActivityItemClassField.vue',
+  'components/library/SelectActivityItemTermField.vue',
+  'components/library/TermsSelectionForm.vue',
+  'components/library/ActivityInstanceLinkingForm.vue',
+  'components/library/ActivityInstancePickerDialog.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

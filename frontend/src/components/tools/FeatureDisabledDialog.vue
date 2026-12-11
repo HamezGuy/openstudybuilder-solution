@@ -7,7 +7,12 @@
           {{ $t('FeatureDisabledDialog.title') }}
         </span>
         <v-spacer />
-        <v-btn icon="mdi-close" variant="text" @click="$emit('close')" />
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          :aria-label="$t('_global.close')"
+          @click="$emit('close')"
+        />
       </v-card-title>
       <v-divider />
       <v-card-text class="text-body-1 text-center pa-8">

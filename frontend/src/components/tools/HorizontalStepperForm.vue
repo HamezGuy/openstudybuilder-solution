@@ -153,6 +153,7 @@ import HelpButton from '@/components/tools/HelpButton.vue'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import { useFormStore } from '@/stores/form'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const notificationHub = inject('notificationHub')
 const { t } = useI18n()
@@ -228,6 +229,18 @@ const formStore = useFormStore()
 const currentStep = ref(1)
 const loading = ref(false)
 const confirm = ref()
+
+// Each step's form: a validation message already shown follows a language change. A getter may not reach the
+// form of a step that is not drawn (some throw then); such a step has no message to reword.
+useValidationLanguage(() =>
+  props.steps.map((step, index) => {
+    try {
+      return props.formObserverGetter?.(index + 1)
+    } catch {
+      return undefined
+    }
+  })
+)
 
 const stepTitles = computed(() => {
   return props.steps.map((step) => step.title)

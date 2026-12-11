@@ -2545,6 +2545,7 @@
         "unassigned_warning": "The following instances are not assigned to any groupings in this form. Saving will not change their existing activity and grouping links:",
         "current_linking_title": "Current instance linking",
         "latest_activity_version": "Latest activity version",
+        "latest_activity_version_named": "(Latest activity version: {version})",
         "linked_activity_version": "Linked to activity version",
         "legend_current": "Current version",
         "legend_current_tooltip": "Instance is linked to the current version of the activity",
@@ -2557,7 +2558,10 @@
         "legend_other_activity": "From another activity",
         "legend_other_activity_tooltip": "Instance is currently linked to a different activity and will be moved to this one",
         "currently_linked_to": "Currently linked to activity:",
-        "remove_moved_instance": "Remove from this form"
+        "currently_linked_to_named": "Currently linked to activity: {name}",
+        "remove_moved_instance": "Remove from this form",
+        "remove_moved_instance_named": "Remove {name} from this form",
+        "show_instance_groupings": "Groupings of {name}"
     },
     "ActivityInstancePicker": {
         "title": "Select activity instances",
@@ -2566,7 +2570,9 @@
         "instance_name": "Instance name",
         "activity": "Activity",
         "topic_code": "Topic code",
-        "status": "Status"
+        "status": "Status",
+        "select_all": "Select all on this page",
+        "select_instance": "Select {name}"
     },
     "StudyTitleView": {
         "title": "Study Title",
@@ -5634,6 +5640,7 @@
         "activity_subgroup": "Activity subgroup",
         "activity_name": "Activity",
         "activity_instances": "Existing activity instances",
+        "select_activity_row": "Select activity {activity} (activity group {group}, activity subgroup {subgroup})",
         "activity_instance_class": "Activity instance class",
         "data_domain": "Data domain",
         "activity_item_class": "Activity item class",
@@ -5659,6 +5666,9 @@
         "update_attributes_success": "Activity Instance attributes updated",
         "edit_groupings_title": "Edit activity instance groupings",
         "edit_attributes_title": "Edit activity instance attributes",
+        "edit_title_named": "Edit activity instance: {name}",
+        "edit_groupings_title_named": "Edit activity instance groupings: {name}",
+        "edit_attributes_title_named": "Edit activity instance attributes: {name}",
         "refresh_title": "Revert to suggested names",
         "general": "General",
         "step1_description": "Choose activity to add an instance to",
@@ -5676,6 +5686,8 @@
         "codelist": "Codelist",
         "allow_manual_edit": "Customize",
         "selected_activity": "Selected activity:",
+        "selected_activity_named": "Selected activity: {name}",
+        "selected_grouping": "Activity group: {group}, Activity subgroup: {subgroup}",
         "response_codelist": "Response code list",
         "response_ct_terms": "Response CT terms",
         "advanced_search": "Advanced search",
@@ -5705,7 +5717,8 @@
         "sponsor_name": "Sponsor name",
         "submission_value": "Submission value",
         "definition": "Definition",
-        "select_codelist_row": "Select codelist {name}"
+        "select_codelist_row": "Select codelist {name}",
+        "select_term_row": "Select term {name}"
     },
     "TestActivityItemClassField": {
         "advanced_search_title": "Select test name and test code"

@@ -2,7 +2,7 @@
   <div class="d-flex">
     <template
       v-if="
-        props.activityItemClass.name !== 'unit_dimension' &&
+        props.activityItemClass?.name !== 'unit_dimension' &&
         codelists.length > 1
       "
     >
@@ -21,7 +21,7 @@
     </template>
     <v-select
       :model-value="model"
-      :label="props.label"
+      :label="props.label ?? $t('ActivityInstanceForm.value')"
       :items="allItems"
       item-value="term_uid"
       :item-title="props.itemTitle"
@@ -86,9 +86,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Without a label the field reads "Value", worded in the template so that it follows a language change.
   label: {
     type: String,
-    default: () => i18n.t('ActivityInstanceForm.value'),
+    default: null,
   },
   itemTitle: {
     type: String,
@@ -285,7 +286,8 @@ const fetchTermsIfNeeded = async (value) => {
 }
 
 const fetchCodelists = async () => {
-  if (!props.dataDomain) {
+  // A row added without an activity item class yet has no codelists to offer.
+  if (!props.dataDomain || !props.activityItemClass) {
     codelists.value = []
     return
   }

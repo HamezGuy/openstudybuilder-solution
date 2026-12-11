@@ -35,6 +35,40 @@
         :items-per-page="25"
         :items-per-page-options="[10, 25, 50]"
       >
+        <template
+          #[`header.data-table-select`]="{
+            allSelected,
+            someSelected,
+            selectAll,
+          }"
+        >
+          <v-checkbox-btn
+            :model-value="allSelected"
+            :indeterminate="someSelected && !allSelected"
+            density="compact"
+            :aria-label="$t('ActivityInstancePicker.select_all')"
+            @update:model-value="selectAll"
+          />
+        </template>
+        <template
+          #[`item.data-table-select`]="{
+            item,
+            internalItem,
+            index,
+            isSelected,
+            toggleSelect,
+          }"
+        >
+          <v-checkbox-btn
+            :model-value="isSelected([internalItem])"
+            :disabled="!internalItem.selectable"
+            density="compact"
+            :aria-label="
+              $t('ActivityInstancePicker.select_instance', { name: item.name })
+            "
+            @click.stop="toggleSelect(internalItem, index, $event)"
+          />
+        </template>
         <template #[`item.name`]="{ item }">
           <span class="font-weight-medium">{{ item.name }}</span>
         </template>

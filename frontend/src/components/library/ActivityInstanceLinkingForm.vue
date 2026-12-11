@@ -18,7 +18,11 @@
           class="d-flex justify-center align-center pa-8"
           flat
         >
-          <v-progress-circular indeterminate color="primary" />
+          <v-progress-circular
+            indeterminate
+            color="primary"
+            :aria-label="$t('_global.loading')"
+          />
         </v-card>
 
         <template v-else>
@@ -26,8 +30,11 @@
             <v-card-title>
               {{ $t('ActivityInstanceLinking.current_linking_title') }}
               <span class="text-caption text-medium-emphasis ml-2">
-                ({{ $t('ActivityInstanceLinking.latest_activity_version') }}:
-                {{ activity?.version }})
+                {{
+                  $t('ActivityInstanceLinking.latest_activity_version_named', {
+                    version: activity?.version ?? '',
+                  })
+                }}
               </span>
             </v-card-title>
             <v-card-text>
@@ -112,6 +119,14 @@
                     size="x-small"
                     variant="text"
                     color="error"
+                    :aria-label="
+                      $t(
+                        'ActivityInstanceLinking.remove_moved_instance_named',
+                        {
+                          name: item.name,
+                        }
+                      )
+                    "
                     @click="removeMovedInstance(item.uid)"
                   >
                     <v-icon size="small">mdi-delete</v-icon>
@@ -119,6 +134,24 @@
                       {{ $t('ActivityInstanceLinking.remove_moved_instance') }}
                     </v-tooltip>
                   </v-btn>
+                </template>
+                <template
+                  #[`item.data-table-expand`]="{
+                    item,
+                    internalItem,
+                    isExpanded,
+                    props: expandProps,
+                  }"
+                >
+                  <v-btn
+                    v-bind="expandProps"
+                    :aria-label="
+                      $t('ActivityInstanceLinking.show_instance_groupings', {
+                        name: item.name,
+                      })
+                    "
+                    :aria-expanded="String(isExpanded(internalItem))"
+                  />
                 </template>
                 <template #expanded-row="{ columns, item }">
                   <tr>
@@ -128,12 +161,16 @@
                           v-if="item.fromOtherActivity"
                           class="d-flex align-center py-1"
                         >
-                          <span class="text-body-2">
-                            {{
-                              $t('ActivityInstanceLinking.currently_linked_to')
-                            }}
-                            <strong>{{ item.sourceActivityName }}</strong>
-                          </span>
+                          <i18n-t
+                            keypath="ActivityInstanceLinking.currently_linked_to_named"
+                            tag="span"
+                            scope="global"
+                            class="text-body-2"
+                          >
+                            <template #name>
+                              <strong>{{ item.sourceActivityName }}</strong>
+                            </template>
+                          </i18n-t>
                         </div>
                         <div
                           v-if="

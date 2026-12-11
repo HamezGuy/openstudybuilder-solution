@@ -2544,6 +2544,7 @@
     "unassigned_warning": "次のインスタンスは、このフォームでどのグルーピングにも割り当てられていないため、保存しても既存の活動とグルーピングへのリンクは変更されません：",
     "current_linking_title": "現在のインスタンスのリンク",
     "latest_activity_version": "最新の活動バージョン",
+    "latest_activity_version_named": "（最新の活動バージョン：{version}）",
     "linked_activity_version": "リンク先の活動バージョン",
     "legend_current": "現在のバージョン",
     "legend_current_tooltip": "インスタンスは活動の現在のバージョンにリンクされています。",
@@ -2556,7 +2557,10 @@
     "legend_other_activity": "別の活動から",
     "legend_other_activity_tooltip": "インスタンスは現在別の活動にリンクされており、この活動に移動されます。",
     "currently_linked_to": "現在のリンク先の活動：",
-    "remove_moved_instance": "このフォームから削除"
+    "currently_linked_to_named": "現在のリンク先の活動：{name}",
+    "remove_moved_instance": "このフォームから削除",
+    "remove_moved_instance_named": "「{name}」をこのフォームから削除",
+    "show_instance_groupings": "{name}のグルーピング"
   },
   "ActivityInstancePicker": {
     "title": "活動インスタンスを選択",
@@ -2565,7 +2569,9 @@
     "instance_name": "インスタンス名",
     "activity": "活動",
     "topic_code": "トピックコード",
-    "status": "状態"
+    "status": "状態",
+    "select_all": "このページのすべてを選択",
+    "select_instance": "「{name}」を選択"
   },
   "StudyTitleView": {
     "title": "試験タイトル",
@@ -5633,6 +5639,7 @@
     "activity_subgroup": "活動サブグループ",
     "activity_name": "活動",
     "activity_instances": "既存の活動インスタンス",
+    "select_activity_row": "活動「{activity}」を選択（活動グループ：{group}、活動サブグループ：{subgroup}）",
     "activity_instance_class": "活動インスタンスクラス",
     "data_domain": "データドメイン",
     "activity_item_class": "活動項目クラス",
@@ -5658,6 +5665,9 @@
     "update_attributes_success": "活動インスタンスの属性を更新しました",
     "edit_groupings_title": "活動インスタンスのグルーピングを編集",
     "edit_attributes_title": "活動インスタンスの属性を編集",
+    "edit_title_named": "活動インスタンスを編集：{name}",
+    "edit_groupings_title_named": "活動インスタンスのグルーピングを編集：{name}",
+    "edit_attributes_title_named": "活動インスタンスの属性を編集：{name}",
     "refresh_title": "提案された名称に戻す",
     "general": "全般",
     "step1_description": "インスタンスを追加する活動を選択",
@@ -5675,6 +5685,8 @@
     "codelist": "コードリスト",
     "allow_manual_edit": "カスタマイズ",
     "selected_activity": "選択した活動：",
+    "selected_activity_named": "選択した活動：{name}",
+    "selected_grouping": "活動グループ：{group}、活動サブグループ：{subgroup}",
     "response_codelist": "回答コードリスト",
     "response_ct_terms": "回答のCT用語",
     "advanced_search": "詳細検索",
@@ -5704,7 +5716,8 @@
     "sponsor_name": "治験依頼者の推奨名称",
     "submission_value": "提出値",
     "definition": "定義",
-    "select_codelist_row": "コードリスト「{name}」を選択"
+    "select_codelist_row": "コードリスト「{name}」を選択",
+    "select_term_row": "用語「{name}」を選択"
   },
   "TestActivityItemClassField": {
     "advanced_search_title": "検査名と検査コードを選択"

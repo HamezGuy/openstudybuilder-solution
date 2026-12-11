@@ -56,6 +56,7 @@
           class="ml-4"
           icon="mdi-text-box-search-outline"
           size="small"
+          :aria-label="$t('ActivityInstanceForm.advanced_search')"
           @click="openTermsSelectionForm()"
         >
         </v-btn>

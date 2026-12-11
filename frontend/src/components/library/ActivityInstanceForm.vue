@@ -29,18 +29,23 @@
             class="mt-2"
           >
             <div>
-              {{ $t('ActivityInstanceForm.selected_activity') }}
-              {{ activityName }}
+              {{
+                $t('ActivityInstanceForm.selected_activity_named', {
+                  name: activityName,
+                })
+              }}
             </div>
             <div
               v-for="grouping in activityGroupings"
               :key="grouping.selectionUid"
               class="d-flex align-center"
             >
-              {{ $t('ActivityInstanceForm.activity_group') }}:
-              {{ grouping.activityGroupName }},
-              {{ $t('ActivityInstanceForm.activity_subgroup') }}:
-              {{ grouping.activitySubgroupName }}
+              {{
+                $t('ActivityInstanceForm.selected_grouping', {
+                  group: grouping.activityGroupName,
+                  subgroup: grouping.activitySubgroupName,
+                })
+              }}
               <v-btn
                 v-if="isOnFirstStep"
                 icon="mdi-delete"
@@ -56,18 +61,23 @@
         </template>
         <template v-else>
           <div>
-            {{ $t('ActivityInstanceForm.selected_activity') }}
-            {{ selectedActivityDetails.activityName }}
+            {{
+              $t('ActivityInstanceForm.selected_activity_named', {
+                name: selectedActivityDetails.activityName,
+              })
+            }}
           </div>
           <div
             v-for="grouping in selectedActivityDetails.groupings"
             :key="grouping.selectionUid"
             class="d-flex align-center"
           >
-            {{ $t('ActivityInstanceForm.activity_group') }}:
-            {{ grouping.activityGroupName }},
-            {{ $t('ActivityInstanceForm.activity_subgroup') }}:
-            {{ grouping.activitySubgroupName }}
+            {{
+              $t('ActivityInstanceForm.selected_grouping', {
+                group: grouping.activityGroupName,
+                subgroup: grouping.activitySubgroupName,
+              })
+            }}
             <v-btn
               v-if="isOnFirstStep"
               icon="mdi-delete"
@@ -116,6 +126,14 @@
             <v-checkbox
               v-model="selectedActivity"
               :value="getFullActivityUid(item)"
+              :aria-label="
+                $t('ActivityInstanceForm.select_activity_row', {
+                  activity: item.name,
+                  group: item.activity_groupings?.[0]?.activity_group_name,
+                  subgroup:
+                    item.activity_groupings?.[0]?.activity_subgroup_name,
+                })
+              "
               hide-details
             />
           </template>
@@ -536,6 +554,7 @@
           </div>
           <v-text-field
             v-model="step4Form.change_description"
+            :aria-label="$t('_global.change_description')"
             :rules="[formRules.required]"
             class="w-50"
           />
@@ -549,6 +568,7 @@
         </div>
         <v-text-field
           v-model="groupingsChangeForm.change_description"
+          :aria-label="$t('_global.change_description')"
           :rules="[formRules.required]"
           class="w-50"
         />
@@ -634,20 +654,30 @@ const step4FormRef = ref()
 const groupingsChangeFormRef = ref()
 const groupingsChangeForm = ref({ change_description: '' })
 
+// The instance name, as read, goes into one message, so each language orders and punctuates the title itself.
 const title = computed(() => {
-  const instanceName = activityInstance.value?.name
-  let base
+  const name = activityInstance.value?.name
   if (props.editMode === 'groupings') {
-    base = t('ActivityInstanceForm.edit_groupings_title')
-  } else if (props.editMode === 'attributes') {
-    base = t('ActivityInstanceForm.edit_attributes_title')
-  } else if (props.activityInstanceUid) {
-    base = t('ActivityInstanceForm.edit_title')
-  } else {
-    return t('ActivityInstanceForm.add_title')
+    return name
+      ? t('ActivityInstanceForm.edit_groupings_title_named', { name })
+      : t('ActivityInstanceForm.edit_groupings_title')
   }
-  return instanceName ? `${base}: ${instanceName}` : base
+  if (props.editMode === 'attributes') {
+    return name
+      ? t('ActivityInstanceForm.edit_attributes_title_named', { name })
+      : t('ActivityInstanceForm.edit_attributes_title')
+  }
+  if (props.activityInstanceUid) {
+    return name
+      ? t('ActivityInstanceForm.edit_title_named', { name })
+      : t('ActivityInstanceForm.edit_title')
+  }
+  return t('ActivityInstanceForm.add_title')
 })
+
+// The change description the server stores when none was typed: data, not interface text, so it stays English
+// in every language.
+const DEFAULT_CHANGE_DESCRIPTION = 'Update'
 
 const allowedInstanceClasses = []
 if (
@@ -960,7 +990,8 @@ const selectedUnitDimension = computed(() => {
   let result = null
   mandatoryActivityItemClasses.value.forEach((aic, index) => {
     if (aic?.name === 'unit_dimension') {
-      result = step2Form.value.activityItems[index].ct_term_name
+      // The item classes arrive before their rows are rebuilt: a row may not exist yet.
+      result = step2Form.value.activityItems?.[index]?.ct_term_name
     }
   })
   return result
@@ -1112,7 +1143,7 @@ const subcategoryCodelistName = computed(() => {
   return 'findingSubCategoryDefinition'
 })
 
-const activitiesHeaders = [
+const activitiesHeaders = computed(() => [
   { title: '', key: 'selection', sortable: false, noFilter: true },
   {
     title: t('ActivityInstanceForm.activity_group'),
@@ -1140,7 +1171,7 @@ const activitiesHeaders = [
     filteringName: 'activity_instances.name',
     noFilter: true,
   },
-]
+])
 const stepDefinitions = [
   { name: 'activities', titleKey: 'ActivityInstanceForm.step1_title' },
   { name: 'required', titleKey: 'ActivityInstanceForm.step2_title' },
@@ -1739,7 +1770,8 @@ async function prepareUpdatePayload() {
     name_sentence_case: step3Form.value.name_sentence_case,
     adam_param_code: step3Form.value.adam_param_code,
     topic_code: step3Form.value.topic_code,
-    change_description: step4Form.value.change_description || 'Update',
+    change_description:
+      step4Form.value.change_description || DEFAULT_CHANGE_DESCRIPTION,
   }
   if (step2Form.value.molecular_weight) {
     result.molecular_weight = step2Form.value.molecular_weight
@@ -1760,7 +1792,8 @@ function prepareGroupingsPayload() {
   return {
     activity_groupings: activityGroupings,
     change_description:
-      groupingsChangeForm.value.change_description || 'Update',
+      groupingsChangeForm.value.change_description ||
+      DEFAULT_CHANGE_DESCRIPTION,
   }
 }
 
