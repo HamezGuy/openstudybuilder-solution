@@ -93,6 +93,7 @@ import HelpButtonWithPanels from './HelpButtonWithPanels.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import _isEqual from 'lodash/isEqual'
 import { useFormStore } from '@/stores/form'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 export default {
   components: {
@@ -131,8 +132,14 @@ export default {
     },
   },
   emits: ['change', 'close', 'save'],
-  setup() {
+  setup(props) {
     const formStore = useFormStore()
+    // Each step's form: its messages follow a language change.
+    useValidationLanguage(() =>
+      props.formObserverGetter
+        ? props.steps.map((step, index) => props.formObserverGetter(index + 1))
+        : []
+    )
     return {
       formStore,
     }

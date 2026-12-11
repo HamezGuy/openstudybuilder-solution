@@ -2530,7 +2530,10 @@
         "similar_activity_title": "Existing activities with similar name",
         "draft_activity_edit_alert": "Selected activity is in {state} state. Please move the activity to FINAL state before editing the Activity Instance.",
         "draft_activity_create_alert": "Selected activity is in {state} state. Please move the activity to FINAL state before creating the Activity Instance.",
-        "multiple_instances": "Multiple instances allowed"
+        "multiple_instances": "Multiple instances allowed",
+        "name": "Name",
+        "add_grouping": "Add activity grouping",
+        "remove_grouping": "Remove activity grouping"
     },
     "ActivityInstanceLinking": {
         "title": "Link instances to activity groupings",
@@ -4959,7 +4962,9 @@
         "activity": "Activity",
         "activity_group": "Activity Group",
         "activity_subgroup": "Activity Subgroup",
-        "activity_instance": "Activity Instance"
+        "activity_instance": "Activity Instance",
+        "group_subgroups": "Subgroups of {name}",
+        "subgroup_activities": "Activities of {name}"
     },
     "DataModels": {
         "status": "Status",
@@ -5699,7 +5704,8 @@
         "concept_id": "Concept ID",
         "sponsor_name": "Sponsor name",
         "submission_value": "Submission value",
-        "definition": "Definition"
+        "definition": "Definition",
+        "select_codelist_row": "Select codelist {name}"
     },
     "TestActivityItemClassField": {
         "advanced_search_title": "Select test name and test code"

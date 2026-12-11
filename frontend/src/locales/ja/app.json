@@ -2529,7 +2529,10 @@
     "similar_activity_title": "類似した名称の既存の活動",
     "draft_activity_edit_alert": "選択した活動は{state}の状態です。活動インスタンスを編集する前に、活動を確定（Final）の状態にしてください。",
     "draft_activity_create_alert": "選択した活動は{state}の状態です。活動インスタンスを作成する前に、活動を確定（Final）の状態にしてください。",
-    "multiple_instances": "複数インスタンスを許可"
+    "multiple_instances": "複数インスタンスを許可",
+    "name": "名称",
+    "add_grouping": "活動グルーピングを追加",
+    "remove_grouping": "活動グルーピングを削除"
   },
   "ActivityInstanceLinking": {
     "title": "インスタンスを活動グルーピングにリンク",
@@ -4958,7 +4961,9 @@
     "activity": "活動",
     "activity_group": "活動グループ",
     "activity_subgroup": "活動サブグループ",
-    "activity_instance": "活動インスタンス"
+    "activity_instance": "活動インスタンス",
+    "group_subgroups": "{name}のサブグループ",
+    "subgroup_activities": "{name}の活動"
   },
   "DataModels": {
     "status": "状態",
@@ -5698,7 +5703,8 @@
     "concept_id": "コンセプトID",
     "sponsor_name": "治験依頼者の推奨名称",
     "submission_value": "提出値",
-    "definition": "定義"
+    "definition": "定義",
+    "select_codelist_row": "コードリスト「{name}」を選択"
   },
   "TestActivityItemClassField": {
     "advanced_search_title": "検査名と検査コードを選択"

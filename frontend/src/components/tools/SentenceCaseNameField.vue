@@ -18,6 +18,9 @@
 </template>
 
 <script>
+import { getCurrentInstance } from 'vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
+
 export default {
   inject: ['formRules'],
   props: {
@@ -31,6 +34,12 @@ export default {
     },
   },
   emits: ['update:modelValue'],
+  setup() {
+    // This field has its own form, which the dialog around it does not validate: its message follows a
+    // language change here.
+    const instance = getCurrentInstance()
+    useValidationLanguage(() => instance?.proxy?.$refs?.observer)
+  },
   computed: {
     value: {
       get() {

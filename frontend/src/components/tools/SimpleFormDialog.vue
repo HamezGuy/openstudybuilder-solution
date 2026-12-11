@@ -30,6 +30,7 @@
           v-if="topRightCancel"
           icon="mdi-close"
           variant="text"
+          :aria-label="$t('_global.close')"
           @click="cancel"
         />
       </v-card-title>
@@ -85,6 +86,7 @@ import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const { t } = useI18n()
 
@@ -151,6 +153,8 @@ const confirmRef = ref(null)
 const actionDisabled = ref(false)
 const working = ref(false)
 const instance = getCurrentInstance()
+// The form the dialog validates on save: its messages follow a language change.
+useValidationLanguage(() => instance?.proxy?.$parent?.$refs?.observer)
 
 const actionButtonLabel = computed(() => {
   return props.actionLabel ? props.actionLabel : t('_global.save')

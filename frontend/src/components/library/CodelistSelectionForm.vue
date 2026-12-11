@@ -84,6 +84,11 @@
               <v-radio
                 :model-value="selectedCodelistUid"
                 :value="item.uid"
+                :aria-label="
+                  $t('TermsSelectionForm.select_codelist_row', {
+                    name: item.sponsor_preferred_name || item.uid,
+                  })
+                "
                 hide-details
                 @update:model-value="selectCodelist(item)"
               />

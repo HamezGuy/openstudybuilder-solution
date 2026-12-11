@@ -212,16 +212,17 @@
             <div class="text-headline-medium mb-8">
               {{ $t('ActivityFormsRequested.new_sponsor_concept') }}
             </div>
+            <!-- Shown, never written: closing resets every step, and the group chosen in step 2 is cleared first. -->
             <v-text-field
               v-if="group"
-              v-model="group.name"
+              :model-value="group.name"
               :label="$t('ActivityForms.activity_group')"
               data-cy="confirmation-sponsor-group-field"
               readonly
             />
             <v-text-field
               v-if="subgroup"
-              v-model="subgroup.name"
+              :model-value="subgroup.name"
               :label="$t('ActivityForms.activity_subgroup')"
               data-cy="confirmation-sponsor-subgroup-field"
               readonly
@@ -283,11 +284,25 @@ export default {
   emits: ['close'],
   data() {
     return {
-      activity: { activity_groupings: [] },
+      // One empty grouping until the request is read, as initForm keeps it: the first step reads its fields.
+      activity: { activity_groupings: [{}] },
       form: { activity_groupings: [{}] },
       subgroup: {},
       group: {},
-      steps: [
+      groups: [],
+      subGroups: [],
+      loading: false,
+      helpItems: [],
+      activities: [],
+      options: {},
+      total: 0,
+      showRejectForm: false,
+    }
+  },
+  computed: {
+    // Worded when drawn, so the step titles follow a language change.
+    steps() {
+      return [
         {
           name: 'request',
           title: this.$t('ActivityFormsRequested.activity_request'),
@@ -300,13 +315,10 @@ export default {
           name: 'confirm',
           title: this.$t('ActivityFormsRequested.confirmation'),
         },
-      ],
-      groups: [],
-      subGroups: [],
-      loading: false,
-      helpItems: [],
-      activities: [],
-      headers: [
+      ]
+    },
+    headers() {
+      return [
         {
           title: this.$t('ActivityTable.activity_group'),
           key: 'activity_group.name',
@@ -316,13 +328,8 @@ export default {
           key: 'activity_subgroup.name',
         },
         { title: this.$t('ActivityTable.activity'), key: 'name' },
-      ],
-      options: {},
-      total: 0,
-      showRejectForm: false,
-    }
-  },
-  computed: {
+      ]
+    },
     title() {
       return this.editedActivity
         ? this.$t('ActivityForms.edit_activity')
@@ -396,7 +403,8 @@ export default {
           this.$refs.stepper.loading = false
         },
         () => {
-          this.$refs.form.working = false
+          // The save failed (the server's message is shown by the notification hub): Save can be pressed again.
+          this.$refs.stepper.loading = false
         }
       )
     },

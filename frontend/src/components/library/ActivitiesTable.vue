@@ -73,12 +73,20 @@
                 v-if="isExpanded(internalItem)"
                 icon="mdi-chevron-down"
                 variant="text"
+                :aria-label="
+                  $t('ActivitiesTable.group_subgroups', { name: item.name })
+                "
+                aria-expanded="true"
                 @click="toggleExpand(internalItem)"
               />
               <v-btn
                 v-else
                 icon="mdi-chevron-right"
                 variant="text"
+                :aria-label="
+                  $t('ActivitiesTable.group_subgroups', { name: item.name })
+                "
+                aria-expanded="false"
                 @click="toggleExpand(internalItem)"
               />
               <span class="ml-2">
@@ -434,12 +442,24 @@
                           v-if="isExpanded(internalItem)"
                           icon="mdi-chevron-down"
                           variant="text"
+                          :aria-label="
+                            $t('ActivitiesTable.subgroup_activities', {
+                              name: item.name,
+                            })
+                          "
+                          aria-expanded="true"
                           @click="toggleExpand(internalItem)"
                         />
                         <v-btn
                           v-else
                           icon="mdi-chevron-right"
                           variant="text"
+                          :aria-label="
+                            $t('ActivitiesTable.subgroup_activities', {
+                              name: item.name,
+                            })
+                          "
+                          aria-expanded="false"
                           @click="toggleExpand(internalItem)"
                         />
                         {{ item.name }}

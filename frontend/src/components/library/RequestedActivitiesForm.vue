@@ -97,6 +97,7 @@
             }}</label>
             <v-textarea
               v-model="form.change_description"
+              :aria-label="$t('ActivityForms.reason_for_change')"
               data-cy="requestedform-change-description-field"
               clearable
               auto-grow

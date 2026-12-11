@@ -29,6 +29,7 @@
             location="top right"
             icon="mdi-plus"
             size="x-small"
+            :aria-label="$t('ActivityForms.add_grouping')"
             @click="addGrouping"
           />
           <v-card-text>
@@ -72,6 +73,7 @@
                 location="top right"
                 icon="mdi-delete-outline"
                 size="x-small"
+                :aria-label="$t('ActivityForms.remove_grouping')"
                 @click="removeGrouping(index)"
               />
             </v-card>
@@ -176,6 +178,7 @@
             }}</label>
             <v-textarea
               v-model="form.change_description"
+              :aria-label="$t('ActivityForms.reason_for_change')"
               :rules="[formRules.required]"
               clearable
               auto-grow

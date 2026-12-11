@@ -43,6 +43,20 @@ const LIVE_LANGUAGE = [
   'views/library/ActivityItemClassOverview.vue',
   'views/library/ActivityInstanceClassOverview.vue',
   'views/library/ActivityInstanceParentClassOverview.vue',
+  // The activity library's create and edit dialogs and the dialog frames they draw with.
+  'composables/validationLanguage.js',
+  'components/tools/SimpleFormDialog.vue',
+  'components/tools/StepperForm.vue',
+  'components/tools/SentenceCaseNameField.vue',
+  'components/library/ActivitiesForm.vue',
+  'components/library/ActivitiesGroupsForm.vue',
+  'components/library/RequestedActivitiesForm.vue',
+  'components/library/RejectActivityRequestForm.vue',
+  'components/library/ActivitiesCreateSponsorFromRequestedForm.vue',
+  'components/library/ActivityItemClassForm.vue',
+  'components/library/ActivityInstanceClassForm.vue',
+  'components/library/NonStandardVariableForm.vue',
+  'components/library/CodelistSelectionForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
@@ -152,11 +166,15 @@ test('the scan finds English written into a template, an attribute or a script l
   )
 })
 
+// Acronyms read the same in both languages (RULES: ID, UID and the like stay in Latin letters).
+const ACRONYMS = ['UID']
+
 test('finished PLAN-42 screens take every interface text from the catalogs', () => {
   for (const file of FINISHED) {
     const found = hardCodedText(readFileSync(new URL(file, SRC), 'utf8'))
       // Icon names are not interface text.
       .filter((text) => !/^mdi-[a-z-]+$/.test(text))
+      .filter((text) => !ACRONYMS.includes(text))
     assert.deepEqual(found, [], file)
   }
 })
@@ -227,6 +245,79 @@ test('screens that reword live look up no message when setup runs', () => {
   for (const file of LIVE_LANGUAGE) {
     assert.deepEqual(
       setupTimeMessages(readFileSync(new URL(file, SRC), 'utf8'), file),
+      [],
+      file
+    )
+  }
+})
+
+// The Options API counterpart: data() runs once, when the component is created, so a message looked up there
+// (a stepper's step titles, a table's headers) keeps the language of that moment. Returns the line of every
+// translation call inside the data() of a component's default export.
+const DATA_KEYS = new Set(['ObjectMethod', 'ObjectProperty'])
+function dataTimeMessages(source) {
+  const block = parse(source).descriptor.script
+  if (!block) return []
+  const offset = block.loc.start.line - 1
+  const found = []
+  let component = null
+  let depth = 0
+  const isData = (node, parent) =>
+    parent === component &&
+    DATA_KEYS.has(node.type) &&
+    node.key?.name === 'data'
+  walk(babelParse(block.content, { sourceType: 'module' }), {
+    enter(node, parent) {
+      if (node.type === 'ExportDefaultDeclaration') {
+        const declaration = node.declaration
+        component =
+          declaration.type === 'CallExpression'
+            ? declaration.arguments[0]
+            : declaration
+      }
+      if (isData(node, parent)) depth += 1
+      const callee = node.type === 'CallExpression' ? node.callee : null
+      const name =
+        callee?.type === 'Identifier'
+          ? callee.name
+          : callee?.type === 'MemberExpression'
+            ? callee.property.name
+            : null
+      if (depth > 0 && ['t', '$t', 'tc', 'te'].includes(name)) {
+        found.push(node.loc.start.line + offset)
+      }
+    },
+    leave(node, parent) {
+      if (isData(node, parent)) depth -= 1
+    },
+  })
+  return found
+}
+
+test('the check finds a message looked up once in data()', () => {
+  const sfc = `<template><p /></template>
+<script>
+export default {
+  data() {
+    return { steps: [{ title: this.$t('a') }], n: 1 }
+  },
+  computed: { live() { return [{ title: this.$t('b') }] } },
+  methods: { open() { return this.$t('c') } },
+}
+</script>`
+  assert.deepEqual(dataTimeMessages(sfc), [5])
+  assert.deepEqual(
+    dataTimeMessages(
+      `<script>\nexport default defineComponent({ data: () => ({ x: this.$t('d') }) })\n</script>`
+    ),
+    [2]
+  )
+})
+
+test('screens that reword live look up no message in data()', () => {
+  for (const file of LIVE_LANGUAGE.filter((path) => path.endsWith('.vue'))) {
+    assert.deepEqual(
+      dataTimeMessages(readFileSync(new URL(file, SRC), 'utf8')),
       [],
       file
     )
