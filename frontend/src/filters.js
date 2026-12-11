@@ -1,5 +1,12 @@
 import dataFormating from '@/utils/dataFormating'
+import { i18n } from '@/plugins/i18n'
 import { DateTime } from 'luxon'
+
+// Dates follow the interface language: ja-JP in Japanese. In English they keep the locale they always had.
+// Reading the language here also redraws a date when the language changes.
+function dateLocale(englishLocale) {
+  return i18n.locale.value === 'ja' ? 'ja-JP' : englishLocale
+}
 
 export default {
   /*
@@ -7,7 +14,7 @@ export default {
    */
   date(value) {
     return DateTime.fromISO(value)
-      .setLocale('en')
+      .setLocale(dateLocale('en'))
       .toLocaleString(DateTime.DATETIME_MED)
   },
 
@@ -16,7 +23,7 @@ export default {
    */
   dateRelative(value) {
     return DateTime.fromISO(value)
-      .setLocale(import.meta.env.VUE_APP_I18N_LOCALE)
+      .setLocale(dateLocale(import.meta.env.VUE_APP_I18N_LOCALE))
       .toRelative()
   },
 

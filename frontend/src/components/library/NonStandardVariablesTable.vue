@@ -11,7 +11,7 @@
       @update:model-value="onStatusTabChange"
     >
       <v-btn v-for="tab in statusTabs" :key="tab.value" :value="tab.value">
-        {{ tab.label }}
+        {{ $t(tab.labelKey) }}
       </v-btn>
     </v-btn-toggle>
   </div>
@@ -42,6 +42,7 @@
     <template #actions="">
       <v-btn
         data-cy="add-non-standard-variable"
+        :aria-label="$t('NonStandardVariablesTable.add_nsv')"
         class="ml-2"
         icon
         size="small"
@@ -173,14 +174,16 @@ if (DEMO_MODE) {
   }
 }
 
+// The value picks the status sent to the server; only the label is worded in the interface language.
 const statusTabs = [
-  { value: 'all', label: 'All' },
-  { value: 'final', label: 'Final' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'retired', label: 'Retired' },
+  { value: 'all', labelKey: '_global.all' },
+  { value: 'final', labelKey: '_global.final' },
+  { value: 'draft', labelKey: '_global.draft' },
+  { value: 'retired', labelKey: '_global.retired' },
 ]
 
-const rowActions = [
+// Row actions and column headers are computed, so their labels follow a language change on the open table.
+const rowActions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -241,9 +244,9 @@ const rowActions = [
     accessRole: roles.LIBRARY_READ,
     click: openHistory,
   },
-]
+])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     key: 'non_standard_variable.code',
@@ -307,7 +310,7 @@ const headers = [
   { key: 'author_username', title: t('_global.modified_by') },
   { key: 'version', title: t('_global.version') },
   { key: 'status', title: t('_global.status'), noFilter: true },
-]
+])
 
 const historyTitle = computed(() => {
   if (selectedItem.value) {

@@ -90,7 +90,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataTableExportButton from '@/components/tools/DataTableExportButton.vue'
-import { DateTime } from 'luxon'
+import filters from '@/filters'
 import { sanitizeHTML } from '@/utils/sanitize'
 
 const { t } = useI18n()
@@ -386,9 +386,8 @@ function getDisplay(item, header) {
     }
     if (accessor.toLowerCase().indexOf('date') !== -1) {
       if (value) {
-        value = DateTime.fromISO(value)
-          .setLocale('en')
-          .toLocaleString(DateTime.DATETIME_MED)
+        // The application's date format, in the interface language.
+        value = filters.date(value)
       }
     }
     if (header.historyFilter) {

@@ -80,6 +80,7 @@
             icon
             size="small"
             data-cy="filters-button"
+            :aria-label="$t('NNTableTooltips.filters')"
             :active="showFilterBar"
             @click="enableFiltering"
           >
@@ -99,6 +100,7 @@
                 size="small"
                 v-bind="props"
                 data-cy="columns-layout-button"
+                :aria-label="$t('NNTableTooltips.select_columns')"
               >
                 <v-icon>mdi-table-column</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -116,7 +118,7 @@
                 v-for="(column, index) in headers.filter((header) => {
                   return header.title !== ''
                 })"
-                :key="column.title"
+                :key="column.key"
                 v-model="selectedColumns"
                 :value="
                   headersHasAction() ? headers[index + 1] : headers[index]
@@ -149,6 +151,7 @@
             color="nnBaseBlue"
             icon
             size="small"
+            :aria-label="$t('NNTableTooltips.history')"
             @click="openHistory"
           >
             <v-icon>mdi-history</v-icon>
@@ -224,7 +227,7 @@
               :search="search"
               :headers="shownColumns"
               :fixed-header="fixedHeader"
-              :no-data-text="noDataText"
+              :no-data-text="noDataText ?? $t('NNTable.no_data')"
               :hide-default-footer="hideDefaultFooter"
               :items-length="
                 itemsLength === -1
@@ -287,10 +290,9 @@
                       </v-btn>
                     </template>
                     <v-list v-if="modifiableTable && !onlyTextSearch">
-                      <template v-for="(item, index) in headerActions">
+                      <template v-for="item in headerActions" :key="item.id">
                         <v-list-item
                           v-if="item.available"
-                          :key="index"
                           @mouseover="columnValueIndex = header.key"
                           @mouseleave="columnValueIndex = ''"
                         >
@@ -300,11 +302,7 @@
                             @click="item.click(header)"
                           >
                             {{
-                              itemsToFilter[
-                                itemsToFilter.findIndex(
-                                  (el) => el.key === header.key
-                                )
-                              ] && item.label === $t('NNTable.add_to_filter')
+                              item.id === 'filter' && isFilteredColumn(header)
                                 ? $t('NNTable.remove_from_filter')
                                 : item.label
                             }}
@@ -355,10 +353,11 @@
                     >
                       {{ $t('NNTableTooltips.pagination_disabled') }}
                     </v-tooltip>
-                    <span>{{ $t('Settings.rows') }}:</span>
+                    <span>{{ $t('NNTable.rows_per_page_label') }}</span>
                     <v-select
                       :model-value="currentItemsPerPageValue"
                       :items="computedItemsPerPageOptions"
+                      :aria-label="$t('Settings.rows')"
                       hide-details
                       :disabled="isDisabled || props.disablePagination"
                       @update:model-value="
@@ -367,11 +366,7 @@
                     />
                   </div>
                   <div class="v-data-table-footer__info">
-                    {{ getPaginationStartNumber() }}-{{
-                      getPaginationEndNumber()
-                    }}
-                    of
-                    {{ getPaginationTotalDisplay() }}
+                    {{ paginationText }}
                   </div>
                   <div class="v-data-table-footer__pagination">
                     <v-tooltip
@@ -384,6 +379,7 @@
                     <v-btn
                       icon="$first"
                       variant="text"
+                      :aria-label="$t('NNTable.first_page')"
                       :disabled="
                         currentPageNumber === 1 ||
                         isDisabled ||
@@ -394,6 +390,7 @@
                     <v-btn
                       icon="$prev"
                       variant="text"
+                      :aria-label="$t('NNTable.previous_page')"
                       :disabled="
                         currentPageNumber === 1 ||
                         isDisabled ||
@@ -409,6 +406,7 @@
                     <v-btn
                       icon="$next"
                       variant="text"
+                      :aria-label="$t('NNTable.next_page')"
                       :disabled="
                         isDisabled ||
                         props.disablePagination ||
@@ -428,6 +426,7 @@
                     <v-btn
                       icon="$last"
                       variant="text"
+                      :aria-label="$t('NNTable.last_page')"
                       :disabled="
                         isDisabled ||
                         props.disablePagination ||
@@ -531,7 +530,6 @@ import FilterAutocomplete from './FilterAutocomplete.vue'
 import HistoryTable from './HistoryTable.vue'
 import ResizingDiv from './ResizingDiv.vue'
 import SearchField from './SearchField.vue'
-import { i18n } from '@/plugins/i18n'
 import { useRoute } from 'vue-router'
 import tablesConstants from '@/constants/tables'
 
@@ -571,9 +569,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Without one, the table words its empty state in the current language.
   noDataText: {
     type: String,
-    default: () => i18n.t('NNTable.no_data'),
+    default: undefined,
   },
   fixedHeader: {
     type: Boolean,
@@ -774,28 +773,34 @@ const externalColumns = ref([])
 const currentPageNumber = ref(1)
 const currentItemsPerPageValue = ref(25)
 
-const headerActions = [
+// Labels are read when the menu is drawn, so they follow the interface language. The filter action is told
+// apart by its id, never by comparing its label with translated text.
+const headerActions = computed(() => [
   {
+    id: 'sort_asc',
     label: t('NNTable.sort_asc'),
     click: sortAscending,
     available: true,
   },
   {
+    id: 'sort_desc',
     label: t('NNTable.sort_desc'),
     click: sortDescending,
     available: true,
   },
   {
+    id: 'filter',
     label: t('NNTable.add_to_filter'),
     click: addToFilter,
     available: Boolean(!props.disableFiltering),
   },
   {
+    id: 'hide',
     label: t('NNTable.hide_column'),
     click: hideColumn,
     available: true,
   },
-]
+])
 let timeout
 let savedOptions = {}
 let lastReadSearch = ''
@@ -831,8 +836,10 @@ watch(
     } else {
       updateColumns()
     }
+    retitleFilters()
   }
 )
+watch(() => props.defaultFilters, retitleFilters)
 watch(
   () => props.loadingWatcher,
   (value) => {
@@ -1094,6 +1101,29 @@ function updateColumns() {
     shownColumns.value.some((sc) => sc.key === h.key)
   )
 }
+// When the parent words its columns again (a language change gives new header titles), the filter bar keeps
+// its columns, their chosen values and their state, and only takes the current title of each column.
+function retitleFilters() {
+  const titles = new Map()
+  for (const column of [...props.headers, ...(props.defaultFilters || [])]) {
+    titles.set(column.key, column.title)
+  }
+  if (
+    !itemsToFilter.value.some(
+      (item) => titles.has(item.key) && titles.get(item.key) !== item.title
+    )
+  ) {
+    return
+  }
+  itemsToFilter.value = itemsToFilter.value.map((item) =>
+    titles.has(item.key) && titles.get(item.key) !== item.title
+      ? { ...item, title: titles.get(item.key) }
+      : item
+  )
+}
+function isFilteredColumn(header) {
+  return itemsToFilter.value.some((item) => item.key === header.key)
+}
 function headersHasAction() {
   return Boolean(props.headers.find((ele) => ele.title === ''))
 }
@@ -1146,11 +1176,12 @@ function sortDescending(header) {
   sortBy.value = [{ key: header.sortKey || header.key, order: 'desc' }]
   filterTable()
 }
+// The last shown column cannot be switched off. Columns are told apart by key, never by their translated title.
 function disableColumnSwitch(column) {
   const firstHeaderIndex = headersHasAction() ? 1 : 0
   return (
     selectedColumns.value.length === 1 + firstHeaderIndex &&
-    column.title === selectedColumns.value[firstHeaderIndex].title
+    column.key === selectedColumns.value[firstHeaderIndex].key
   )
 }
 function addToFilter(header) {
@@ -1446,9 +1477,14 @@ function getPaginationEndNumber() {
   )
 }
 
-function getPaginationTotalDisplay() {
-  return props.itemsLength === -1 ? 'many' : props.itemsLength
-}
+// One whole message per case, so each language words the range and the total in its own order.
+const paginationText = computed(() => {
+  const start = getPaginationStartNumber()
+  const end = getPaginationEndNumber()
+  return props.itemsLength === -1
+    ? t('NNTable.page_range_unknown_total', { start, end })
+    : t('NNTable.page_range', { start, end, total: props.itemsLength })
+})
 
 defineExpose({
   filterTable,

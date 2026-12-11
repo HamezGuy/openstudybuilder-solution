@@ -40,7 +40,7 @@
                 rounded="xl"
                 @click="cancel"
               >
-                {{ options.cancelLabel }}
+                {{ options.cancelLabel ?? $t('_global.cancel') }}
               </v-btn>
               <slot name="actions">
                 <v-btn
@@ -54,7 +54,7 @@
                   data-cy="continue-popup"
                   @click="agree"
                 >
-                  {{ options.agreeLabel }}
+                  {{ options.agreeLabel ?? $t('_global.continue') }}
                 </v-btn>
                 <v-btn
                   v-else
@@ -67,7 +67,7 @@
                   rounded="xl"
                   @click="agreeAndRedirect"
                 >
-                  {{ options.agreeLabel }}
+                  {{ options.agreeLabel ?? $t('_global.continue') }}
                 </v-btn>
               </slot>
             </v-col>
@@ -80,11 +80,9 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { escapeHTML, sanitizeHTML } from '@/utils/sanitize'
 
-const { t } = useI18n()
 const router = useRouter()
 
 const props = defineProps({
@@ -102,8 +100,9 @@ const options = ref({
   width: 450,
   zIndex: 3000,
   noCancel: false,
-  agreeLabel: t('_global.continue'),
-  cancelLabel: t('_global.cancel'),
+  // Without labels from the caller, the buttons are worded in the current language when drawn.
+  agreeLabel: null,
+  cancelLabel: null,
   cancelIsPrimaryAction: false,
   redirect: null,
 })

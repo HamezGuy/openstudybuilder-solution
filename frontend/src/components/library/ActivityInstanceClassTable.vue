@@ -230,7 +230,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/api/activityInstanceClasses'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
@@ -250,9 +250,16 @@ const showForm = ref(false)
 const activeInstanceClass = ref({})
 const showHistory = ref(false)
 const historyItems = ref([])
-const historyTitle = ref('')
+// The name is read from the server; the title around it follows the interface language.
+const historyItemName = ref('')
+const historyTitle = computed(() =>
+  t('ActivityInstanceClassTable.history_title', {
+    name: historyItemName.value,
+  })
+)
 
-const historyHeaders = [
+// Column headers and row actions are computed, so their labels follow a language change on the open table.
+const historyHeaders = computed(() => [
   { key: 'name', title: t('_global.name') },
   { key: 'definition', title: t('_global.definition') },
   {
@@ -263,9 +270,9 @@ const historyHeaders = [
   { key: 'library_name', title: t('_global.library') },
   { key: 'version', title: t('_global.version') },
   { key: 'status', title: t('_global.status') },
-]
+])
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -312,7 +319,7 @@ const actions = [
     accessRole: roles.LIBRARY_READ,
     click: openHistory,
   },
-]
+])
 
 // Update a single node in place (preserving array/object identity) so the
 // expanded tree state is not lost. Falls back to a full refetch if the
@@ -370,9 +377,7 @@ function reactivateInstanceClass(item) {
 }
 
 async function openHistory(item) {
-  historyTitle.value = t('ActivityInstanceClassTable.history_title', {
-    name: item.name,
-  })
+  historyItemName.value = item.name
   const resp = await api.getActivityInstanceClassVersions(item.uid)
   historyItems.value = resp.data
   showHistory.value = true
@@ -423,7 +428,7 @@ const getRouteForItem = (item) => {
   }
 }
 
-const headers = [
+const headers = computed(() => [
   {
     key: 'data-table-expand',
     sortable: false,
@@ -487,7 +492,7 @@ const headers = [
     headerProps: { class: 'cell-common' },
     sortable: false,
   },
-]
+])
 
 const fetchAuditTrail = async (options) => {
   const data = {

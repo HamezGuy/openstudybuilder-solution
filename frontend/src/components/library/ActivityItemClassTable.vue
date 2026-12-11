@@ -73,7 +73,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
 import ActivityItemClassForm from '@/components/library/ActivityItemClassForm.vue'
@@ -96,9 +96,14 @@ const showForm = ref(false)
 const activeItemClass = ref({})
 const showHistory = ref(false)
 const historyItems = ref([])
-const historyTitle = ref('')
+// The name is read from the server; the title around it follows the interface language.
+const historyItemName = ref('')
+const historyTitle = computed(() =>
+  t('ActivityItemClassTable.history_title', { name: historyItemName.value })
+)
 
-const headers = [
+// Column headers and row actions are computed, so their labels follow a language change on the open table.
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { key: 'name', title: t('_global.name') },
   { key: 'display_name', title: t('ActivityItemClassTable.display_name') },
@@ -108,9 +113,9 @@ const headers = [
   { key: 'author_username', title: t('_global.modified_by') },
   { key: 'version', title: t('_global.version') },
   { key: 'status', title: t('_global.status') },
-]
+])
 
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { key: 'name', title: t('_global.name') },
   { key: 'display_name', title: t('ActivityItemClassForm.display_name') },
   { key: 'order', title: t('_global.order') },
@@ -118,9 +123,9 @@ const historyHeaders = [
   { key: 'definition', title: t('_global.definition') },
   { key: 'status', title: t('_global.status') },
   { key: 'version', title: t('_global.version') },
-]
+])
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -167,7 +172,7 @@ const actions = [
     accessRole: roles.LIBRARY_READ,
     click: openHistory,
   },
-]
+])
 
 const fetchItems = (filters, options, filtersUpdated) => {
   const params = filteringParameters.prepareParameters(
@@ -237,9 +242,7 @@ function reactivateItemClass(item) {
 }
 
 async function openHistory(item) {
-  historyTitle.value = t('ActivityItemClassTable.history_title', {
-    name: item.name,
-  })
+  historyItemName.value = item.name
   const resp = await api.getActivityItemClassVersions(item.uid)
   historyItems.value = resp.data
   showHistory.value = true

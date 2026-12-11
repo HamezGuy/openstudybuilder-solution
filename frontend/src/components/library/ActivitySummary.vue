@@ -20,6 +20,7 @@
                   v-if="allVersions && allVersions.length"
                   :items="allVersions"
                   :model-value="field.value"
+                  :aria-label="field.label"
                   hide-details
                   class="version-select"
                   @update:model-value="$emit('version-change', $event)"
@@ -198,7 +199,7 @@ const organizedRows = computed(() => {
     label: t('_global.start_date'),
     value: props.activity.start_date
       ? $filters.date(props.activity.start_date)
-      : 'None',
+      : t('_global.date_null'),
   })
 
   fields.push({
@@ -206,7 +207,7 @@ const organizedRows = computed(() => {
     label: t('_global.end_date'),
     value: props.activity.end_date
       ? $filters.date(props.activity.end_date)
-      : 'None',
+      : t('_global.date_null'),
   })
 
   fields.push({

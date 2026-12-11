@@ -26,7 +26,10 @@ const ITEMS_PER_PAGE_OPTIONS = [
   },
   {
     value: -1,
-    title: i18n.t('_global.all'),
+    // Read each time the choice is drawn, so it follows the interface language.
+    get title() {
+      return i18n.t('_global.all')
+    },
   },
 ]
 

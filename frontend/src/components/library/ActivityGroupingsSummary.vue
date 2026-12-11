@@ -10,6 +10,7 @@
                 v-if="allGroupingsVersions && allGroupingsVersions.length"
                 :items="allGroupingsVersions"
                 :model-value="modelValue"
+                :aria-label="label"
                 hide-details
                 class="version-select"
                 @update:model-value="$emit('update:modelValue', $event)"
@@ -44,7 +45,9 @@
         </tr>
         <tr>
           <td>
-            <div class="summary-label">Change description</div>
+            <div class="summary-label">
+              {{ $t('_global.change_description') }}
+            </div>
             <div class="summary-value">
               {{ summaryData.change_description || '-' }}
             </div>
@@ -97,13 +100,13 @@ const props = defineProps({
 const formattedStartDate = computed(() => {
   return props.summaryData?.start_date
     ? $filters.date(props.summaryData.start_date)
-    : 'None'
+    : $t('_global.date_null')
 })
 
 const formattedEndDate = computed(() => {
   return props.summaryData?.end_date
     ? $filters.date(props.summaryData.end_date)
-    : 'None'
+    : $t('_global.date_null')
 })
 </script>
 

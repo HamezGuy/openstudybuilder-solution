@@ -16,7 +16,7 @@
         @update:model-value="onStatusTabChange"
       >
         <v-btn v-for="tab in statusTabs" :key="tab.value" :value="tab.value">
-          {{ tab.label }}
+          {{ $t(tab.labelKey) }}
         </v-btn>
       </v-btn-toggle>
       <v-progress-linear
@@ -522,6 +522,7 @@
           icon
           size="small"
           data-cy="add-activity"
+          :aria-label="itemCreationTitle"
           :disabled="!accessGuard.checkPermission($roles.LIBRARY_WRITE)"
           @click.stop="showForm"
         >
@@ -665,7 +666,8 @@ const roles = inject('roles')
 const tableRef = ref()
 const groupFormRef = ref()
 
-const baseActions = [
+// Row actions and column headers are computed, so their labels follow a language change on the open table.
+const baseActions = computed(() => [
   {
     label: t('ActivityTable.handle_placeholder_request'),
     icon: 'mdi-pencil-outline',
@@ -735,9 +737,9 @@ const baseActions = [
     accessRole: roles.LIBRARY_READ,
     click: openItemHistory,
   },
-]
+])
 
-const instanceActions = [
+const instanceActions = computed(() => [
   // --- Attributes actions ---
   {
     label: t('ActivitiesTable.approve_attributes'),
@@ -830,14 +832,16 @@ const instanceActions = [
     accessRole: roles.LIBRARY_READ,
     click: (item) => openItemHistory(item, 'activity-instances', 'groupings'),
   },
-]
+])
 
 const currentActions = computed(() => {
-  return props.source === 'activity-instances' ? instanceActions : baseActions
+  return props.source === 'activity-instances'
+    ? instanceActions.value
+    : baseActions.value
 })
 
 const activities = ref([])
-const activitiesHeaders = [
+const activitiesHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%', noFilter: true },
   { title: t('_global.library'), key: 'library_name' },
   {
@@ -900,8 +904,8 @@ const activitiesHeaders = [
   { title: t('_global.modified_by'), key: 'author_username' },
   { title: t('_global.status'), key: 'status', noFilter: true },
   { title: t('_global.version'), key: 'version' },
-]
-const instantiationsHeaders = [
+])
+const instantiationsHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%', noFilter: true },
   { title: t('_global.library'), key: 'library_name' },
   {
@@ -991,14 +995,14 @@ const instantiationsHeaders = [
     noFilter: true,
   },
   { title: t('ActivityTable.groupings_version'), key: 'groupings_version' },
-]
-const groupsHeaders = [
+])
+const groupsHeaders = computed(() => [
   { title: t('ActivityTable.group_or_subgroup'), key: 'name' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status', noFilter: true },
   { title: t('_global.version'), key: 'version' },
-]
-const requestedHeaders = [
+])
+const requestedHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('ActivityTable.activity_group'),
@@ -1032,8 +1036,8 @@ const requestedHeaders = [
   { title: t('_global.modified_by'), key: 'author_username' },
   { title: t('_global.status'), key: 'status', noFilter: true },
   { title: t('_global.version'), key: 'version' },
-]
-const activityGroupHeaders = [
+])
+const activityGroupHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('ActivityTable.activity_group'), key: 'name' },
   {
@@ -1045,8 +1049,8 @@ const activityGroupHeaders = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status', noFilter: true },
   { title: t('_global.version'), key: 'version' },
-]
-const activitySubgroupHeaders = [
+])
+const activitySubgroupHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('ActivityTable.activity_subgroup'),
@@ -1063,7 +1067,7 @@ const activitySubgroupHeaders = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status', noFilter: true },
   { title: t('_global.version'), key: 'version' },
-]
+])
 const groupMode = ref(false)
 const historyItems = ref([])
 const historyExcludedHeaders = ['actions']
@@ -1084,11 +1088,12 @@ const selectedStatusTab = ref('final') // Default to 'final' tab
 const isStatusLoading = ref(false)
 const onlyArchivedLibrary = ref(false)
 
+// The value picks the status sent to the server; only the label is worded in the interface language.
 const statusTabs = [
-  { value: 'all', label: 'All' },
-  { value: 'final', label: 'Final' },
-  { value: 'retired', label: 'Retired' },
-  { value: 'draft', label: 'Draft' },
+  { value: 'all', labelKey: '_global.all' },
+  { value: 'final', labelKey: '_global.final' },
+  { value: 'retired', labelKey: '_global.retired' },
+  { value: 'draft', labelKey: '_global.draft' },
 ]
 
 const itemCreationTitle = computed(() => {
@@ -1132,15 +1137,15 @@ const itemHistoryTitle = computed(() => {
 const currentHeaders = computed(() => {
   switch (props.source) {
     case 'activities':
-      return props.requested ? requestedHeaders : activitiesHeaders
+      return props.requested ? requestedHeaders.value : activitiesHeaders.value
     case 'activity-groups':
-      return activityGroupHeaders
+      return activityGroupHeaders.value
     case 'activity-sub-groups':
-      return activitySubgroupHeaders
+      return activitySubgroupHeaders.value
     case 'activities-by-grouping':
-      return groupsHeaders
+      return groupsHeaders.value
     case 'activity-instances':
-      return instantiationsHeaders
+      return instantiationsHeaders.value
   }
   return []
 })

@@ -16,6 +16,7 @@
           v-bind="props"
           color="primary"
           variant="text"
+          :aria-label="$t('_global.online_help')"
         />
       </div>
     </template>
@@ -27,6 +28,7 @@
           color="secondary"
           icon="mdi-close"
           variant="text"
+          :aria-label="$t('_global.close')"
           @click="open = false"
         />
       </v-card-title>

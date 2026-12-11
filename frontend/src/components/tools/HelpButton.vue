@@ -6,6 +6,7 @@
       icon="mdi-help-circle-outline"
       color="primary"
       variant="text"
+      :aria-label="helpTitle"
       @click="showHelp = true"
     />
     <v-dialog
@@ -19,12 +20,13 @@
     >
       <v-card>
         <v-card-title class="d-flex dialog-title align-center">
-          {{ props.title }}
+          {{ helpTitle }}
           <v-spacer />
           <v-btn
             color="secondary"
             icon="mdi-close"
             variant="text"
+            :aria-label="$t('_global.close')"
             @click="showHelp = false"
           />
         </v-card-title>
@@ -39,8 +41,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { sanitizeHTML } from '@/utils/sanitize'
+
+const { t } = useI18n()
 
 const props = defineProps({
   pageTitle: {
@@ -51,9 +56,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Without one, the dialog is titled "Online help" in the current language.
   title: {
     type: String,
-    default: 'Online help',
+    default: null,
   },
   width: {
     type: String,
@@ -62,6 +68,7 @@ const props = defineProps({
 })
 
 const showHelp = ref(false)
+const helpTitle = computed(() => props.title ?? t('_global.online_help_title'))
 </script>
 <style>
 .upperRight {

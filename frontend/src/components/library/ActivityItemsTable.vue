@@ -146,8 +146,8 @@ const currentSearch = ref('') // Track current search term
 const currentPage = ref(1)
 const itemsPerPage = ref(10)
 
-// Define headers for the activity items table
-const itemHeaders = [
+// Define headers for the activity items table, computed so they follow a language change
+const itemHeaders = computed(() => [
   {
     title: t('activityItemsTable.headerActivityItemClass'),
     key: 'activity_item_class',
@@ -172,7 +172,7 @@ const itemHeaders = [
     sortable: false,
     width: '38%',
   },
-]
+])
 
 const exportDataUrl = computed(() => {
   if (!props.activityInstanceId) return ''

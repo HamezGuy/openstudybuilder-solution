@@ -35,6 +35,7 @@
                     :color="action.iconColor"
                     icon
                     size="small"
+                    :aria-label="action.label"
                     @click="onAttributesActionClick(action.key)"
                   >
                     <v-icon left>{{ action.icon }}</v-icon>
@@ -86,6 +87,7 @@
                     :color="action.iconColor"
                     icon
                     size="small"
+                    :aria-label="action.label"
                     @click="onGroupingActionClick(action.key)"
                   >
                     <v-icon left>{{ action.icon }}</v-icon>
@@ -144,8 +146,7 @@
                       {{ item.activity_group_name }}
                     </router-link>
                     <div class="text-body-small text-grey-darken-1">
-                      {{ $t('_global.version') }}
-                      {{ item.activity_group_version }}
+                      {{ groupingVersion(item.activity_group_version) }}
                       <span v-if="item.activity_group_status" class="ml-2"
                         >- {{ item.activity_group_status }}</span
                       >
@@ -166,8 +167,7 @@
                       {{ item.activity_subgroup_name }}
                     </router-link>
                     <div class="text-body-small text-grey-darken-1">
-                      {{ $t('_global.version') }}
-                      {{ item.activity_subgroup_version }}
+                      {{ groupingVersion(item.activity_subgroup_version) }}
                       <span v-if="item.activity_subgroup_status" class="ml-2"
                         >- {{ item.activity_subgroup_status }}</span
                       >
@@ -188,7 +188,7 @@
                       {{ item.activity_name }}
                     </router-link>
                     <div class="text-body-small text-grey-darken-1">
-                      {{ $t('_global.version') }} {{ item.activity_version }}
+                      {{ groupingVersion(item.activity_version) }}
                       <span v-if="item.activity_status" class="ml-2"
                         >- {{ item.activity_status }}</span
                       >
@@ -330,27 +330,32 @@ const actionSubitemMap = {
 
 const emit = defineEmits(['refresh'])
 
-// Table headers
-const groupingsHeaders = [
+// Table headers, computed so they follow a language change on the open page.
+const groupingsHeaders = computed(() => [
   {
-    title: 'Activity group',
+    title: t('ActivityInstanceOverview.activity_group'),
     key: 'activity_group_name',
     sortable: true,
     width: '40%',
   },
   {
-    title: 'Activity subgroup',
+    title: t('ActivityInstanceOverview.activity_subgroup'),
     key: 'activity_subgroup_name',
     sortable: true,
     width: '40%',
   },
   {
-    title: 'Activity',
+    title: t('ActivityInstanceOverview.activity'),
     key: 'activity_name',
     sortable: true,
     width: '20%',
   },
-]
+])
+
+// "Version 1.0" under each grouping name. The version is drawn as read.
+function groupingVersion(version) {
+  return t('ActivityInstanceOverview.grouping_item_version', { version })
+}
 
 const groupingsActions = computed(() => {
   return [
@@ -799,15 +804,15 @@ function handleGroupingsFilter(filters, options) {
         item.activity_group_version,
         item.activity_subgroup_version,
         item.activity_version,
-        // Add the displayed format "Version X.X - Status"
+        // Add the displayed format "Version X.X - Status", worded as the page shows it
         item.activity_group_version && item.activity_group_status
-          ? `Version ${item.activity_group_version} - ${item.activity_group_status}`
+          ? `${groupingVersion(item.activity_group_version)} - ${item.activity_group_status}`
           : '',
         item.activity_subgroup_version && item.activity_subgroup_status
-          ? `Version ${item.activity_subgroup_version} - ${item.activity_subgroup_status}`
+          ? `${groupingVersion(item.activity_subgroup_version)} - ${item.activity_subgroup_status}`
           : '',
         item.activity_version && item.activity_status
-          ? `Version ${item.activity_version} - ${item.activity_status}`
+          ? `${groupingVersion(item.activity_version)} - ${item.activity_status}`
           : '',
       ]
 
@@ -885,8 +890,8 @@ function transformItem(item) {
   item.item_key = item.uid
 }
 
-// History headers for BaseActivityOverview
-const historyHeaders = [
+// History headers for BaseActivityOverview, computed so they follow a language change
+const historyHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name' },
   { title: t('_global.name'), key: 'name' },
   { title: t('_global.abbreviation'), key: 'abbreviation' },
@@ -925,12 +930,12 @@ const historyHeaders = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 
 // History headers for the activity groupings history dialog. Keys match the
 // payload returned by `GET /activity-instances/{uid}/groupings/versions` after
 // being flattened by transformGroupingsHistoryItem().
-const groupingsHistoryHeaders = [
+const groupingsHistoryHeaders = computed(() => [
   {
     title: t('ActivityTable.activity_group'),
     key: 'activity_group.name',
@@ -949,7 +954,7 @@ const groupingsHistoryHeaders = [
   },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 
 const groupingsHistoryTitle = computed(() =>
   t('ActivityInstanceOverview.groupings_history_title', {
