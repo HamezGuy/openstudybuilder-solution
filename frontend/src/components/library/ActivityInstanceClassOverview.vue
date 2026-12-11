@@ -81,7 +81,11 @@
                 {{ item.definition || '' }}
               </template>
               <template #[`item.modified_date`]="{ item }">
-                {{ item.modified_date ? formatDate(item.modified_date) : '' }}
+                {{
+                  item.modified_date
+                    ? filters.dateTimeNumeric(item.modified_date)
+                    : ''
+                }}
               </template>
               <template #[`item.modified_by`]="{ item }">
                 {{ item.modified_by || '' }}
@@ -102,15 +106,16 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-// import { useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import ActivitySummary from '@/components/library/ActivitySummary.vue'
 import NNTable from '@/components/tools/NNTable.vue'
 import StatusChip from '@/components/tools/StatusChip.vue'
 import activityInstanceClasses from '@/api/activityInstanceClasses'
+import filters from '@/filters'
 
-// const { t } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -127,15 +132,28 @@ const filteredItemClasses = ref([])
 
 const itemsPerPageOptions = [10, 25, 50, 100, 500, 1000]
 
-const itemClassHeaders = [
-  { title: 'NAME', key: 'name' },
-  { title: 'ADDITIONAL PARENT INSTANCE CLASS', key: 'parent_name' },
-  { title: 'DEFINITION', key: 'definition' },
-  { title: 'MODIFIED', key: 'modified_date' },
-  { title: 'MODIFIED BY', key: 'modified_by' },
-  { title: 'VERSION', key: 'version' },
-  { title: 'STATUS', key: 'status' },
-]
+// Headers, computed so they follow a language change on the open page
+const itemClassHeaders = computed(() => [
+  { title: t('ActivityInstanceClassOverview.column_name'), key: 'name' },
+  {
+    title: t('ActivityInstanceClassOverview.column_additional_parent_class'),
+    key: 'parent_name',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_definition'),
+    key: 'definition',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified'),
+    key: 'modified_date',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified_by'),
+    key: 'modified_by',
+  },
+  { title: t('ActivityInstanceClassOverview.column_version'), key: 'version' },
+  { title: t('ActivityInstanceClassOverview.column_status'), key: 'status' },
+])
 
 // Expose itemOverview for parent component
 defineExpose({ itemOverview })
@@ -149,7 +167,10 @@ function adaptForSummary(activityInstanceClass) {
     version: route.params.version || activityInstanceClass.version,
     definition: activityInstanceClass.definition,
     is_domain_specific: activityInstanceClass.is_domain_specific,
-    domain_specific: activityInstanceClass.is_domain_specific ? 'Yes' : 'No',
+    // Worded each time the summary draws, so it follows a language change
+    domain_specific: activityInstanceClass.is_domain_specific
+      ? t('_global.yes')
+      : t('_global.no'),
     hierarchy: activityInstanceClass.hierarchy,
     hierarchy_label: activityInstanceClass.hierarchy,
     modified_by: activityInstanceClass.author_username,
@@ -173,16 +194,6 @@ function changeVersion(version) {
 
 function manualChangeVersion(version) {
   changeVersion(version)
-}
-
-function formatDate(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return (
-    date.toLocaleDateString() +
-    ', ' +
-    date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  )
 }
 
 // Fetch item classes with pagination

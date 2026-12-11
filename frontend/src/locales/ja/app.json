@@ -141,6 +141,7 @@
     "work_in_progress": "Work in Progress",
     "links": "リンク",
     "load": "読み込み",
+    "loading": "読み込み中…",
     "sentence_case_name": "センテンスケース名",
     "abbreviation": "略語",
     "add_new": "新規追加",
@@ -5048,7 +5049,16 @@
     "domain_specific": "ドメイン固有",
     "hierarchy": "階層",
     "activity_instance_classes": "活動インスタンスクラス",
-    "activity_item_classes": "活動項目クラス"
+    "activity_item_classes": "活動項目クラス",
+    "column_name": "名称",
+    "column_additional_parent_class": "追加の親インスタンスクラス",
+    "column_definition": "定義",
+    "column_domain_specific": "ドメイン固有",
+    "column_library": "ライブラリ",
+    "column_modified": "更新日時",
+    "column_modified_by": "更新者",
+    "column_version": "バージョン",
+    "column_status": "状態"
   },
   "ActivityInstanceClassForm": {
     "edit_title": "活動インスタンスクラスを編集",
@@ -5063,7 +5073,9 @@
     "nci_code": "NCIコード",
     "adam_param_specific": "ADaMパラメーター固有",
     "mandatory": "必須",
-    "applicable_codelists": "適用可能なコードリスト"
+    "applicable_codelists": "適用可能なコードリスト",
+    "column_adam_param_specific_enabled": "ADaMパラメーター固有が有効",
+    "column_mandatory": "必須"
   },
   "ActivityItemClassForm": {
     "edit_title": "活動項目クラスを編集",
@@ -5111,13 +5123,18 @@
   },
   "SubgroupOverview": {
     "requested": "リクエスト済み",
-    "noItemsAvailable": "項目はありません"
+    "noItemsAvailable": "項目はありません",
+    "history_title": "活動サブグループ [{uid}] の履歴"
+  },
+  "GroupOverview": {
+    "history_title": "活動グループ [{uid}] の履歴"
   },
   "activityInstancesTable": {
     "versionNotAvailable": "Version not available",
     "exportLabel": "活動インスタンス",
     "noInstancesFound": "この活動の活動インスタンスが見つかりません。",
     "noItemsAvailable": "項目はありません",
+    "older_versions": "以前のバージョン",
     "headerName": "名称",
     "headerDefinition": "定義",
     "headerVersion": "バージョン",

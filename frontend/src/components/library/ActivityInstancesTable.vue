@@ -51,6 +51,10 @@
                           "
                           variant="text"
                           class="flex-shrink-0 mr-1"
+                          :aria-label="
+                            t('activityInstancesTable.older_versions')
+                          "
+                          :aria-expanded="isExpanded(internalItem)"
                           @click="toggleExpand(internalItem)"
                         />
                         <router-link

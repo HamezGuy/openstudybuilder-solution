@@ -184,7 +184,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, defineAsyncComponent, watch } from 'vue'
+import { computed, onMounted, ref, defineAsyncComponent, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -247,7 +247,8 @@ const groupsTableOptions = ref({
 // Initial sort order for tables
 const initialSort = ref([{ key: 'name', order: 'asc' }])
 
-const historyHeaders = [
+// The headers are computed so the open page and its history dialog follow a language change
+const historyHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name' },
   { title: t('_global.name'), key: 'name' },
   { title: t('_global.definition'), key: 'definition' },
@@ -255,10 +256,10 @@ const historyHeaders = [
   { title: t('_global.start_date'), key: 'start_date' },
   { title: t('_global.end_date'), key: 'end_date' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 
 // Headers for groups table
-const groupsHeaders = [
+const groupsHeaders = computed(() => [
   { title: t('_global.name'), key: 'name', align: 'start', sortable: true },
   {
     title: t('_global.version'),
@@ -267,10 +268,10 @@ const groupsHeaders = [
     sortable: true,
   },
   { title: t('_global.status'), key: 'status', align: 'start', sortable: true },
-]
+])
 
 // Headers for activities table
-const activitiesHeaders = [
+const activitiesHeaders = computed(() => [
   { title: t('_global.name'), key: 'name', align: 'start', sortable: true },
   { title: t('SubgroupOverview.requested'), key: 'requested', sortable: true },
   {
@@ -280,7 +281,7 @@ const activitiesHeaders = [
     sortable: true,
   },
   { title: t('_global.status'), key: 'status', align: 'start', sortable: true },
-]
+])
 
 function transformItem(item) {
   item.item_key = item.uid

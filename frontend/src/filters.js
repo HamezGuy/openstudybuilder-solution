@@ -19,6 +19,31 @@ export default {
   },
 
   /*
+   ** Return the date in numbers and the time in hours and minutes (e.g. "6/2/2025, 09:30 AM"), as the activity
+   ** class overviews show a modification date. English keeps the browser's own date and time format; Japanese
+   ** reads "2025/6/2 09:30". A date-only value keeps its calendar day.
+   */
+  dateTimeNumeric(value) {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T00:00:00`)
+      : new Date(value)
+    if (i18n.locale.value === 'ja') {
+      return date.toLocaleString('ja-JP', {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    }
+    return (
+      date.toLocaleDateString() +
+      ', ' +
+      date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    )
+  },
+
+  /*
    ** Return a relative human readable version of the given date string (e.g. "3 hours ago").
    */
   dateRelative(value) {

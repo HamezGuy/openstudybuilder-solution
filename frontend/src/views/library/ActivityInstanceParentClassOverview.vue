@@ -15,10 +15,12 @@
 <script setup>
 import { ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import ActivityInstanceParentClassOverview from '@/components/library/ActivityInstanceParentClassOverview.vue'
 import activityInstanceClasses from '@/api/activityInstanceClasses'
 import { useAppStore } from '@/stores/app'
 
+const { t } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
 
@@ -59,12 +61,22 @@ const fetchOverview = async () => {
 // ActivityInstanceClassOverview, ActivityItemClassOverview, Subgroup /
 // GroupOverview etc. — see tests/smoke/specs/breadcrumbs.smoke.spec.js.
 onMounted(() => {
-  appStore.addBreadcrumbsLevel('Concepts', { name: 'Library' }, 1, true)
-
-  appStore.addBreadcrumbsLevel('Activities', { name: 'Activities' }, 2, true)
+  appStore.addBreadcrumbsLevel(
+    t('Sidebar.library.concepts'),
+    { name: 'Library' },
+    1,
+    true
+  )
 
   appStore.addBreadcrumbsLevel(
-    'Activity Instance Classes',
+    t('Sidebar.library.activities'),
+    { name: 'Activities' },
+    2,
+    true
+  )
+
+  appStore.addBreadcrumbsLevel(
+    t('ActivityTable.activity_instance_classes'),
     { name: 'Activities', params: { tab: 'activity-instance-classes' } },
     3,
     true

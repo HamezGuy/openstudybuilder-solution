@@ -14,11 +14,13 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import ActivityItemClassOverview from '@/components/library/ActivityItemClassOverview.vue'
 import activityItemClasses from '@/api/activityItemClasses'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
 import { useAppStore } from '@/stores/app'
 
+const { t } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
 
@@ -58,14 +60,24 @@ const fetchOverview = async () => {
   }
 }
 
-// Set up breadcrumbs
+// Set up breadcrumbs, worded in the interface language like the other activity pages
 onMounted(() => {
-  appStore.addBreadcrumbsLevel('Concepts', { name: 'Library' }, 1, true)
-
-  appStore.addBreadcrumbsLevel('Activities', { name: 'Activities' }, 2, true)
+  appStore.addBreadcrumbsLevel(
+    t('Sidebar.library.concepts'),
+    { name: 'Library' },
+    1,
+    true
+  )
 
   appStore.addBreadcrumbsLevel(
-    'Activity Item Classes',
+    t('Sidebar.library.activities'),
+    { name: 'Activities' },
+    2,
+    true
+  )
+
+  appStore.addBreadcrumbsLevel(
+    t('ActivityTable.activity_item_classes'),
     { name: 'Activities', params: { tab: 'activity-item-classes' } },
     3,
     true

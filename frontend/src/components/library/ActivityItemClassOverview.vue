@@ -8,6 +8,7 @@
           color="nnBaseBlue"
           icon
           size="small"
+          :aria-label="$t('_global.close')"
           @click="closePage"
         >
           <v-icon>mdi-close</v-icon>
@@ -83,13 +84,17 @@
                 </router-link>
               </template>
               <template #[`item.adam_param_specific_enabled`]="{ item }">
-                {{ item.adam_param_specific_enabled ? 'Yes' : 'No' }}
+                {{ yesNo(item.adam_param_specific_enabled) }}
               </template>
               <template #[`item.mandatory`]="{ item }">
-                {{ item.mandatory ? $t('_global.yes') : $t('_global.no') }}
+                {{ yesNo(item.mandatory) }}
               </template>
               <template #[`item.modified`]="{ item }">
-                {{ item.modified_date ? formatDate(item.modified_date) : '' }}
+                {{
+                  item.modified_date
+                    ? filters.dateTimeNumeric(item.modified_date)
+                    : ''
+                }}
               </template>
               <template #[`item.modified_by`]="{ item }">
                 {{ item.modified_by || '' }}
@@ -127,7 +132,7 @@
               @filter="fetchCodelists"
             >
               <template #[`item.name.is_ordinal`]="{ item }">
-                {{ item.is_ordinal ? $t('_global.yes') : $t('_global.no') }}
+                {{ yesNo(item.name?.is_ordinal) }}
               </template>
             </NNTable>
           </div>
@@ -146,6 +151,7 @@ import NNTable from '@/components/tools/NNTable.vue'
 import StatusChip from '@/components/tools/StatusChip.vue'
 import activityItemClasses from '@/api/activityItemClasses'
 import filteringParameters from '@/utils/filteringParameters'
+import filters from '@/filters'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -167,17 +173,30 @@ const totalCodelists = ref(0)
 
 const itemsPerPageOptions = [10, 25, 50, 100, 500, 1000]
 
-const instanceClassHeaders = [
-  { title: 'NAME', key: 'instance_name' },
-  { title: 'ADAM PARAM SPECIFIC ENABLED', key: 'adam_param_specific_enabled' },
-  { title: 'MANDATORY', key: 'mandatory' },
-  { title: 'MODIFIED', key: 'modified' },
-  { title: 'MODIFIED BY', key: 'modified_by' },
-  { title: 'VERSION', key: 'version' },
-  { title: 'STATUS', key: 'status' },
-]
+// The headers are computed so they follow a language change on the open page
+const instanceClassHeaders = computed(() => [
+  {
+    title: t('ActivityInstanceClassOverview.column_name'),
+    key: 'instance_name',
+  },
+  {
+    title: t('ActivityItemClassOverview.column_adam_param_specific_enabled'),
+    key: 'adam_param_specific_enabled',
+  },
+  { title: t('ActivityItemClassOverview.column_mandatory'), key: 'mandatory' },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified'),
+    key: 'modified',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified_by'),
+    key: 'modified_by',
+  },
+  { title: t('ActivityInstanceClassOverview.column_version'), key: 'version' },
+  { title: t('ActivityInstanceClassOverview.column_status'), key: 'status' },
+])
 
-const codelistHeaders = [
+const codelistHeaders = computed(() => [
   { title: t('_global.name'), key: 'name.name' },
   { title: t('_global.submission_value'), key: 'attributes.submission_value' },
   {
@@ -186,7 +205,12 @@ const codelistHeaders = [
   },
   { title: t('CodeListDetail.is_ordinal'), key: 'name.is_ordinal' },
   { title: t('_global.definition'), key: 'attributes.definition' },
-]
+])
+
+// Yes or No as the table shows it; the search below matches the same words.
+function yesNo(value) {
+  return value ? t('_global.yes') : t('_global.no')
+}
 
 const displayApplicableCodelists = computed(
   () =>
@@ -246,16 +270,6 @@ async function closePage() {
     name: 'Activities',
     params: { tab: isNsv ? 'non-standard-variables' : 'activity-item-classes' },
   })
-}
-
-function formatDate(dateString) {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return (
-    date.toLocaleDateString() +
-    ', ' +
-    date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  )
 }
 
 // Fetch activity instance classes with pagination
@@ -324,13 +338,14 @@ function handleInstanceClassFilter(_filters, options) {
       if (searchTerm.value) {
         let itemsToFilter = instanceClasses.value || []
         itemsToFilter = itemsToFilter.filter((item) => {
+          // Yes and No are matched as the table words them.
           const searchableFields = [
             item.name,
             item.modified_by,
             item.version,
             item.status,
-            item.adam_param_specific_enabled ? 'yes' : 'no',
-            item.mandatory ? 'yes' : 'no',
+            yesNo(item.adam_param_specific_enabled),
+            yesNo(item.mandatory),
           ]
 
           const searchableText = searchableFields

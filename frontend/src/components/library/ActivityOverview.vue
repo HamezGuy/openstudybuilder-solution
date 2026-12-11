@@ -16,6 +16,7 @@
           color="nnBaseBlue"
           icon
           size="small"
+          :aria-label="$t('ActivityInstanceLinking.title')"
           @click="showInstanceLinkingForm = true"
         >
           <v-icon>mdi-link-variant</v-icon>
@@ -94,7 +95,7 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent, inject, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, inject, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -169,7 +170,8 @@ async function onApproveActivity(item) {
   }
 }
 
-const historyHeaders = [
+// History headers, computed so an open history dialog follows a language change
+const historyHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name' },
   {
     title: t('ActivityTable.activity_group'),
@@ -206,7 +208,7 @@ const historyHeaders = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 
 function allVersions(item) {
   if (!item || !item.all_versions) return []
@@ -288,7 +290,7 @@ onMounted(() => {
   const activityName = overview.value?.itemOverview?.activity?.name || ''
 
   appStore.addBreadcrumbsLevel(
-    activityName || 'Activity',
+    activityName || t('ActivityTable.activity'),
     {
       name: 'ActivityOverview',
       params: { id: route.params.id },

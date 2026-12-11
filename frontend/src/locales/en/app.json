@@ -141,6 +141,7 @@
         "work_in_progress": "Work in Progress",
         "links": "Links",
         "load": "Load",
+        "loading": "Loading...",
         "sentence_case_name": "Sentence case name",
         "abbreviation": "Abbreviation",
         "add_new": "Add New",
@@ -5049,7 +5050,16 @@
         "domain_specific": "Domain specific",
         "hierarchy": "Hierarchy",
         "activity_instance_classes": "Activity Instance Classes",
-        "activity_item_classes": "Activity Item Classes"
+        "activity_item_classes": "Activity Item Classes",
+        "column_name": "NAME",
+        "column_additional_parent_class": "ADDITIONAL PARENT INSTANCE CLASS",
+        "column_definition": "DEFINITION",
+        "column_domain_specific": "DOMAIN SPECIFIC",
+        "column_library": "LIBRARY",
+        "column_modified": "MODIFIED",
+        "column_modified_by": "MODIFIED BY",
+        "column_version": "VERSION",
+        "column_status": "STATUS"
     },
     "ActivityInstanceClassForm": {
         "edit_title": "Edit activity instance class",
@@ -5064,7 +5074,9 @@
         "nci_code": "NCI Code",
         "adam_param_specific": "ADAM Param Specific",
         "mandatory": "Mandatory",
-        "applicable_codelists": "Applicable codelists"
+        "applicable_codelists": "Applicable codelists",
+        "column_adam_param_specific_enabled": "ADAM PARAM SPECIFIC ENABLED",
+        "column_mandatory": "MANDATORY"
     },
     "ActivityItemClassForm": {
         "edit_title": "Edit activity item class",
@@ -5112,13 +5124,18 @@
     },
     "SubgroupOverview": {
         "requested": "Requested",
-        "noItemsAvailable": "No items available"
+        "noItemsAvailable": "No items available",
+        "history_title": "History for activity subgroup [{uid}]"
+    },
+    "GroupOverview": {
+        "history_title": "History for activity group [{uid}]"
     },
     "activityInstancesTable": {
         "versionNotAvailable": "Version not available",
         "exportLabel": "Activity Instances",
         "noInstancesFound": "No activity instances found for this activity.",
         "noItemsAvailable": "No items available",
+        "older_versions": "Older versions",
         "headerName": "Name",
         "headerDefinition": "Definition",
         "headerVersion": "Version",

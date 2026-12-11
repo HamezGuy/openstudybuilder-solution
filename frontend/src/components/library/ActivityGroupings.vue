@@ -42,7 +42,7 @@
                 {{ item.activity_group.name }}
               </router-link>
               <div class="text-body-small text-grey-darken-1">
-                {{ $t('_global.version') }} {{ item.group_version }}
+                {{ versionLine(item.group_version) }}
                 <span v-if="item.group_status" class="ml-2"
                   >- {{ item.group_status }}</span
                 >
@@ -62,7 +62,7 @@
                 {{ item.activity_subgroup.name }}
               </router-link>
               <div class="text-body-small text-grey-darken-1">
-                {{ $t('_global.version') }} {{ item.subgroup_version }}
+                {{ versionLine(item.subgroup_version) }}
                 <span v-if="item.subgroup_status" class="ml-2"
                   >- {{ item.subgroup_status }}</span
                 >
@@ -94,7 +94,7 @@
                     v-if="instance.version"
                     class="text-body-small text-grey-darken-1"
                   >
-                    {{ $t('_global.version') }} {{ instance.version }}
+                    {{ versionLine(instance.version) }}
                   </div>
                 </div>
               </div>
@@ -166,7 +166,8 @@ const filteredGroupings = ref([])
 
 const initialSort = ref([{ key: 'activity_group', order: 'asc' }])
 
-const groupingsHeaders = [
+// Headers, computed so they follow a language change on the open page
+const groupingsHeaders = computed(() => [
   {
     title: t('ActivityOverview.activity_group'),
     key: 'activity_group',
@@ -182,7 +183,12 @@ const groupingsHeaders = [
     key: 'activity_instances',
     width: '40%',
   },
-]
+])
+
+// "Version 1.0" under a group, subgroup or instance name, as one message. The version is drawn as read.
+function versionLine(version) {
+  return t('ActivityInstanceOverview.grouping_item_version', { version })
+}
 
 // Helper function to check if an item matches search term for activity groupings
 function itemMatchesSearch(item, searchTerm) {

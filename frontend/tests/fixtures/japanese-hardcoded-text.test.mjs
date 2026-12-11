@@ -24,6 +24,25 @@ const LIVE_LANGUAGE = [
   'components/library/ActivityGroupingsSummary.vue',
   'components/library/ActivitySummary.vue',
   'components/library/ActivityItemsTable.vue',
+  // The activity, group, subgroup and class overview pages and the parts they draw with.
+  'filters.js',
+  'components/library/BaseActivityOverview.vue',
+  'components/library/ActivityOverview.vue',
+  'components/library/ActivityGroupings.vue',
+  'components/library/ActivityInstancesTable.vue',
+  'components/library/GroupOverview.vue',
+  'components/library/SubgroupOverview.vue',
+  'components/library/ActivityItemClassOverview.vue',
+  'components/library/ActivityInstanceClassOverview.vue',
+  'components/library/ActivityInstanceParentClassOverview.vue',
+  'components/library/ActivityInstanceSummary.vue',
+  'views/library/ActivityOverview.vue',
+  'views/library/GroupOverview.vue',
+  'views/library/SubgroupOverview.vue',
+  'views/library/ActivityInstanceOverview.vue',
+  'views/library/ActivityItemClassOverview.vue',
+  'views/library/ActivityInstanceClassOverview.vue',
+  'views/library/ActivityInstanceParentClassOverview.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
@@ -40,13 +59,15 @@ const FINISHED = [
 
 const ATTRIBUTES =
   'label|title|placeholder|hint|text|aria-label|alt|subtitle|no-data-text|loading-text|items-per-page-text'
+// An English word or phrase written as a string literal: "Yes", "Not configured", "MODIFIED BY", "NAME".
+const ENGLISH_LITERAL =
+  /'([A-Z][a-z]+(?: [^']*)?|[A-Z]{2,}(?: [A-Z]+)+|[A-Z]{3,})'/g
 
 function hardCodedText(source) {
   const found = []
   const template = source.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? ''
-  const markup = template
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\{\{[\s\S]*?\}\}/g, ' ')
+  const withoutComments = template.replace(/<!--[\s\S]*?-->/g, '')
+  const markup = withoutComments.replace(/\{\{[\s\S]*?\}\}/g, ' ')
   for (const [, text] of markup.matchAll(/>([^<>]*)</g)) {
     if (/[A-Za-z]{2,}/.test(text.replace(/&\w+;/g, ''))) found.push(text.trim())
   }
@@ -55,11 +76,40 @@ function hardCodedText(source) {
   )) {
     if (/[A-Za-z]{2,}/.test(text)) found.push(text)
   }
+  // English literals inside {{ }} and inside a bound user-facing attribute, e.g. {{ x ? 'Yes' : 'No' }}.
+  for (const [expression] of withoutComments.matchAll(/\{\{[\s\S]*?\}\}/g)) {
+    for (const [, text] of expression.matchAll(ENGLISH_LITERAL)) {
+      found.push(text)
+    }
+  }
+  for (const [, , expression] of withoutComments.matchAll(
+    new RegExp(`\\s:(${ATTRIBUTES})="([^"]*)"`, 'g')
+  )) {
+    for (const [, text] of expression.matchAll(ENGLISH_LITERAL)) {
+      found.push(text)
+    }
+  }
   const script =
     source.match(/<script[^>]*>([\s\S]*)<\/script>/)?.[1] ??
     (template ? '' : source)
   for (const [, text] of script.matchAll(
-    /\b(?:title|label|text|detail|msg|message|tooltip|hint)\s*:\s*'([A-Z][a-z]+(?: [^']*)?)'/g
+    /\b(?:title|label|text|detail|msg|message|tooltip|hint)\s*:\s*'([A-Z][a-z]+(?: [^']*)?|[A-Z]{2,}(?: [A-Z]+)*)'/g
+  )) {
+    found.push(text)
+  }
+  // A choice between two English words, a breadcrumb title and an English fallback written in the script.
+  for (const [, yes, no] of script.matchAll(
+    /\?\s*'([A-Z][a-z]+(?: [^']*)?)'\s*:\s*'([A-Z][a-z]+(?: [^']*)?)'/g
+  )) {
+    found.push(yes, no)
+  }
+  for (const [, text] of script.matchAll(
+    /addBreadcrumbsLevel\(\s*'([^']*)'/g
+  )) {
+    found.push(text)
+  }
+  for (const [, text] of script.matchAll(
+    /\|\|\s*'([A-Z][a-z]+(?: [^']*)?)'/g
   )) {
     found.push(text)
   }
@@ -79,6 +129,26 @@ test('the scan finds English written into a template, an attribute or a script l
       `<template><code>{{ hash }}</code>&nbsp;<v-icon>mdi-plus</v-icon></template>`
     ),
     ['mdi-plus']
+  )
+  assert.deepEqual(
+    hardCodedText(
+      `<template><td>{{ item.on ? 'Yes' : 'No' }}</td><p :title="x || 'Not configured'">{{ $t('Some.key') }}</p></template>
+       <script setup>
+       const headers = [{ title: 'MODIFIED BY', key: 'modified_by' }, { title: t('a.b'), key: 'b' }]
+       const shown = { domain: on ? 'Yes' : 'No', name: name || 'Activity', status: 'Final' }
+       onMounted(() => { addBreadcrumbsLevel('Concepts', { name: 'Library' }, 1); addBreadcrumbsLevel(t('c'), {}, 2) })
+       </script>`
+    ),
+    [
+      'Yes',
+      'No',
+      'Not configured',
+      'MODIFIED BY',
+      'Yes',
+      'No',
+      'Concepts',
+      'Activity',
+    ]
   )
 })
 

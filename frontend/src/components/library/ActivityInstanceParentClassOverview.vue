@@ -64,7 +64,9 @@
                 </router-link>
               </template>
               <template #[`item.is_domain_specific`]="{ item }">
-                {{ item.is_domain_specific ? 'Yes' : 'No' }}
+                {{
+                  item.is_domain_specific ? $t('_global.yes') : $t('_global.no')
+                }}
               </template>
               <template #[`item.definition`]="{ item }">
                 {{ item.definition || '' }}
@@ -73,7 +75,11 @@
                 {{ item.library_name || '' }}
               </template>
               <template #[`item.modified_date`]="{ item }">
-                {{ item.modified_date ? formatDate(item.modified_date) : '' }}
+                {{
+                  item.modified_date
+                    ? filters.dateTimeNumeric(item.modified_date)
+                    : ''
+                }}
               </template>
               <template #[`item.modified_by`]="{ item }">
                 {{ item.modified_by || '' }}
@@ -156,7 +162,11 @@
                 {{ item.library_name || '' }}
               </template>
               <template #[`item.modified_date`]="{ item }">
-                {{ item.modified_date ? formatDate(item.modified_date) : '' }}
+                {{
+                  item.modified_date
+                    ? filters.dateTimeNumeric(item.modified_date)
+                    : ''
+                }}
               </template>
               <template #[`item.modified_by`]="{ item }">
                 {{ item.modified_by || '' }}
@@ -179,11 +189,14 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import ActivitySummary from '@/components/library/ActivitySummary.vue'
 import NNTable from '@/components/tools/NNTable.vue'
 import StatusChip from '@/components/tools/StatusChip.vue'
 import activityInstanceClasses from '@/api/activityInstanceClasses'
+import filters from '@/filters'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -206,26 +219,54 @@ const itemClassesItemsPerPage = ref(100)
 
 const itemsPerPageOptions = [10, 25, 50, 100, 500, 1000]
 
-const instanceClassHeaders = [
-  { title: 'NAME', key: 'name' },
-  { title: 'DEFINITION', key: 'definition' },
-  { title: 'DOMAIN SPECIFIC', key: 'is_domain_specific' },
-  { title: 'LIBRARY', key: 'library_name' },
-  { title: 'MODIFIED', key: 'modified_date' },
-  { title: 'MODIFIED BY', key: 'modified_by' },
-  { title: 'VERSION', key: 'version' },
-  { title: 'STATUS', key: 'status' },
-]
+// The headers are computed so they follow a language change on the open page
+const instanceClassHeaders = computed(() => [
+  { title: t('ActivityInstanceClassOverview.column_name'), key: 'name' },
+  {
+    title: t('ActivityInstanceClassOverview.column_definition'),
+    key: 'definition',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_domain_specific'),
+    key: 'is_domain_specific',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_library'),
+    key: 'library_name',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified'),
+    key: 'modified_date',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified_by'),
+    key: 'modified_by',
+  },
+  { title: t('ActivityInstanceClassOverview.column_version'), key: 'version' },
+  { title: t('ActivityInstanceClassOverview.column_status'), key: 'status' },
+])
 
-const itemClassHeaders = [
-  { title: 'NAME', key: 'name' },
-  { title: 'ADDITIONAL PARENT INSTANCE CLASS', key: 'parent_name' },
-  { title: 'DEFINITION', key: 'definition' },
-  { title: 'MODIFIED', key: 'modified_date' },
-  { title: 'MODIFIED BY', key: 'modified_by' },
-  { title: 'VERSION', key: 'version' },
-  { title: 'STATUS', key: 'status' },
-]
+const itemClassHeaders = computed(() => [
+  { title: t('ActivityInstanceClassOverview.column_name'), key: 'name' },
+  {
+    title: t('ActivityInstanceClassOverview.column_additional_parent_class'),
+    key: 'parent_name',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_definition'),
+    key: 'definition',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified'),
+    key: 'modified_date',
+  },
+  {
+    title: t('ActivityInstanceClassOverview.column_modified_by'),
+    key: 'modified_by',
+  },
+  { title: t('ActivityInstanceClassOverview.column_version'), key: 'version' },
+  { title: t('ActivityInstanceClassOverview.column_status'), key: 'status' },
+])
 
 // Expose itemOverview for parent component
 defineExpose({ itemOverview })
@@ -254,7 +295,10 @@ function adaptForSummary(parentClass) {
     version: route.params.version || parentClass.version,
     definition: parentClass.definition,
     is_domain_specific: parentClass.is_domain_specific,
-    domain_specific: parentClass.is_domain_specific ? 'Yes' : 'No',
+    // Worded each time the summary draws, so it follows a language change
+    domain_specific: parentClass.is_domain_specific
+      ? t('_global.yes')
+      : t('_global.no'),
     hierarchy: parentClass.hierarchy,
     hierarchy_label: parentClass.hierarchy,
     modified_by: parentClass.author_username,
@@ -278,16 +322,6 @@ function changeVersion(version) {
 
 function manualChangeVersion(version) {
   changeVersion(version)
-}
-
-function formatDate(dateString) {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return (
-    date.toLocaleDateString() +
-    ', ' +
-    date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  )
 }
 
 // Fetch child classes with pagination

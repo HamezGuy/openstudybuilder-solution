@@ -30,6 +30,7 @@
                 :color="action.iconColor"
                 icon
                 size="small"
+                :aria-label="action.label"
                 @click="action.click"
               >
                 <v-icon left>{{ action.icon }}</v-icon>
@@ -57,6 +58,7 @@
               class="text-white"
               icon
               size="small"
+              :aria-label="$t('YamlViewer.download')"
               @click="downloadYamlContent"
             >
               <v-icon>mdi-download-outline</v-icon>
@@ -64,7 +66,13 @@
                 {{ $t('YamlViewer.download') }}
               </v-tooltip>
             </v-btn>
-            <v-btn class="ml-2" icon size="small" @click="closeYamlTab">
+            <v-btn
+              class="ml-2"
+              icon
+              size="small"
+              :aria-label="$t('YamlViewer.close_tab')"
+              @click="closeYamlTab"
+            >
               <v-icon>mdi-close</v-icon>
               <v-tooltip activator="parent" location="top">
                 {{ $t('YamlViewer.close_tab') }}
@@ -85,6 +93,7 @@
               class="text-white"
               icon
               size="small"
+              :aria-label="$t('YamlViewer.download')"
               @click="downloadCosmosContent"
             >
               <v-icon>mdi-download-outline</v-icon>
@@ -92,7 +101,13 @@
                 {{ $t('YamlViewer.download') }}
               </v-tooltip>
             </v-btn>
-            <v-btn class="ml-2" icon size="small" @click="closeYamlTab">
+            <v-btn
+              class="ml-2"
+              icon
+              size="small"
+              :aria-label="$t('YamlViewer.close_tab')"
+              @click="closeYamlTab"
+            >
               <v-icon>mdi-close</v-icon>
               <v-tooltip activator="parent" location="top">
                 {{ $t('YamlViewer.close_tab') }}

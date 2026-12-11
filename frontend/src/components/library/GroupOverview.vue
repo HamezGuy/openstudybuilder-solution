@@ -185,7 +185,8 @@ const allSubgroups = ref([])
 const initialSort = ref([{ key: 'name', order: 'asc' }])
 const sortBy = ref([])
 
-const historyHeaders = [
+// History headers, computed so an open history dialog follows a language change
+const historyHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name' },
   { title: t('_global.name'), key: 'name' },
   { title: t('_global.definition'), key: 'definition' },
@@ -193,7 +194,7 @@ const historyHeaders = [
   { title: t('_global.start_date'), key: 'start_date' },
   { title: t('_global.end_date'), key: 'end_date' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 
 const subgroupsHeaders = computed(() => [
   { title: t('_global.name'), key: 'name', align: 'start', sortable: true },
@@ -504,8 +505,11 @@ watch(
   { immediate: true }
 )
 
-// Fetches all subgroups for client-side filtering (API doesn't support search)
-const fetchSubgroups = async () => {
+// Fetches all subgroups for client-side filtering (API doesn't support search).
+// A function declaration: the immediate watcher above calls it while setup runs, before a `const` here would
+// exist (that threw "Cannot access 'fetchSubgroups' before initialization" whenever the page opened with the
+// group details and no subgroups yet).
+async function fetchSubgroups() {
   if (!route.params.id || !route.params.id.trim()) {
     return
   }
@@ -554,10 +558,7 @@ onMounted(() => {
     .catch((error) => {
       console.error('Error loading subgroups headers:', error)
     })
-
-  if (props.itemOverview?.subgroups === null) {
-    fetchSubgroups()
-  }
+  // The immediate watcher on itemOverview has already read the subgroups when the page opened without them.
 })
 
 onMounted(() => {
