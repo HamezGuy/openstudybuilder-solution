@@ -24,8 +24,9 @@ function messages(locale) {
 }
 
 test('every supplied Japanese core, API and extension message has a source and the same parameters', () => {
+  // The names a message uses; Japanese word order may use a name a different number of times.
   const parameters = (s) =>
-    [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+    [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
   function compare(original, translated, path = '') {
     for (const [key, value] of Object.entries(translated)) {
       const slot = path + '.' + key
@@ -56,11 +57,15 @@ test('every supplied Japanese core, API and extension message has a source and t
       group
     )
   }
+  // A message that exists only in English falls back to the bundled English.
+  const englishOnly = 'Synthetic message that has no Japanese'
   const { global } = createI18n({
     legacy: false,
     locale: 'ja',
     fallbackLocale: 'en',
-    messages: { en, ja },
+    missingWarn: false,
+    fallbackWarn: false,
+    messages: { en: { ...en, Probe: { english_only: englishOnly } }, ja },
   })
   assert.equal(
     global.t('api.fields.body,translated_texts,a,language', { a: 2 }),
@@ -68,7 +73,8 @@ test('every supplied Japanese core, API and extension message has a source and t
   )
   assert.equal(global.t('HelloExtension.menu_label'), 'サンプル拡張機能')
   assert.equal(global.t('UserPreferencesView.title'), '個人設定')
-  assert.equal(
+  assert.equal(global.t('Probe.english_only'), englishOnly)
+  assert.notEqual(
     global.t('Library.codelist_description'),
     en.Library.codelist_description
   )

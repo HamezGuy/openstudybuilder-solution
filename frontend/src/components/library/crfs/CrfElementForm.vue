@@ -127,6 +127,8 @@ const attributesKeyIndex = ref(0)
 const existingAttributes = ref([])
 const attributesToCreate = ref([])
 const compatibleTypes = ['FormDef', 'ItemGroupDef', 'ItemDef']
+// Stored by the server in the element's version history, so it stays the same in every interface language.
+const STORED_CHANGE_DESCRIPTION = 'Change description'
 
 const dialog = ref(null)
 const observer = ref(null)
@@ -211,7 +213,7 @@ const submit = async () => {
   form.value.vendor_namespace_uid = props.parentUid
 
   if (form.value.uid) {
-    form.value.change_description = t('_global.change_description')
+    form.value.change_description = STORED_CHANGE_DESCRIPTION
     await crfs.editElement(form.value.uid, form.value).then(
       () => {
         close()

@@ -37,7 +37,7 @@
       <v-col cols="4" @click="() => activateShake(!data.target_uid)">
         <v-select
           ref="versionSelect"
-          v-model="elementVersion"
+          v-model="elementVersionModel"
           data-cy="version"
           :items="elementFinalVersions"
           :label="$t('OdmViewer.element_version')"
@@ -50,7 +50,7 @@
               style="cursor: pointer"
               @click="
                 () => {
-                  elementVersion = $t('OdmViewer.latest_version')
+                  elementVersion = LATEST_VERSION
                   $refs.versionSelect.blur()
                 }
               "
@@ -315,7 +315,19 @@ const types = [
   { name: t('OdmViewer.item_group'), value: 'item_group' },
   { name: t('OdmViewer.item'), value: 'item' },
 ]
-const elementVersion = ref(t('OdmViewer.latest_version'))
+// The version sent to the server: '' asks for the latest version. The field shows the label in the current
+// language, so changing the language never changes what is sent.
+const LATEST_VERSION = ''
+const elementVersion = ref(LATEST_VERSION)
+const elementVersionModel = computed({
+  get: () =>
+    elementVersion.value === LATEST_VERSION
+      ? t('OdmViewer.latest_version')
+      : elementVersion.value,
+  set: (version) => {
+    elementVersion.value = version ?? LATEST_VERSION
+  },
+})
 let url = ''
 
 watch(
@@ -484,10 +496,7 @@ async function loadXml() {
   loadedOnce.value = true
   doc.value = ''
   loading.value = true
-  data.value.version =
-    elementVersion.value == t('OdmViewer.latest_version')
-      ? ''
-      : elementVersion.value
+  data.value.version = elementVersion.value
 
   data.value.allowed_namespaces = getAllowedNamespaces()
   data.value.targets = `targets=${data.value.target_uid},${data.value.version}&`
