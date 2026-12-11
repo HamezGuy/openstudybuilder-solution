@@ -32,9 +32,7 @@
 
         <template v-if="bundle && review">
           <v-alert type="info" class="mt-4">
-            USDM 4.0.0 draft for the selected study version. Mapping
-            completeness, clinical approval and EDC activation have separate
-            review steps.
+            {{ $t('EdcExport.usdm_draft_note') }}
           </v-alert>
           <v-table class="mt-6" density="compact">
             <tbody>
@@ -43,12 +41,16 @@
                 <td>{{ review.name }}</td>
               </tr>
               <tr>
-                <td>Selected study version</td>
-                <td>{{ review.version ?? 'Selection required' }}</td>
+                <td>{{ $t('EdcExport.selected_study_version') }}</td>
+                <td>
+                  {{ review.version ?? $t('EdcExport.selection_required') }}
+                </td>
               </tr>
               <tr>
-                <td>Selected design</td>
-                <td>{{ review.design ?? 'Selection required' }}</td>
+                <td>{{ $t('EdcExport.selected_design') }}</td>
+                <td>
+                  {{ review.design ?? $t('EdcExport.selection_required') }}
+                </td>
               </tr>
               <tr>
                 <td>{{ $t('EdcExport.visits') }}</td>
@@ -59,7 +61,7 @@
                 <td>{{ review.counts.forms }}</td>
               </tr>
               <tr>
-                <td>Acquisition fields</td>
+                <td>{{ $t('EdcExport.acquisition_fields') }}</td>
                 <td>{{ review.counts.fields }}</td>
               </tr>
               <tr>
@@ -69,10 +71,12 @@
             </tbody>
           </v-table>
           <v-alert v-if="!review.selectionComplete" type="warning" class="mt-4">
-            This document retains {{ review.counts.versions }} versions and
-            {{ review.counts.designs }} designs. Select the intended version and
-            design during EDC build review; the export has not selected the
-            first.
+            {{
+              $t('EdcExport.selection_incomplete', {
+                versions: review.counts.versions,
+                designs: review.counts.designs,
+              })
+            }}
           </v-alert>
           <v-alert
             v-if="review.mappingReport?.issues?.length"
@@ -80,36 +84,41 @@
             class="mt-4"
             data-cy="edc-mapping-issues"
           >
-            <p>Resolve these source facts before releasing the study:</p>
+            <p>{{ $t('EdcExport.mapping_issues_intro') }}</p>
             <ul>
               <li
                 v-for="(issue, index) in review.mappingReport.issues"
                 :key="index"
               >
-                <strong>{{ issue.code }}</strong
-                >: {{ issue.message }}
+                <i18n-t
+                  keypath="EdcExport.issue_line"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #code>
+                    <strong>{{ issue.code }}</strong>
+                  </template>
+                  <template #message>{{ issue.message }}</template>
+                </i18n-t>
                 <div v-if="issue.sourcePath">
-                  Source: {{ issue.sourcePath }}
+                  {{ $t('EdcExport.issue_source', { path: issue.sourcePath }) }}
                 </div>
                 <div v-if="issue.targetPath">
-                  Study field: {{ issue.targetPath }}
+                  {{ $t('EdcExport.issue_target', { path: issue.targetPath }) }}
                 </div>
                 <div v-if="issue.resolution">{{ issue.resolution }}</div>
               </li>
             </ul>
           </v-alert>
           <v-expansion-panels class="mt-4">
-            <v-expansion-panel title="Complete canonical study content">
+            <v-expansion-panel :title="$t('EdcExport.canonical_title')">
               <v-expansion-panel-text>
-                <p>
-                  All versions and designs are retained in the download. These
-                  counts describe canonical content, not installed EDC behavior.
-                </p>
+                <p>{{ $t('EdcExport.canonical_help') }}</p>
                 <v-table density="compact">
                   <thead>
                     <tr>
-                      <th scope="col">Study element</th>
-                      <th scope="col">Count</th>
+                      <th scope="col">{{ $t('EdcExport.study_element') }}</th>
+                      <th scope="col">{{ $t('_global.count') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -137,8 +146,17 @@
             </div>
             <ul>
               <li v-for="(row, index) in censusRows" :key="index">
-                <strong>{{ row.kind }}</strong> — {{ row.ref }}:
-                {{ row.detail }}
+                <i18n-t
+                  keypath="EdcExport.census_row"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #kind>
+                    <strong>{{ row.kind }}</strong>
+                  </template>
+                  <template #reference>{{ row.ref }}</template>
+                  <template #detail>{{ row.detail }}</template>
+                </i18n-t>
               </li>
             </ul>
           </v-alert>
@@ -159,11 +177,7 @@
         >
           {{ $t('EdcExport.dry_run_action') }}
         </v-btn>
-        <p class="mt-4">
-          This endpoint supports a comparison dry run in an explicitly
-          configured migration environment. Release and deployment use the
-          native study approval workflow.
-        </p>
+        <p class="mt-4">{{ $t('EdcExport.dry_run_note') }}</p>
 
         <v-alert v-if="sendError" type="error" class="mt-4" :text="sendError" />
         <template v-if="sendResult">
@@ -196,17 +210,25 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import edcExport from '@/api/edcExport'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
-import { edcStudyReview } from '@/utils/edcStudyReview'
+import { edcStudyReview, INCOMPLETE_EXCHANGE } from '@/utils/edcStudyReview'
 
+const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 const studyUid = computed(() => studiesGeneralStore.selectedStudy?.uid)
 const studyVersion = computed(() => studiesGeneralStore.selectedStudyVersion)
 
 const bundle = ref(null)
 const review = ref(null)
-const bundleError = ref(null)
+// A server message is shown as read. The incomplete-exchange check keeps a code, so it rewords with the language.
+const bundleFailure = ref(null)
+const bundleError = computed(() =>
+  bundleFailure.value?.code === INCOMPLETE_EXCHANGE
+    ? t('EdcExport.incomplete_exchange')
+    : (bundleFailure.value?.text ?? null)
+)
 const loadingBundle = ref(false)
 const sendingDryRun = ref(false)
 const sendResult = ref(null)
@@ -218,7 +240,7 @@ watch([studyUid, studyVersion], () => {
   requestGeneration++
   bundle.value = null
   review.value = null
-  bundleError.value = null
+  bundleFailure.value = null
   sendResult.value = null
   sendError.value = null
   loadingBundle.value = false
@@ -230,7 +252,7 @@ async function loadBundle() {
   loadingBundle.value = true
   bundle.value = null
   review.value = null
-  bundleError.value = null
+  bundleFailure.value = null
   sendResult.value = null
   sendError.value = null
   try {
@@ -244,8 +266,10 @@ async function loadBundle() {
     review.value = projection
   } catch (error) {
     if (generation === requestGeneration) {
-      bundleError.value =
-        error.response?.data?.message ?? error.message ?? String(error)
+      bundleFailure.value = {
+        code: error.code,
+        text: error.response?.data?.message ?? error.message ?? String(error),
+      }
     }
   } finally {
     if (generation === requestGeneration) loadingBundle.value = false

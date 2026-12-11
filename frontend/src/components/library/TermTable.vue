@@ -8,8 +8,12 @@
     class="mt-4"
     column-data-resource="ct/terms"
     :fixed-column-data="{
-      'codelists.codelist_name': [$t('_global.none')],
-      'codelists.codelist_submission_value': [$t('_global.none')],
+      'codelists.codelist_name': [
+        { value: NO_CODELIST, title: $t('_global.none') },
+      ],
+      'codelists.codelist_submission_value': [
+        { value: NO_CODELIST, title: $t('_global.none') },
+      ],
     }"
     :export-config="{
       dataUrlParams: exportUrlParams,
@@ -98,6 +102,10 @@ const accessGuard = useAccessGuard()
 const notificationHub = inject('notificationHub')
 const roles = inject('roles')
 const props = defineProps({})
+
+// The filter choice for terms in no codelist. Its title follows the language; this value never does, and it is
+// the text the filter sent before the choice was translated.
+const NO_CODELIST = '(none/blank)'
 
 const actions = [
   {
@@ -230,11 +238,11 @@ function fetchTerms(filters, options, filtersUpdated) {
     filtersUpdated
   )
   if (params.filters) {
-    // Replace any placeholder text for null with proper null value
+    // Replace the no-codelist choice with a proper null value
     const json_filters = JSON.parse(params.filters)
     for (const key in json_filters) {
       for (const [index, value] of json_filters[key].v.entries()) {
-        if (value === t('_global.none')) {
+        if (value === NO_CODELIST) {
           json_filters[key].v[index] = null
         }
       }

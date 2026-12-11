@@ -1,28 +1,31 @@
 <template>
   <div class="px-4">
     <h1 class="page-title">
-      {{ $t('EdcExport.title') }}
-      <span v-if="studyUid">({{ studyId || studyUid }})</span>
+      {{
+        studyUid
+          ? $t('EdcExport.title_with_study', { study: studyId || studyUid })
+          : $t('EdcExport.title')
+      }}
     </h1>
-    <p v-if="!studyUid">Select a study to review its EDC export.</p>
+    <p v-if="!studyUid">{{ $t('EdcExport.select_study') }}</p>
     <template v-else>
       <v-card class="mb-4" elevation="1">
-        <v-card-title>Release snapshot</v-card-title>
+        <v-card-title>{{ $t('EdcExport.release_snapshot') }}</v-card-title>
         <v-card-text>
           <p class="mb-3">{{ versionLabel }}</p>
           <v-progress-linear
             v-if="!review"
             indeterminate
-            aria-label="Reading release snapshot"
+            :aria-label="$t('EdcExport.reading_snapshot')"
           />
           <template v-else>
             <v-alert
               :type="presentation.type"
-              :title="presentation.title"
+              :title="$t(presentation.title)"
               role="status"
               data-cy="edc-release-state"
             >
-              {{ presentation.detail }}
+              {{ $t(presentation.detail) }}
             </v-alert>
             <ul v-if="review.blockers?.length" class="ml-5 mt-3">
               <li
@@ -36,7 +39,7 @@
               </li>
             </ul>
             <div v-if="review.hash" class="mt-3 text-wrap">
-              Snapshot SHA-256
+              {{ $t('EdcExport.snapshot_hash') }}
               <code class="snapshot-hash">{{ review.hash }}</code>
             </div>
           </template>
@@ -45,7 +48,7 @@
             variant="outlined"
             :disabled="!review"
             @click="refresh++"
-            >Refresh review</v-btn
+            >{{ $t('EdcExport.refresh_review') }}</v-btn
           >
           <v-btn
             v-if="snapshot"
@@ -53,7 +56,7 @@
             variant="outlined"
             @click="downloadSnapshot"
           >
-            Download review snapshot
+            {{ $t('EdcExport.download_snapshot') }}
           </v-btn>
         </v-card-text>
       </v-card>
@@ -62,22 +65,19 @@
         class="mb-4"
         elevation="1"
       >
-        <v-card-title>Study design in OpenStudyBuilder</v-card-title>
+        <v-card-title>{{ $t('EdcExport.design_title') }}</v-card-title>
         <v-card-text>
-          <p>
-            These counts describe the study design at the selected version. EDC
-            release requires a separate approval.
-          </p>
+          <p>{{ $t('EdcExport.design_help') }}</p>
           <v-table density="compact" class="mt-3" data-cy="edc-working-counts">
             <thead>
               <tr>
-                <th scope="col">Design record</th>
-                <th scope="col">Count</th>
+                <th scope="col">{{ $t('EdcExport.design_record') }}</th>
+                <th scope="col">{{ $t('_global.count') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="resource in workingResources" :key="resource.key">
-                <th scope="row">{{ resource.label }}</th>
+                <th scope="row">{{ $t(resource.labelKey) }}</th>
                 <td>{{ displayCount(resource.key) }}</td>
               </tr>
             </tbody>
@@ -94,6 +94,7 @@
 
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import edcExport from '@/api/edcExport'
 import exportLoader from '@/utils/exportLoader'
@@ -105,64 +106,64 @@ import {
   workingResources,
 } from '@/utils/edcReleaseReview'
 
+const { t } = useI18n()
 const store = useStudiesGeneralStore()
 const studyUid = computed(() => store.selectedStudy?.uid)
 const studyId = computed(() => store.studyId)
 const studyVersion = computed(() => store.selectedStudyVersion)
 const versionLabel = computed(() =>
   studyVersion.value == null || Number(studyVersion.value) === 0
-    ? 'Current working version'
-    : 'Selected study version ' + studyVersion.value
+    ? t('EdcExport.current_working_version')
+    : t('EdcExport.selected_study_version_value', {
+        version: studyVersion.value,
+      })
 )
 const refresh = ref(0)
 const review = ref(null)
 const snapshot = shallowRef(null)
 const counts = ref({})
 
+// Message keys per review state; the state codes come from edcReleaseReview and never from display text.
 const presentations = {
   eligible: {
     type: 'success',
-    title: 'Eligible for release review',
-    detail:
-      'OpenStudyBuilder reports that this version passed its release checks. The controlled approval and EDC deployment steps follow separately.',
+    title: 'EdcExport.eligible_title',
+    detail: 'EdcExport.eligible_detail',
   },
   held: {
     type: 'warning',
-    title: 'Release held',
-    detail:
-      'Resolve the source requirements reported by OpenStudyBuilder before exporting this version.',
+    title: 'EdcExport.held_title',
+    detail: 'EdcExport.held_detail',
   },
   denied: {
     type: 'error',
-    title: 'Access denied',
-    detail:
-      'Your account does not have permission to read this study snapshot.',
+    title: 'EdcExport.access_denied',
+    detail: 'EdcExport.denied_detail',
   },
   'signed-out': {
     type: 'warning',
-    title: 'Sign in required',
-    detail: 'Sign in again to read the selected study.',
+    title: 'EdcExport.sign_in_required',
+    detail: 'EdcExport.signed_out_detail',
   },
   unavailable: {
     type: 'error',
-    title: 'Release snapshot unavailable',
-    detail:
-      'OpenStudyBuilder could not return a verified snapshot for this study and version. Refresh to retry.',
+    title: 'EdcExport.unavailable_title',
+    detail: 'EdcExport.unavailable_detail',
   },
 }
 const presentation = computed(() => presentations[review.value?.state])
+
+const countStates = {
+  denied: 'EdcExport.access_denied',
+  'signed-out': 'EdcExport.sign_in_required',
+  unavailable: 'EdcExport.count_unavailable',
+}
 
 function displayCount(key) {
   const count = review.value?.counts?.[key] ?? counts.value[key]?.count
   if (count != null) return count
   const state = counts.value[key]?.state
-  return (
-    {
-      denied: 'Access denied',
-      'signed-out': 'Sign in required',
-      unavailable: 'Unavailable',
-    }[state] ?? 'Loading…'
-  )
+  return t(countStates[state] ?? 'EdcExport.count_loading')
 }
 
 function downloadSnapshot() {

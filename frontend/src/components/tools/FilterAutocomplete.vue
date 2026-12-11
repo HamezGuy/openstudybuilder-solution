@@ -72,23 +72,17 @@
               </v-list-item-action>
             </template>
             <template #title>
-              {{ displayFilterTitle(props.title) }}
+              {{ optionTitle(props.value) }}
             </template>
             <v-tooltip activator="parent" location="bottom">
-              {{ displayFilterTitle(props.title) }}
+              {{ optionTitle(props.value) }}
             </v-tooltip>
           </v-list-item>
         </template>
 
         <template #selection="{ index }">
           <div v-if="index === 0">
-            <span class="items-font-size">{{
-              typeof data[0] !== 'boolean' &&
-              typeof data[0] !== 'number' &&
-              data[0].length > 12
-                ? data[0].substring(0, 12) + '...'
-                : data[0]
-            }}</span>
+            <span class="items-font-size">{{ selectionTitle(data[0]) }}</span>
           </div>
           <span v-if="index === 1" class="text-grey text-body-small mr-1">
             (+{{ data.length - 1 }})
@@ -101,11 +95,14 @@
 
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import _get from 'lodash/get'
 import _isEmpty from 'lodash/isEmpty'
 import columnData from '@/api/columnData'
 import SelectMenuSearch from '@/components/tools/SelectMenuSearch.vue'
 import { useDate } from 'vuetify'
+
+const { t } = useI18n()
 
 const props = defineProps({
   item: {
@@ -146,6 +143,8 @@ const props = defineProps({
     required: false,
     default: null,
   },
+  // Choices offered before the values read from the server: a value, or { value, title } when the value is a
+  // stable code and only the title is shown (and follows the language).
   fixedData: {
     type: Array,
     required: false,
@@ -334,6 +333,33 @@ function displayFilterTitle(title) {
   return String(title)
 }
 
+const isFixedEntry = (entry) => entry !== null && typeof entry === 'object'
+const fixedValue = (entry) => (isFixedEntry(entry) ? entry.value : entry)
+
+// The text shown for a choice. The value itself (sent to the server and compared in code) never changes:
+// a fixed choice shows its title, and the Yes and No choices of a boolean column show the interface words.
+function choiceTitle(value) {
+  const fixed = props.fixedData?.find(
+    (entry) => isFixedEntry(entry) && entry.value === value
+  )
+  if (fixed) return fixed.title
+  if (booleanChoices.value?.includes(value)) {
+    return t(value === 'Yes' ? '_global.yes' : '_global.no')
+  }
+  return value
+}
+
+function optionTitle(value) {
+  return displayFilterTitle(choiceTitle(value))
+}
+
+function selectionTitle(value) {
+  const title = choiceTitle(value)
+  return typeof title === 'string' && title.length > 12
+    ? title.substring(0, 12) + '...'
+    : title
+}
+
 // The key this column's selection is stored under in the filters object. Both the
 // read side (getColumnData) and the write side (filterTable) must agree on it, or
 // the column narrows its own list of candidate values.
@@ -469,7 +495,7 @@ function getColumnData(value, options = {}) {
         items.value = Array.from(new Set(deconstructedItems))
       }
       if (props.fixedData) {
-        items.value = props.fixedData.concat(items.value)
+        items.value = props.fixedData.map(fixedValue).concat(items.value)
       }
       if (props.initialData) {
         items.value = items.value.filter(

@@ -1,3 +1,6 @@
+/** Code of the error thrown for a response that is not a complete V2 study exchange. Screens word it. */
+export const INCOMPLETE_EXCHANGE = 'EDC_STUDY_EXCHANGE_INCOMPLETE'
+
 /** Current V2 study review projection. Never reconstruct a writable definition. */
 export function edcStudyReview(bundle) {
   if (
@@ -9,7 +12,11 @@ export function edcStudyReview(bundle) {
     !Array.isArray(bundle?.execution?.forms?.forms) ||
     !Array.isArray(bundle?.execution?.visitFormAssignments)
   ) {
-    throw new Error('The response is not a complete USDM 4 study exchange V2.')
+    const error = new Error(
+      'The response is not a complete USDM 4 study exchange V2.'
+    )
+    error.code = INCOMPLETE_EXCHANGE
+    throw error
   }
   const study = bundle.definition.document.study
   const versions = Array.isArray(study.versions) ? study.versions : []

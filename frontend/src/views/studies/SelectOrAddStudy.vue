@@ -5,9 +5,9 @@
       <HelpButton :help-text="$t('_help.SelectOrAddStudyTable.general')" />
     </div>
     <v-alert v-if="loadError" type="error" class="mb-4" role="alert">
-      {{ loadError }}
+      {{ loadError.message ?? $t(loadError.key) }}
       <v-btn variant="text" :disabled="studiesLoading" @click="reloadStudies">
-        Retry
+        {{ $t('_global.retry') }}
       </v-btn>
     </v-alert>
     <NavigationTabs
@@ -224,7 +224,8 @@ const columnFilters = ref({})
 const openFiltering = ref(false)
 const fullRefresh = ref(false)
 const studiesLoading = ref(true)
-const loadError = ref('')
+// { message } read from the server, shown as read, or { key } of the interface message that follows the language.
+const loadError = ref(null)
 
 const headers = [
   {
@@ -365,7 +366,7 @@ async function fetchStudies(panel, filters, options, filtersUpdated) {
     filtersUpdated
   )
   studiesLoading.value = true
-  loadError.value = ''
+  loadError.value = null
   try {
     if (!rows.value || fullRefresh.value) {
       if (!pending) {
@@ -402,8 +403,10 @@ async function fetchStudies(panel, filters, options, filtersUpdated) {
     paginatedStudies.value = []
     if (panel === 'active') totalActiveStudies.value = 0
     else totalDeletedStudies.value = 0
-    loadError.value =
-      error.response?.data?.message || t('_global.listing_read_failed')
+    const message = error.response?.data?.message
+    loadError.value = message
+      ? { message }
+      : { key: '_global.listing_read_failed' }
   } finally {
     if (version === readVersion) studiesLoading.value = false
   }
