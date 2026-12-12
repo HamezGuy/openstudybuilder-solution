@@ -63,6 +63,7 @@
               color="nnBaseBlue"
               v-bind="props"
               :loading="loading"
+              :aria-label="$t('DataTableExportButton.export')"
             >
               <v-icon>mdi-download-outline</v-icon>
               <v-tooltip activator="parent" location="top">
@@ -98,6 +99,8 @@
           variant="outlined"
           divided
           multiple
+          role="group"
+          :aria-label="$t('ProtocolFlowchart.show_split_menu')"
         >
           <v-slide-group show-arrows>
             <div
@@ -136,6 +139,11 @@
                     class="mt-n2 go-to-btn"
                     elevation="0"
                     :loading="splitLoading"
+                    :aria-label="
+                      $t('ProtocolFlowchart.go_to_split', {
+                        visit: visit.group || visit.name,
+                      })
+                    "
                     @click="scrollToSplit(visit)"
                   >
                     {{ $t('_global.go_to') }}

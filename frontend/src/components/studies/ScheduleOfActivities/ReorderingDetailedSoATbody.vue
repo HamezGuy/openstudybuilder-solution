@@ -17,7 +17,13 @@
             <v-icon v-if="!row.noIcon" size="small" class="ml-4">
               mdi-sort
             </v-icon>
-            <v-btn variant="text" style="height: 32px" size="x-small" />
+            <v-btn
+              variant="text"
+              style="height: 32px"
+              size="x-small"
+              aria-hidden="true"
+              tabindex="-1"
+            />
             <v-badge
               color="transparent"
               text-color="secondary"
@@ -62,7 +68,17 @@
               </v-tooltip>
             </v-badge>
             <v-spacer />
-            <v-btn icon disabled variant="text" style="height: auto">
+            <v-btn
+              icon
+              disabled
+              variant="text"
+              style="height: auto"
+              :aria-label="
+                row.hide
+                  ? $t('DetailedFlowchart.hidden_in_protocol_soa')
+                  : $t('DetailedFlowchart.shown_in_protocol_soa')
+              "
+            >
               <v-icon v-if="!row.hide" size="x-small" color="success">
                 mdi-eye-outline
               </v-icon>
@@ -109,6 +125,12 @@
                 density="compact"
                 class="mx-0 ml-6 mb-3 px-0"
                 type="checkbox"
+                :aria-label="
+                  $t('DetailedFlowchart.schedule_cell', {
+                    activity: row.cells[0].text,
+                    visit: visitCell.text,
+                  })
+                "
               />
             </v-badge>
           </v-row>

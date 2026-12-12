@@ -17,6 +17,7 @@
             v-model="preferredTimeUnit"
             class="ml-4"
             hide-details
+            :aria-label="$t('ProtocolFlowchart.time_unit')"
             :disabled="!editable"
           >
             <v-radio :label="$t('ProtocolFlowchart.day')" value="day" />

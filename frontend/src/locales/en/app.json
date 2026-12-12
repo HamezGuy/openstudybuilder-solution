@@ -3972,7 +3972,8 @@
         "soa_settings": "SoA Settings",
         "soa_settings_message": "Changes made here will apply to the Detailed, Protocol and Operational Schedule of Activities.",
         "split_info_1": "Choose where you wish to split the SoA in the protocol document.",
-        "split_info_2": "The selected visit(s) will appear as first visit(s) in the new protocol SoA tables."
+        "split_info_2": "The selected visit(s) will appear as first visit(s) in the new protocol SoA tables.",
+        "go_to_split": "Go to {visit}"
     },
     "ProtocolInterventionsTable": {
         "title": "Protocol Interventions",
@@ -4029,7 +4030,11 @@
         "update_activity_version": "Update activity version",
         "remove_activity": "Remove Activity",
         "review_activities": "Review activity updates",
-        "review_instances": "Review activity instance updates"
+        "review_instances": "Review activity instance updates",
+        "status_updated": "Updated activities to review",
+        "status_reviewed": "Reviewed updates, old version kept",
+        "status_commented": "Activities with comments",
+        "rejected_activity_info": "The request for an activity named:<p style=\"color:orange;\"><b>{activity}</b></p> has been rejected. Reason is:<p style=\"color:orange;\"><b>{reason}.</b></p>Contact <b style=\"color:orange;\">{contact}</b> or your assigned Standards Developer for further details.   Click accept and remove the not-approved activity from the study."
     },
     "StudyActivity": {
         "study_activity": "Study activity",
@@ -4264,7 +4269,22 @@
         "add_visit": "Add visit",
         "complexity_score": "Complexity score:",
         "search_activities": "Search Activities",
-        "footnote_added_to_visit_group": "Footnote is being added to Visit group, it will appear under each Visit in the group."
+        "footnote_added_to_visit_group": "Footnote is being added to Visit group, it will appear under each Visit in the group.",
+        "complexity_score_details": "Complexity score details",
+        "select_visit": "Select visit {visit}",
+        "expand_row": "Expand {name}",
+        "collapse_row": "Collapse {name}",
+        "select_activity": "Select activity {activity}",
+        "select_subgroup_activities": "Select all activities of {subgroup}",
+        "schedule_cell": "Schedule {activity} at {visit}",
+        "toggle_display_soa_group": "Show/hide SoA group in the protocol SoA",
+        "toggle_display_group": "Show/hide Group in the protocol SoA",
+        "toggle_display_subgroup": "Show/hide Subgroup in the protocol SoA",
+        "toggle_display_activity": "Show/hide Activity in the protocol SoA",
+        "toggle_display_activity_placeholder": "Show/hide ActivityPlaceholder in the protocol SoA",
+        "toggle_display_activity_placeholder_submitted": "Show/hide ActivityPlaceholderSubmitted in the protocol SoA",
+        "shown_in_protocol_soa": "Shown in the protocol SoA",
+        "hidden_in_protocol_soa": "Hidden in the protocol SoA"
     },
     "StudyActivityInstructionTable": {
         "activities": "Activities",
@@ -5278,7 +5298,10 @@
         "remove": "Remove Footnote",
         "keep": "Keep footnote",
         "link_unlink": "Link/Unlink Footnote",
-        "hidden_activity_warning": "This footnote links to one or more hidden activities!"
+        "hidden_activity_warning": "This footnote links to one or more hidden activities!",
+        "unnamed_footnote": "(unnamed)",
+        "update_version_message": "The underlying template has been updated\nOld version:\n{oldVersion}\nNew version:\n{newVersion}",
+        "study_footnote_history_title": "History for study footnote [{studyFootnoteUid}]"
     },
     "StudyFootnoteForm": {
         "add_title": "Add SoA footnotes",

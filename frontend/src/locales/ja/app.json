@@ -3971,7 +3971,8 @@
     "soa_settings": "SoA設定",
     "soa_settings_message": "ここでの変更は、詳細、治験実施計画書、運用の各活動スケジュールに適用されます。",
     "split_info_1": "治験実施計画書の文書内でSoAを分割する位置を選択してください。",
-    "split_info_2": "選択した来院は、治験実施計画書の新しいSoA表で最初の来院として表示されます。"
+    "split_info_2": "選択した来院は、治験実施計画書の新しいSoA表で最初の来院として表示されます。",
+    "go_to_split": "「{visit}」へ移動"
   },
   "ProtocolInterventionsTable": {
     "title": "治験実施計画書の介入",
@@ -4028,7 +4029,11 @@
     "update_activity_version": "活動のバージョンを更新",
     "remove_activity": "活動を削除",
     "review_activities": "活動の更新をレビュー",
-    "review_instances": "活動インスタンスの更新をレビュー"
+    "review_instances": "活動インスタンスの更新をレビュー",
+    "status_updated": "レビュー待ちの更新がある活動",
+    "status_reviewed": "レビュー済みの更新（旧バージョンを保持）",
+    "status_commented": "コメントのある活動",
+    "rejected_activity_info": "次の活動のリクエストは却下されました：<p style=\"color:orange;\"><b>{activity}</b></p>却下の理由：<p style=\"color:orange;\"><b>{reason}</b></p>詳細については、<b style=\"color:orange;\">{contact}</b>または担当の標準開発者にお問い合わせください。「受け入れ」をクリックして、承認されていない活動を試験から削除してください。"
   },
   "StudyActivity": {
     "study_activity": "試験活動",
@@ -4263,7 +4268,22 @@
     "add_visit": "来院を追加",
     "complexity_score": "複雑性スコア：",
     "search_activities": "活動を検索",
-    "footnote_added_to_visit_group": "脚注を来院グループに追加しています。グループ内の各来院の下に表示されます。"
+    "footnote_added_to_visit_group": "脚注を来院グループに追加しています。グループ内の各来院の下に表示されます。",
+    "complexity_score_details": "複雑性スコアの詳細",
+    "select_visit": "来院「{visit}」を選択",
+    "expand_row": "「{name}」を展開",
+    "collapse_row": "「{name}」を折りたたむ",
+    "select_activity": "活動「{activity}」を選択",
+    "select_subgroup_activities": "「{subgroup}」のすべての活動を選択",
+    "schedule_cell": "来院「{visit}」に活動「{activity}」を予定",
+    "toggle_display_soa_group": "治験実施計画書のSoAでSoAグループを表示／非表示",
+    "toggle_display_group": "治験実施計画書のSoAで活動グループを表示／非表示",
+    "toggle_display_subgroup": "治験実施計画書のSoAで活動サブグループを表示／非表示",
+    "toggle_display_activity": "治験実施計画書のSoAで活動を表示／非表示",
+    "toggle_display_activity_placeholder": "治験実施計画書のSoAでプレースホルダー活動を表示／非表示",
+    "toggle_display_activity_placeholder_submitted": "治験実施計画書のSoAで送信済みのプレースホルダー活動を表示／非表示",
+    "shown_in_protocol_soa": "治験実施計画書のSoAに表示",
+    "hidden_in_protocol_soa": "治験実施計画書のSoAで非表示"
   },
   "StudyActivityInstructionTable": {
     "activities": "活動",
@@ -5277,7 +5297,10 @@
     "remove": "脚注を削除",
     "keep": "脚注を保持",
     "link_unlink": "脚注をリンク／リンク解除",
-    "hidden_activity_warning": "この脚注は1つ以上の非表示の活動にリンクしています。"
+    "hidden_activity_warning": "この脚注は1つ以上の非表示の活動にリンクしています。",
+    "unnamed_footnote": "（名称なし）",
+    "update_version_message": "基になるテンプレートが更新されました。\n旧バージョン：\n{oldVersion}\n新しいバージョン：\n{newVersion}",
+    "study_footnote_history_title": "試験の脚注 [{studyFootnoteUid}] の履歴"
   },
   "StudyFootnoteForm": {
     "add_title": "SoAの脚注を追加",

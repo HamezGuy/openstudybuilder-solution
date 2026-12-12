@@ -63,6 +63,9 @@
           v-if="checkIfAnyItemHidden(item)"
           v-tooltip:top="$t('StudyFootnoteTable.hidden_activity_warning')"
           class="mr-2"
+          role="img"
+          aria-hidden="false"
+          :aria-label="$t('StudyFootnoteTable.hidden_activity_warning')"
         >
           mdi-eye-off-outline
         </v-icon>
@@ -148,6 +151,7 @@ import statuses from '@/constants/statuses'
 import { useAccessGuard } from '@/composables/accessGuard'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useFootnotesStore } from '@/stores/studies-footnotes'
+import { escapeHTML } from '@/utils/sanitize'
 
 const { t } = useI18n()
 const notificationHub = inject('notificationHub')
@@ -163,7 +167,8 @@ const accessGuard = useAccessGuard()
 const studiesGeneralStore = useStudiesGeneralStore()
 const footnotesStore = useFootnotesStore()
 
-const actions = [
+// Worded when drawn, so the row actions and column titles follow a language change.
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -202,9 +207,9 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 const footnoteHistoryItems = ref([])
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.order_short'), key: 'order', width: '3%' },
   {
@@ -217,7 +222,7 @@ const headers = [
     key: 'referenced_items',
     filteringName: 'referenced_items.item_name',
   },
-]
+])
 const historyHtmlFields = ['footnote.name']
 const selectedFootnote = ref(null)
 const showEditForm = ref(false)
@@ -379,9 +384,10 @@ async function deleteStudyFootnote(studyFootnote) {
     cancelLabel: t('StudyFootnoteTable.keep'),
     title: t('StudyFootnoteTable.remove'),
   }
+  // The footnote's name as read, escaped once inside the message's markup.
   const footnote = studyFootnote.footnote
-    ? studyFootnote.footnote.name_plain
-    : '(unnamed)'
+    ? escapeHTML(studyFootnote.footnote.name_plain)
+    : t('StudyFootnoteTable.unnamed_footnote')
 
   if (
     await confirm.value.openHtml(
@@ -410,16 +416,11 @@ async function updateFootnoteVersion(item) {
     cancelLabel: t('StudyFootnoteTable.keep_old_version'),
     agreeLabel: t('StudyFootnoteTable.use_new_version'),
   }
-  const message =
-    t('StudyFootnoteTable.update_version_alert') +
-    '\n' +
-    t('StudyFootnoteTable.old_version') +
-    '\n' +
-    item.footnote.name_plain +
-    '\n' +
-    t('StudyFootnoteTable.new_version') +
-    '\n' +
-    item.latest_footnote.name_plain
+  // One message around both versions' text as read; the dialog escapes it once and breaks its lines.
+  const message = t('StudyFootnoteTable.update_version_message', {
+    oldVersion: item.footnote.name_plain,
+    newVersion: item.latest_footnote.name_plain,
+  })
 
   if (await confirm.value.open(message, options)) {
     footnotesStore

@@ -14,6 +14,8 @@
         divided
         variant="outlined"
         class="layoutSelector text-body-medium"
+        role="group"
+        :aria-label="$t('ProtocolFlowchart.layout')"
         :disabled="sortMode || soaRows.length === 0"
       >
         <v-btn value="detailed">
@@ -91,6 +93,7 @@
             variant="text"
             class="ml-0 mt-n1"
             color="primary"
+            :aria-label="$t('DetailedFlowchart.complexity_score_details')"
             @click="openComplexityDetails"
           >
             <v-icon size="small">mdi-information-outline</v-icon>
@@ -111,6 +114,7 @@
               sortMode
             "
             :loading="soaContentLoadingStore.loading"
+            :aria-label="$t('GroupStudyVisits.title')"
             @click="groupSelectedVisits()"
           >
             <v-icon>mdi-arrow-expand-horizontal</v-icon>
@@ -143,6 +147,7 @@
                 color="nnBaseBlue"
                 v-bind="props"
                 :loading="soaContentLoadingStore.loading"
+                :aria-label="$t('DetailedFlowchart.bulk_actions')"
               >
                 <v-icon>mdi-folder-multiple-outline</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -183,6 +188,7 @@
                 data-cy="table-export-button"
                 :disabled="sortMode"
                 :loading="soaContentLoadingStore.loading"
+                :aria-label="$t('DataTableExportButton.export')"
               >
                 <v-icon>mdi-download-outline</v-icon>
                 <v-tooltip activator="parent" location="top">
@@ -209,6 +215,7 @@
             variant="outlined"
             color="nnBaseBlue"
             :disabled="sortMode"
+            :aria-label="$t('NNTableTooltips.history')"
             @click="openHistory"
           >
             <v-icon>mdi-history</v-icon>
@@ -390,6 +397,11 @@
                       v-if="cell.refs.length === 1 && !footnoteMode"
                       v-model="selectedVisitIndexes"
                       :value="index"
+                      :aria-label="
+                        $t('DetailedFlowchart.select_visit', {
+                          visit: cell.text,
+                        })
+                      "
                       hide-details
                       class="mt-n2 scale75"
                       multiple
@@ -511,6 +523,21 @@
                             `row-${row.cells[0].refs[0]?.uid}`
                           )
                         "
+                        :aria-label="
+                          $t(
+                            getCurrentDisplayValue(
+                              `row-${row.cells[0].refs[0]?.uid}`
+                            )
+                              ? 'DetailedFlowchart.collapse_row'
+                              : 'DetailedFlowchart.expand_row',
+                            { name: row.cells[0].text }
+                          )
+                        "
+                        :aria-expanded="
+                          getCurrentDisplayValue(
+                            `row-${row.cells[0].refs[0]?.uid}`
+                          )
+                        "
                         variant="text"
                         size="x-small"
                         @click="
@@ -536,6 +563,11 @@
                         !props.readOnly && scheduleMethods.isActivityRow(row)
                       "
                       hide-details
+                      :aria-label="
+                        $t('DetailedFlowchart.select_activity', {
+                          activity: row.cells[0].text,
+                        })
+                      "
                       :model-value="
                         studyActivitySelection.findIndex(
                           (cell) =>
@@ -559,6 +591,11 @@
                       "
                       true-icon="mdi-checkbox-multiple-marked-outline"
                       false-icon="mdi-checkbox-multiple-blank-outline"
+                      :aria-label="
+                        $t('DetailedFlowchart.select_subgroup_activities', {
+                          subgroup: row.cells[0].text,
+                        })
+                      "
                       hide-details
                       :disabled="
                         !accessGuard.checkPermission($roles.STUDY_WRITE) ||
@@ -661,14 +698,12 @@
                       variant="text"
                       style="height: auto"
                       :loading="row.loading"
+                      :aria-label="levelDisplayLabel(row.cells[0].style)"
+                      :aria-pressed="getLevelDisplayState(row)"
                       @click="toggleLevelDisplay(row)"
                     >
                       <v-tooltip activator="parent" location="right">
-                        {{
-                          $t('DetailedFlowchart.toggle_soa_group_display', {
-                            type: getProtocolSoaTypeLabel(row.cells[0].style),
-                          })
-                        }}
+                        {{ levelDisplayLabel(row.cells[0].style) }}
                       </v-tooltip>
                       <v-icon
                         v-if="getLevelDisplayState(row)"
@@ -720,6 +755,12 @@
                       "
                       class="mx-0 mt-2 ml-6 mb-3"
                       type="checkbox"
+                      :aria-label="
+                        $t('DetailedFlowchart.schedule_cell', {
+                          activity: row.cells[0].text,
+                          visit: visitCell.text,
+                        })
+                      "
                       @update:model-value="
                         (value) =>
                           updateSchedule(
@@ -1134,14 +1175,15 @@ const elementsForFootnote = ref({
 const loadingSoaContent = ref(false)
 const showHistory = ref(false)
 const footnoteUpdateLoading = ref(false)
-const historyHeaders = [
+// Worded when drawn, so the history's column titles and the row actions follow a language change.
+const historyHeaders = computed(() => [
   {
     title: t('DetailedFlowchart.history_object_type'),
     key: 'object_type',
   },
   { title: t('_global.description'), key: 'description' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const historyItems = ref([])
 const historyItemsTotal = ref(0)
 const soaContent = ref(null)
@@ -1151,7 +1193,7 @@ const soaLayoutStorageKey = computed(
 )
 const showRemoveFootnoteForm = ref(false)
 const removeItemUid = ref('')
-const actions = [
+const actions = computed(() => [
   {
     label: t('DetailedFlowchart.edit_activity'),
     icon: 'mdi-pencil-outline',
@@ -1218,7 +1260,7 @@ const actions = [
     click: batchRemoveStudyActivities,
     accessRole: roles.STUDY_WRITE,
   },
-]
+])
 const showActivityEditForm = ref(false)
 const showDraftedActivityEditForm = ref(false)
 const selectedStudyActivity = ref(null)
@@ -1864,7 +1906,7 @@ function addVisitForFootnote(refs, type, name) {
     name = type
   }
   if (refs.length > 1) {
-    this.notificationHub.add({
+    notificationHub.add({
       msg: t('DetailedFlowchart.footnote_added_to_visit_group'),
       type: 'warning',
     })
@@ -2025,14 +2067,24 @@ function getLevelDisplayState(row) {
   return !row.hide
 }
 
-function getProtocolSoaTypeLabel(style) {
-  if (style === 'soaGroup') {
-    return 'SoA group'
+// The show/hide button's name for each row style as a whole message (the English reads as before). A style code this
+// screen does not know is named by the code itself, capitalised as before.
+const LEVEL_DISPLAY_MESSAGES = {
+  soaGroup: 'DetailedFlowchart.toggle_display_soa_group',
+  group: 'DetailedFlowchart.toggle_display_group',
+  subGroup: 'DetailedFlowchart.toggle_display_subgroup',
+  activity: 'DetailedFlowchart.toggle_display_activity',
+  activityPlaceholder: 'DetailedFlowchart.toggle_display_activity_placeholder',
+  activityPlaceholderSubmitted:
+    'DetailedFlowchart.toggle_display_activity_placeholder_submitted',
+}
+function levelDisplayLabel(style) {
+  if (Object.hasOwn(LEVEL_DISPLAY_MESSAGES, style)) {
+    return t(LEVEL_DISPLAY_MESSAGES[style])
   }
-  if (style === 'subGroup') {
-    return 'Subgroup'
-  }
-  return style.charAt(0).toUpperCase() + style.slice(1)
+  return t('DetailedFlowchart.toggle_soa_group_display', {
+    type: style.charAt(0).toUpperCase() + style.slice(1),
+  })
 }
 
 function highlightRow(row) {

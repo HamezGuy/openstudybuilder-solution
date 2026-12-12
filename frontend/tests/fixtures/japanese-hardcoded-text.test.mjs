@@ -161,6 +161,15 @@ const LIVE_LANGUAGE = [
   'components/studies/StudySubpartEditForm.vue',
   'components/studies/ProtocolVersionsTable.vue',
   'components/studies/WorkingSourceProjection.vue',
+  // The panels of the Study Activities page: the detailed SoA with its empty and reordering bodies, the protocol
+  // SoA, the SoA footnotes, the study activities list and the SoA settings dialog.
+  'components/studies/ScheduleOfActivities/ScheduleOfActivities.vue',
+  'components/studies/ScheduleOfActivities/EmptySoATbody.vue',
+  'components/studies/ScheduleOfActivities/ReorderingDetailedSoATbody.vue',
+  'components/studies/ProtocolFlowchart.vue',
+  'components/studies/StudyFootnoteTable.vue',
+  'components/studies/StudyActivityTable.vue',
+  'components/studies/SoaSettingsForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
@@ -269,8 +278,9 @@ test('the scan finds English written into a template, an attribute or a script l
   )
 })
 
-// Acronyms read the same in both languages (RULES: ID, UID and the like stay in Latin letters).
-const ACRONYMS = ['UID']
+// Acronyms read the same in both languages (RULES: ID, UID and the like stay in Latin letters), and so do the
+// product's name and the export file formats (the SoA export menus offer CSV, EXCEL and DOCX).
+const ACRONYMS = ['UID', 'StudyBuilder', 'CSV', 'EXCEL', 'DOCX']
 
 test('finished PLAN-42 screens take every interface text from the catalogs', () => {
   for (const file of FINISHED) {

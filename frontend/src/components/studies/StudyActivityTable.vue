@@ -10,7 +10,12 @@
       class="layoutSelector justify-center mr-12 text-body-medium flex-shrink-0"
       @update:model-value="onStatusTabChange"
     >
-      <v-btn v-for="tab in statusTabs" :key="tab.value" :value="tab.value">
+      <v-btn
+        v-for="tab in statusTabs"
+        :key="tab.value"
+        :value="tab.value"
+        :aria-label="tab.name"
+      >
         <v-icon v-if="tab.icon" :color="tab.color">{{ tab.icon }}</v-icon>
         {{ tab.label }}
       </v-btn>
@@ -69,6 +74,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyActivityTable.edit_activity_selection')"
         @click="openBatchEditForm(slot.selected)"
       >
         <v-icon>mdi-pencil-box-multiple-outline</v-icon>
@@ -87,6 +93,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyActivityForm.add_title')"
         @click.stop="showActivityForm = true"
       >
         <v-icon>mdi-plus</v-icon>
@@ -111,6 +118,11 @@
               size="small"
               :color="comment.active ? 'blue' : 'green'"
               style="cursor: pointer"
+              :aria-label="
+                comment.active
+                  ? $t('Comments.active_comments')
+                  : $t('Comments.no_active_comments')
+              "
               @click="showCommentsForActivity(item)"
               >{{
                 comment.active
@@ -268,7 +280,8 @@ const accessGuard = useAccessGuard()
 const table = ref()
 const confirm = ref()
 const studyActivities = ref([])
-const actions = [
+// Worded when drawn, so the row actions, status tabs and column titles follow a language change.
+const actions = computed(() => [
   {
     label: t('StudyActivityTable.remove_and_info'),
     icon: 'mdi-delete-outline',
@@ -335,7 +348,7 @@ const actions = [
     icon: 'mdi-comment-text-outline',
     click: showCommentsForActivity,
   },
-]
+])
 const activityHistoryItems = ref([])
 const currentSelection = ref([])
 const selectedStudyActivity = ref(null)
@@ -348,13 +361,29 @@ const showUpdateForm = ref(false)
 const showBatchUpdateForm = ref(false)
 const showHistory = ref(false)
 const selectedStatusTab = ref('all')
-const statusTabs = [
+// The icon-only tabs are named by what they show.
+const statusTabs = computed(() => [
   { value: 'all', label: t('_global.all') },
-  { value: 'updated', icon: 'mdi-alert-circle-outline', color: 'error' },
-  { value: 'reviewed', icon: 'mdi-alert-outline', color: 'warning' },
-  { value: 'commented', icon: 'mdi-comment-text-outline', color: 'blue' },
-]
-const headers = [
+  {
+    value: 'updated',
+    icon: 'mdi-alert-circle-outline',
+    color: 'error',
+    name: t('StudyActivityTable.status_updated'),
+  },
+  {
+    value: 'reviewed',
+    icon: 'mdi-alert-outline',
+    color: 'warning',
+    name: t('StudyActivityTable.status_reviewed'),
+  },
+  {
+    value: 'commented',
+    icon: 'mdi-comment-text-outline',
+    color: 'blue',
+    name: t('StudyActivityTable.status_commented'),
+  },
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.library'), key: 'activity.library_name' },
   {
@@ -378,7 +407,7 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const total = ref(0)
 const exchangeActivityMode = ref(false)
 const showComments = ref(false)
@@ -485,10 +514,12 @@ async function showRejectingInfo(item) {
     width: 600,
     agreeLabel: t('_global.accept'),
   }
-  const messageHtml = `${t('StudyActivityTable.rejected_activity_info_part_1')}
-    <p style="color:orange;"><b>${escapeHTML(item.latest_activity.name)}</b></p> ${t('StudyActivityTable.rejected_activity_info_part_2')}
-    <p style="color:orange;"><b>${escapeHTML(item.latest_activity.reason_for_rejecting)}.</b></p>${t('StudyActivityTable.rejected_activity_info_part_3')}
-    <b style="color:orange;">${escapeHTML(item.latest_activity.contact_person.toUpperCase())}</b>${t('StudyActivityTable.rejected_activity_info_part_4')}`
+  // One message around the activity name, the reason and the contact person, each as read and escaped once.
+  const messageHtml = t('StudyActivityTable.rejected_activity_info', {
+    activity: escapeHTML(item.latest_activity.name),
+    reason: escapeHTML(item.latest_activity.reason_for_rejecting),
+    contact: escapeHTML(item.latest_activity.contact_person.toUpperCase()),
+  })
   if (await confirm.value.openHtml(messageHtml, options)) {
     study
       .deleteStudyActivity(
@@ -506,7 +537,7 @@ async function showRejectingInfo(item) {
 }
 
 function getActionsForItem(item) {
-  const result = [...actions]
+  const result = [...actions.value]
   if (item.activity.replaced_by_activity) {
     result.unshift({
       label: t('StudyActivityTable.update_activity_request'),
