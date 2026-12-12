@@ -67,9 +67,12 @@
                   :class="{ 'border-top': aliasIndex > 0 }"
                 >
                   <td class="no-border">
-                    {{ alias.name }} ({{
-                      $filters.yesno(alias.is_preferred_synonym)
-                    }})
+                    {{
+                      $t('InterventionOverview.alias_with_preferred', {
+                        alias: alias.name,
+                        preferred: $filters.yesno(alias.is_preferred_synonym),
+                      })
+                    }}
                   </td>
                 </tr>
               </tbody>
@@ -157,20 +160,7 @@
                 :class="{ 'border-top': dosingIndex > 0 }"
               >
                 <td class="no-border half-size">
-                  {{ compoundDosing.study_element.short_name }}:
-                  <!-- A dosing has either a library dose value or a study level
-                       free text one, so the free text shows in its place. -->
-                  <template v-if="compoundDosing.dose_value">
-                    {{ compoundDosing.dose_value.value }}
-                    {{ compoundDosing.dose_value.unit_label }},
-                  </template>
-                  <template v-else-if="compoundDosing.free_text_dose_value">
-                    {{ compoundDosing.free_text_dose_value }},
-                  </template>
-
-                  <template v-if="displayDoseFrequencies(compoundDosing)">
-                    {{ displayDoseFrequencies(compoundDosing) }}
-                  </template>
+                  {{ dosingLine(compoundDosing) }}
                 </td>
               </tr>
             </table>
@@ -184,7 +174,7 @@
             ) in studiesCompoundsStore.studyCompounds"
             :key="`dispensed-${index}`"
           >
-            {{ studyCompound.medicinal_product.dispenser?.name }}
+            {{ studyCompound.medicinal_product?.dispenser?.name }}
           </td>
         </tr>
         <tr>
@@ -195,7 +185,7 @@
             ) in studiesCompoundsStore.studyCompounds"
             :key="`device-${index}`"
           >
-            {{ studyCompound.medicinal_product.delivery_device?.name }}
+            {{ studyCompound.medicinal_product?.delivery_device?.name }}
           </td>
         </tr>
         <tr>
@@ -210,7 +200,10 @@
                 :icon="showProducts ? 'mdi-chevron-up' : 'mdi-chevron-down'"
               />
             </v-btn>
-            <span v-if="productStatus === 'loading'" role="status">…</span>
+            <span v-if="productStatus === 'loading'" role="status">
+              <span aria-hidden="true">…</span>
+              <span class="d-sr-only">{{ $t('_global.loading') }}</span>
+            </span>
             <span v-if="productStatus === 'error'" role="alert">
               {{ $t('Workspace.detail_unavailable') }}
               <v-btn variant="text" @click="loadProducts">{{
@@ -238,11 +231,11 @@
               :key="index"
             >
               <div v-for="product in productsFor(compound)" :key="product.uid">
-                {{ product.derived_name || product.uid }} ·
                 {{
-                  (product[attribute] || [])
-                    .map((term) => term.term_name)
-                    .join(', ') || '—'
+                  $t('InterventionOverview.product_terms', {
+                    product: product.derived_name || product.uid,
+                    terms: termNames(product[attribute]),
+                  })
                 }}
               </div>
             </td>
@@ -267,25 +260,23 @@
                   <tbody class="ingredient">
                     <tr>
                       <td class="no-border half-size">
-                        {{ ingredient.title }}<br />
-                        <span>{{ $t('InterventionOverview.half_life') }}</span
-                        >: {{ ingredient.halfLife }}<br />
-                        <span>{{ $t('InterventionOverview.lag_time') }}</span
-                        >: {{ ingredient.lagTimes }}<br />
-                        <span>{{
-                          $t('InterventionOverview.analyte_number')
-                        }}</span
-                        >: {{ ingredient.analyte_number }}<br />
-                        <span>{{
-                          $t('InterventionOverview.compound_number_long')
-                        }}</span
-                        >: {{ ingredient.long_number }}<br />
-                        <span>{{
-                          $t('InterventionOverview.compound_number_short')
-                        }}</span
-                        >: {{ ingredient.short_number }}<br />
-                        <span>{{ $t('InterventionOverview.inn') }}</span
-                        >: {{ ingredient.inn }}
+                        {{ ingredient.title }}
+                        <!-- Each line is one message: the label (bold) and the value as read. -->
+                        <template
+                          v-for="row in ingredientRows(ingredient)"
+                          :key="row.label"
+                        >
+                          <br />
+                          <i18n-t
+                            keypath="InterventionOverview.labelled_value"
+                            scope="global"
+                          >
+                            <template #label>
+                              <span>{{ $t(row.label) }}</span>
+                            </template>
+                            <template #value>{{ row.value }}</template>
+                          </i18n-t>
+                        </template>
                       </td>
                     </tr>
                   </tbody>
@@ -352,6 +343,55 @@ export default {
     )
   },
   methods: {
+    // One line per dosing of the compound: the study element's short name, the dose and the dose frequency, each
+    // as read, in one message. A dosing has either a library dose value or a study level free text one, so the
+    // free text shows in its place.
+    dosingLine(compoundDosing) {
+      const element = compoundDosing.study_element.short_name
+      const dose = compoundDosing.dose_value
+        ? [
+            compoundDosing.dose_value.value,
+            compoundDosing.dose_value.unit_label,
+          ].join(' ')
+        : compoundDosing.free_text_dose_value
+      const frequency = this.displayDoseFrequencies(compoundDosing)
+      if (dose && frequency) {
+        return this.$t('InterventionOverview.dosing_dose_frequency', {
+          element,
+          dose,
+          frequency,
+        })
+      }
+      if (dose) {
+        return this.$t('InterventionOverview.dosing_dose', { element, dose })
+      }
+      if (frequency) {
+        return this.$t('InterventionOverview.dosing_frequency', {
+          element,
+          frequency,
+        })
+      }
+      return this.$t('InterventionOverview.dosing_element', { element })
+    },
+    // The names of a product's terms as read, in a list worded for the interface language.
+    termNames(terms) {
+      return (
+        (terms || [])
+          .map((term) => term.term_name)
+          .join(this.$t('StudyMetadataSummary.value_separator')) || '—'
+      )
+    },
+    // The lines under an ingredient's name: each label's key and the value as read.
+    ingredientRows(ingredient) {
+      return [
+        ['InterventionOverview.half_life', ingredient.halfLife],
+        ['InterventionOverview.lag_time', ingredient.lagTimes],
+        ['InterventionOverview.analyte_number', ingredient.analyte_number],
+        ['InterventionOverview.compound_number_long', ingredient.long_number],
+        ['InterventionOverview.compound_number_short', ingredient.short_number],
+        ['InterventionOverview.inn', ingredient.inn],
+      ].map(([label, value]) => ({ label, value }))
+    },
     displayDoseFrequencies(compoundDosing) {
       // Either the library term or the study level free text, never both. Keeps
       // returning '' so callers can use it as their own v-if guard.
@@ -434,7 +474,7 @@ export default {
                   (lag_time) =>
                     `${lag_time?.value} ${lag_time?.unit_label} (${lag_time?.sdtm_domain_label})`
                 )
-                .join(', '),
+                .join(this.$t('StudyMetadataSummary.value_separator')),
               strength: `${ingredient.strength?.value} ${ingredient.strength?.unit_label}`,
               long_number: ingredient.active_substance?.long_number
                 ? ingredient.active_substance?.long_number

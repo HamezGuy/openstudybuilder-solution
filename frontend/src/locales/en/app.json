@@ -2379,7 +2379,8 @@
         "dose_collection_activity_instance": "Dose collection activity instance",
         "add_success": "Study compound dosing added",
         "update_success": "Study compound dosing updated",
-        "no_product_name": "No product name"
+        "no_product_name": "No product name",
+        "active_substance": "Active Substance"
     },
     "InterventionOverview": {
         "no_intervention_selected": "No study compounds have been selected.",
@@ -2406,7 +2407,14 @@
         "lag_time": "Lag-time",
         "compound_def": "Compound definition",
         "table_caption": "Study interventions overview table",
-        "active_substances": "Active substances"
+        "active_substances": "Active substances",
+        "alias_with_preferred": "{alias} ({preferred})",
+        "dosing_dose_frequency": "{element}: {dose}, {frequency}",
+        "dosing_dose": "{element}: {dose},",
+        "dosing_frequency": "{element}: {frequency}",
+        "dosing_element": "{element}:",
+        "product_terms": "{product} · {terms}",
+        "labelled_value": "{label}: {value}"
     },
     "CtCatalogueTable": {
         "concept_id": "Concept ID",

@@ -326,7 +326,17 @@ const helpItems = [
 ]
 const form = ref(getInitialForm())
 const typeOfTreatments = ref([])
-const steps = ref(getInitialSteps())
+// The steps shown (all three, or only the first when there is no compound) are kept by name; their titles follow
+// the interface language, and the current step stays.
+const stepNames = ref(getInitialSteps())
+const STEP_TITLES = {
+  type_of_treatment: 'StudyCompoundForm.step1_title',
+  compoundAlias: 'StudyCompoundForm.step2_title',
+  compound: 'StudyCompoundForm.step3_title',
+}
+const steps = computed(() =>
+  stepNames.value.map((name) => ({ name, title: t(STEP_TITLES[name]) }))
+)
 const naField = ref()
 const stepper = ref()
 const observer_1 = ref()
@@ -344,7 +354,9 @@ const otherSynonyms = computed(() => {
     (item) => !item.is_preferred_synonym
   )
   return otherSynonyms.length
-    ? otherSynonyms.map((item) => item.name).join(', ')
+    ? otherSynonyms
+        .map((item) => item.name)
+        .join(t('StudyMetadataSummary.value_separator'))
     : '-'
 })
 const title = computed(() => {
@@ -428,12 +440,7 @@ watch(
           })
         })
       } else {
-        steps.value = [
-          {
-            name: 'type_of_treatment',
-            title: t('StudyCompoundForm.step1_title'),
-          },
-        ]
+        stepNames.value = ['type_of_treatment']
       }
       if (val.compound_alias) {
         form.value.compound_alias = val.compound_alias
@@ -580,17 +587,7 @@ function getInitialForm() {
   }
 }
 function getInitialSteps() {
-  return [
-    {
-      name: 'type_of_treatment',
-      title: t('StudyCompoundForm.step1_title'),
-    },
-    {
-      name: 'compoundAlias',
-      title: t('StudyCompoundForm.step2_title'),
-    },
-    { name: 'compound', title: t('StudyCompoundForm.step3_title') },
-  ]
+  return ['type_of_treatment', 'compoundAlias', 'compound']
 }
 function getObserver(step) {
   if (step === 1) {
@@ -605,14 +602,9 @@ function getObserver(step) {
 }
 function cleanTypeOfTreatment(value) {
   if (value) {
-    steps.value = [
-      {
-        name: 'type_of_treatment',
-        title: t('StudyCompoundForm.step1_title'),
-      },
-    ]
+    stepNames.value = ['type_of_treatment']
   } else {
-    steps.value = getInitialSteps()
+    stepNames.value = getInitialSteps()
   }
 }
 function getPclassLabel(activeSubstance) {

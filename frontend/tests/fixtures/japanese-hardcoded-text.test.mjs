@@ -197,6 +197,14 @@ const LIVE_LANGUAGE = [
   'components/studies/ProtocolElementsStudyPopulationSummary.vue',
   'components/studies/ProtocolElementsProceduresAndActivities.vue',
   'components/layout/UnderConstruction.vue',
+  // The panels of the Study Interventions page (the interventions overview, study compounds and study compound
+  // dosings), the add and edit dialogs they open and the study compound overview the compounds list links to.
+  'components/studies/InterventionOverview.vue',
+  'components/studies/CompoundTable.vue',
+  'components/studies/CompoundForm.vue',
+  'components/studies/CompoundDosingTable.vue',
+  'components/studies/CompoundDosingForm.vue',
+  'components/studies/overviews/StudyCompoundOverview.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

@@ -25,6 +25,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyCompoundForm.add_title')"
         @click.stop="showForm = true"
       >
         <v-icon>mdi-plus</v-icon>
@@ -97,7 +98,8 @@ const accessGuard = useAccessGuard()
 const studiesCompoundsStore = useStudiesCompoundsStore()
 const studiesGeneralStore = useStudiesGeneralStore()
 
-const actions = [
+// The row actions and the column titles follow the interface language; the keys stay.
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -119,11 +121,11 @@ const actions = [
     icon: 'mdi-history',
     click: openStudyCompoundHistory,
   },
-]
+])
 
 const compoundHistoryItems = ref([])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '5%' },
   { title: '#', key: 'order' },
   {
@@ -151,7 +153,7 @@ const headers = [
     key: 'medicinal_product.dose_frequencies.name',
     displayKey: 'medicinal_product.dose_frequencies',
   },
-]
+])
 const selectedStudyCompound = ref(null)
 const showCompoundHistory = ref(false)
 const showForm = ref(false)
@@ -259,9 +261,12 @@ function transformItems(items) {
       )
     }
     if (newItem.medicinal_product) {
-      newItem.medicinal_product.dose_frequencies = dataFormating.names(
+      // The frequency names as read, listed with the separator of the interface language.
+      newItem.medicinal_product.dose_frequencies = (
         newItem.medicinal_product.dose_frequencies || []
       )
+        .map((item) => `${item.name}`)
+        .join(t('StudyMetadataSummary.value_separator'))
     }
     result.push(newItem)
   }

@@ -30,12 +30,14 @@
             />
           </v-col>
         </v-row>
+        <!-- The chosen element's values as read, shown, not edited: closing the dialog resets the form, and a
+             two-way binding would then write into the element it has just cleared. -->
         <template v-if="form.study_element">
           <v-row>
             <v-col cols="6">
               <v-text-field
                 v-if="form.study_element"
-                v-model="form.study_element.order"
+                :model-value="form.study_element.order"
                 :label="$t('StudyCompoundDosingForm.element_order')"
                 data-cy="study-element-order"
                 row
@@ -48,7 +50,7 @@
           <v-row>
             <v-col cols="6">
               <v-text-field
-                v-model="form.study_element.element_type.term_name"
+                :model-value="form.study_element.element_type.term_name"
                 :label="$t('StudyCompoundDosingForm.element_type')"
                 data-cy="study-element-type"
                 row
@@ -58,7 +60,7 @@
             </v-col>
             <v-col cols="6">
               <v-text-field
-                v-model="form.study_element.element_subtype.term_name"
+                :model-value="form.study_element.element_subtype.term_name"
                 :label="$t('StudyCompoundDosingForm.element_subtype')"
                 data-cy="study-element-subtype"
                 row
@@ -70,7 +72,7 @@
           <v-row>
             <v-col cols="6">
               <v-text-field
-                v-model="form.study_element.name"
+                :model-value="form.study_element.name"
                 :label="$t('StudyCompoundDosingForm.element_name')"
                 data-cy="study-element-name"
                 row
@@ -80,7 +82,7 @@
             </v-col>
             <v-col cols="6">
               <v-text-field
-                v-model="form.study_element.short_name"
+                :model-value="form.study_element.short_name"
                 :label="$t('StudyCompoundDosingForm.element_short_name')"
                 data-cy="study-element-short-name"
                 row
@@ -92,7 +94,7 @@
           <v-row>
             <v-col cols="12">
               <v-text-field
-                v-model="form.study_element.description"
+                :model-value="form.study_element.description"
                 :label="$t('StudyCompoundDosingForm.element_description')"
                 data-cy="study-element-description"
                 row
@@ -200,7 +202,9 @@
           :key="activeSubstance.uid"
           class="mt-8 mb-2 py-4 px-2"
         >
-          <v-card-subtitle class="mb-2">Active Substance</v-card-subtitle>
+          <v-card-subtitle class="mb-2">{{
+            $t('StudyCompoundDosingForm.active_substance')
+          }}</v-card-subtitle>
           <v-card-text>
             <v-row>
               <v-col cols="3">
@@ -469,7 +473,15 @@ const form = ref({})
 // which is spread straight into the payload.
 const doseValueSource = ref(doseSources.LIBRARY)
 const doseFrequencySource = ref(doseSources.LIBRARY)
-const steps = ref(getInitialSteps())
+// The step titles follow the interface language; the current step stays.
+const steps = computed(() => [
+  { name: 'element', title: t('StudyCompoundDosingForm.step1_title') },
+  { name: 'compound', title: t('StudyCompoundDosingForm.step2_title') },
+  {
+    name: 'compound_dosing',
+    title: t('StudyCompoundDosingForm.step3_title'),
+  },
+])
 const studyElements = ref([])
 const studyElementTypes = ref([])
 const studyActivityInstances = ref([])
@@ -585,8 +597,11 @@ watch(
 
 watch(
   () => form.value.study_compound,
-  () => {
-    getAllProductIngredients()
+  (value) => {
+    // Closing the dialog clears the chosen study compound: there is nothing to read then.
+    if (value) {
+      getAllProductIngredients()
+    }
   }
 )
 
@@ -699,22 +714,6 @@ function close() {
   doseValueSource.value = doseSources.LIBRARY
   doseFrequencySource.value = doseSources.LIBRARY
   stepper.value.reset()
-}
-function getInitialSteps() {
-  return [
-    {
-      name: 'element',
-      title: t('StudyCompoundDosingForm.step1_title'),
-    },
-    {
-      name: 'compound',
-      title: t('StudyCompoundDosingForm.step2_title'),
-    },
-    {
-      name: 'compound_dosing',
-      title: t('StudyCompoundDosingForm.step3_title'),
-    },
-  ]
 }
 function getObserver(step) {
   if (step === 1) {

@@ -29,6 +29,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyCompoundDosingForm.add_title')"
         @click.stop="showForm = true"
       >
         <v-icon>mdi-plus</v-icon>
@@ -92,7 +93,8 @@ const accessGuard = useAccessGuard()
 const studiesCompoundsStore = useStudiesCompoundsStore()
 const studiesGeneralStore = useStudiesGeneralStore()
 
-const actions = [
+// The row actions and the column titles follow the interface language; the keys stay.
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -114,9 +116,9 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '5%' },
   { title: '#', key: 'order' },
   {
@@ -173,7 +175,7 @@ const headers = [
     title: t('StudyCompoundDosingTable.composition'),
     key: 'composition',
   },
-]
+])
 const selectedStudyCompoundDosing = ref(null)
 const showForm = ref(false)
 const showHistory = ref(false)
@@ -190,7 +192,7 @@ const exportDataUrl = computed(() => {
 // HistoryTable resolves each cell from `key` alone, ignoring displayKey and
 // fallbackKey, so point the dose value column at the API's combined label.
 const historyHeaders = computed(() =>
-  headers.map((header) =>
+  headers.value.map((header) =>
     header.displayKey === 'dose_value'
       ? { ...header, key: 'dose_value_label' }
       : header
@@ -289,10 +291,11 @@ function transformItems(items) {
   for (const item of items) {
     const newItem = { ...item }
     if (newItem.study_compound.compound_alias) {
-      newItem.study_compound.compound_alias.is_preferred_synonym =
-        dataFormating.yesno(
-          newItem.study_compound.compound_alias.is_preferred_synonym
-        )
+      // Yes or No, worded each time it is read, so a kept row (an open history) follows a language change.
+      dataFormating.yesnoField(
+        newItem.study_compound.compound_alias,
+        'is_preferred_synonym'
+      )
     }
     if (newItem.dose_value) {
       newItem.dose_value = dataFormating.numericValue(newItem.dose_value)

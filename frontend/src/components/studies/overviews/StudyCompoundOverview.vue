@@ -158,11 +158,12 @@
 <script setup>
 import study from '@/api/study'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { usePharmaceuticalProducts } from '@/composables/pharmaceuticalProducts'
 import pharmaceuticalProductsApi from '@/api/concepts/pharmaceuticalProducts'
-import dataFormating from '@/utils/dataFormating'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const product = ref({})
@@ -172,15 +173,26 @@ const loaded = ref(false)
 const readError = ref(false)
 const { getIngredientName } = usePharmaceuticalProducts()
 
+// Values as read, listed with the separator of the interface language.
+function list(values) {
+  return values.join(t('StudyMetadataSummary.value_separator'))
+}
+
 const doseValues = computed(() => {
-  const result = (product.value.dose_values || [])
-    .map((dose) => `${dose.value} ${dose.unit_label}`)
-    .join(', ')
+  const result = list(
+    (product.value.dose_values || []).map(
+      (dose) => `${dose.value} ${dose.unit_label}`
+    )
+  )
   return result || '-'
 })
 
 const frequency = computed(() => {
-  return dataFormating.names(product.value.dose_frequencies || []) || '-'
+  return (
+    list(
+      (product.value.dose_frequencies || []).map((item) => `${item.name}`)
+    ) || '-'
+  )
 })
 
 const deliveryDevice = computed(() => {
@@ -219,16 +231,16 @@ function close() {
 }
 
 function getDosageForms(pharmaProduct) {
-  const result = pharmaProduct.dosage_forms
-    ?.map((form) => form.term_name)
-    .join(', ')
+  const result =
+    pharmaProduct.dosage_forms &&
+    list(pharmaProduct.dosage_forms.map((form) => form.term_name))
   return result || '-'
 }
 
 function getRoutesOfAdmin(pharmaProduct) {
-  const result = pharmaProduct.routes_of_administration
-    ?.map((route) => route.term_name)
-    .join(', ')
+  const result =
+    pharmaProduct.routes_of_administration &&
+    list(pharmaProduct.routes_of_administration.map((route) => route.term_name))
   return result || '-'
 }
 
@@ -244,12 +256,12 @@ function getPharmaProductIngredients(pharmaProduct) {
           halfLife: ingredient.half_life
             ? `${ingredient.half_life.value} ${ingredient.half_life.unit_label}`
             : '-',
-          lagTimes: (ingredient.lag_times || [])
-            .map(
+          lagTimes: list(
+            (ingredient.lag_times || []).map(
               (lag_time) =>
                 `${lag_time?.value} ${lag_time?.unit_label} (${lag_time?.sdtm_domain_label})`
             )
-            .join(', '),
+          ),
           strength: ingredient.strength
             ? `${ingredient.strength.value} ${ingredient.strength.unit_label}`
             : '-',

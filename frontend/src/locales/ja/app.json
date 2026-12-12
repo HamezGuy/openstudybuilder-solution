@@ -2378,7 +2378,8 @@
     "dose_collection_activity_instance": "用量収集用の活動インスタンス",
     "add_success": "試験化合物の投与を追加しました",
     "update_success": "試験化合物の投与を更新しました",
-    "no_product_name": "製品名なし"
+    "no_product_name": "製品名なし",
+    "active_substance": "有効成分"
   },
   "InterventionOverview": {
     "no_intervention_selected": "試験化合物が選択されていません。",
@@ -2405,7 +2406,14 @@
     "lag_time": "ラグタイム",
     "compound_def": "化合物の定義",
     "table_caption": "試験の介入の概要表",
-    "active_substances": "有効成分"
+    "active_substances": "有効成分",
+    "alias_with_preferred": "{alias}（{preferred}）",
+    "dosing_dose_frequency": "{element}：{dose}、{frequency}",
+    "dosing_dose": "{element}：{dose}",
+    "dosing_frequency": "{element}：{frequency}",
+    "dosing_element": "{element}：",
+    "product_terms": "{product}：{terms}",
+    "labelled_value": "{label}：{value}"
   },
   "CtCatalogueTable": {
     "concept_id": "コンセプトID",
