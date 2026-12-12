@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SdtmDesignTable from '@/components/studies/SdtmDesignTable.vue'
 import HelpButton from '@/components/tools/HelpButton.vue'
@@ -47,12 +48,12 @@ import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 
 const { t } = useI18n()
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'tab-0', name: t('SdtmDesignTable.trial_arm') },
   { tab: 'tab-1', name: t('SdtmDesignTable.trial_elem') },
   { tab: 'tab-2', name: t('SdtmDesignTable.trial_visits') },
   { tab: 'tab-3', name: t('SdtmDesignTable.trial_incl_excl') },
   { tab: 'tab-4', name: t('SdtmDesignTable.trial_disease') },
   { tab: 'tab-5', name: t('SdtmDesignTable.trial_summary') },
-]
+])
 </script>

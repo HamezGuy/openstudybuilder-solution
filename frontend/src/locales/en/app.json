@@ -2684,7 +2684,8 @@
         "add_title": "Add a sponsor CT Package for the study",
         "edit_title": "Edit sponsor CT Package",
         "add_success": "Sponsor CT package selection added",
-        "update_success": "Sponsor CT package selection updated"
+        "update_success": "Sponsor CT package selection updated",
+        "mode_label": "How to add the sponsor CT package"
     },
     "StudyIdentificationSummary": {
         "core_attribute": "Core attribute"
@@ -3619,7 +3620,8 @@
         "manually_defined_visit": "Manually defined visit",
         "visit_number_uniqueness_warning": "Enter unique visit names and visit numbers. Ensure that the newly created manually defined visit is placed in the correct chronological order, reflecting the defined visit names and numbers.",
         "visit_window_alert": "The <strong> visit window unit  </strong> (days/weeks) you choose for the <strong> first visit </strong> will apply to all subsequent visits and <strong> can't </strong> be changed later without <strong> deleting all visits. </strong> This means that if you want to change the unit, you'll need to <strong> remove all the subsequent visits </strong> while keeping the first one, update the unit, and then <strong> set up the remaining visits again. </strong>",
-        "existing_visit_timing": "{visit} - {timing}"
+        "existing_visit_timing": "{visit} - {timing}",
+        "study_visit_named": "Study visit: {name}"
     },
     "StudyVisitDuplicate": {
         "time_value": "Timing",
@@ -3686,7 +3688,8 @@
         "preview_nothing_to_create": "No changes to apply.",
         "change": "Change",
         "change_added": "Added",
-        "change_updated": "Updated"
+        "change_updated": "Updated",
+        "epoch_named": "Study Epoch: {name}"
     },
     "StudyQuickSelectForm": {
         "title": "Select a study",
@@ -4106,7 +4109,8 @@
         "detailed_soa_reordering": "Drag-and-drop reordering",
         "study_footnotes": "Study Footnotes",
         "hidden_activity_footnotes": "Hidden Activity Footnotes",
-        "protocol_soa": "Protocol SoA"
+        "protocol_soa": "Protocol SoA",
+        "study_activity_named": "Study activity: {name}"
     },
     "StudyDataSpecifications": {
         "title": "Study Data Specifications",
@@ -4426,7 +4430,8 @@
         "retry_origin_terms": "Retry terms",
         "no_origin_terms": "No approved data origin terms are available in codelist C188727. Configure the DDF terminology before selecting an origin.",
         "recorded_origin": "Recorded origin {uid} is retained, but is not in the current approved term list.",
-        "clear_origin": "Clear data origin"
+        "clear_origin": "Clear data origin",
+        "study_arm_named": "Study Arm: {name}"
     },
     "StudyCopyForm": {
         "title": "Select study to copy from",
@@ -4573,7 +4578,8 @@
         "element_details": "Element details",
         "select_elements": "Select elements",
         "selected_elements": "Selected elements",
-        "copy_instructions": "Copy elements from the selected study by clicking the copy icon."
+        "copy_instructions": "Copy elements from the selected study by clicking the copy icon.",
+        "study_element_named": "Study Element: {name}"
     },
     "DesignMatrix": {
         "global_help": "For each of the Study Arms, select the relevant elements in the given epochs. If a study element is missing then go back to the Study Elements tab to create/update the elments",
@@ -4811,7 +4817,8 @@
         "branch_details": "Branch arm details",
         "select_branches": "Select branch arms",
         "selected_branches": "Selected branch arms",
-        "copy_instructions": "Copy branch arms from the selected study by clicking the copy icon."
+        "copy_instructions": "Copy branch arms from the selected study by clicking the copy icon.",
+        "study_branch_arm_named": "Study Branch Arm: {name}"
     },
     "StudyCohorts": {
         "code": "Code",
@@ -4842,7 +4849,8 @@
         "connected_arms": "Connected Arms",
         "connected_branches": "Connected Branch Arms",
         "number_of_participants": "No. of participants",
-        "cohorts_stepper": "Cohorts Stepper"
+        "cohorts_stepper": "Cohorts Stepper",
+        "study_cohort_named": "Study cohort: {name}"
     },
     "CRFTree": {
         "show_all": "Show all",

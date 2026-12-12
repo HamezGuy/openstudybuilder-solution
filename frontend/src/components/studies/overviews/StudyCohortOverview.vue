@@ -1,7 +1,11 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyCohorts.study_cohort') + ': ' + cohort.name }}
+      {{
+        cohort.name == null
+          ? $t('StudyCohorts.study_cohort')
+          : $t('StudyCohorts.study_cohort_named', { name: cohort.name })
+      }}
       <v-chip
         :color="cohort.colour_code"
         size="small"
@@ -21,6 +25,9 @@
         @click="close"
       />
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <v-card elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
@@ -152,8 +159,9 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const selectedStudy = computed(() => studiesGeneralStore.selectedStudy)
 
 const cohort = ref({})
+const readError = ref(false)
 
-const armsHeaders = [
+const armsHeaders = computed(() => [
   { title: '#', key: 'order', width: '5%' },
   {
     title: t('StudyArmsTable.type'),
@@ -168,8 +176,8 @@ const armsHeaders = [
   },
   { title: t('StudyArmsTable.code'), key: 'code' },
   { title: t('StudyArmsTable.description'), key: 'description' },
-]
-const branchesHeaders = [
+])
+const branchesHeaders = computed(() => [
   { title: '#', key: 'order', width: '5%' },
   {
     title: t('StudyBranchArms.arm_name'),
@@ -184,12 +192,17 @@ const branchesHeaders = [
   },
   { title: t('StudyBranchArms.code'), key: 'code' },
   { title: t('StudyBranchArms.description'), key: 'description' },
-]
+])
 
 onMounted(() => {
-  arms.getStudyCohort(route.params.study_id, route.params.id).then((resp) => {
-    cohort.value = resp.data
-  })
+  arms
+    .getStudyCohort(route.params.study_id, route.params.id)
+    .then((resp) => {
+      cohort.value = resp.data
+    })
+    .catch(() => {
+      readError.value = true
+    })
 })
 
 function close() {

@@ -2683,7 +2683,8 @@
     "add_title": "試験に治験依頼者の統制用語パッケージを追加",
     "edit_title": "治験依頼者の統制用語パッケージを編集",
     "add_success": "治験依頼者の統制用語パッケージの選択を追加しました",
-    "update_success": "治験依頼者の統制用語パッケージの選択を更新しました"
+    "update_success": "治験依頼者の統制用語パッケージの選択を更新しました",
+    "mode_label": "治験依頼者の統制用語パッケージの追加方法"
   },
   "StudyIdentificationSummary": {
     "core_attribute": "基本属性"
@@ -3618,7 +3619,8 @@
     "manually_defined_visit": "手動定義の来院",
     "visit_number_uniqueness_warning": "一意の来院名と来院番号を入力してください。新しく作成する手動定義の来院が、定義済みの来院名と来院番号を反映した正しい時系列順に配置されていることを確認してください。",
     "visit_window_alert": "<strong>最初の来院</strong>で選択した<strong>来院許容期間の単位</strong>（日／週）は以降のすべての来院に適用され、<strong>すべての来院を削除</strong>しない限り、後から<strong>変更できません</strong>。単位を変更するには、最初の来院を残して<strong>以降の来院をすべて削除</strong>し、単位を更新してから<strong>残りの来院を再度設定</strong>する必要があります。",
-    "existing_visit_timing": "{visit}：{timing}"
+    "existing_visit_timing": "{visit}：{timing}",
+    "study_visit_named": "試験来院：{name}"
   },
   "StudyVisitDuplicate": {
     "time_value": "タイミング",
@@ -3685,7 +3687,8 @@
     "preview_nothing_to_create": "適用する変更はありません。",
     "change": "変更",
     "change_added": "追加",
-    "change_updated": "更新"
+    "change_updated": "更新",
+    "epoch_named": "試験エポック：{name}"
   },
   "StudyQuickSelectForm": {
     "title": "試験を選択",
@@ -4105,7 +4108,8 @@
     "detailed_soa_reordering": "ドラッグ＆ドロップによる順序変更",
     "study_footnotes": "試験の脚注",
     "hidden_activity_footnotes": "非表示の活動の脚注",
-    "protocol_soa": "治験実施計画書のSoA"
+    "protocol_soa": "治験実施計画書のSoA",
+    "study_activity_named": "試験活動：{name}"
   },
   "StudyDataSpecifications": {
     "title": "試験のデータ仕様",
@@ -4425,7 +4429,8 @@
     "retry_origin_terms": "用語の読み込みを再試行",
     "no_origin_terms": "コードリストC188727に、承認済みのデータの由来の用語がありません。由来を選択する前に、DDFの用語を設定してください。",
     "recorded_origin": "記録済みの由来{uid}は保持されていますが、現在の承認済み用語の一覧にはありません。",
-    "clear_origin": "データの由来をクリア"
+    "clear_origin": "データの由来をクリア",
+    "study_arm_named": "試験群：{name}"
   },
   "StudyCopyForm": {
     "title": "コピー元の試験を選択",
@@ -4572,7 +4577,8 @@
     "element_details": "試験要素の詳細",
     "select_elements": "試験要素を選択",
     "selected_elements": "選択した試験要素",
-    "copy_instructions": "コピーアイコンをクリックして、選択した試験から試験要素をコピーします。"
+    "copy_instructions": "コピーアイコンをクリックして、選択した試験から試験要素をコピーします。",
+    "study_element_named": "試験要素：{name}"
   },
   "DesignMatrix": {
     "global_help": "各試験群について、各エポックに該当する試験要素を選択してください。試験要素が不足している場合は、「試験要素」タブに戻って試験要素を作成または更新してください。",
@@ -4810,7 +4816,8 @@
     "branch_details": "分岐群の詳細",
     "select_branches": "分岐群を選択",
     "selected_branches": "選択した分岐群",
-    "copy_instructions": "コピーアイコンをクリックして、選択した試験から分岐群をコピーします。"
+    "copy_instructions": "コピーアイコンをクリックして、選択した試験から分岐群をコピーします。",
+    "study_branch_arm_named": "分岐群：{name}"
   },
   "StudyCohorts": {
     "code": "コード",
@@ -4841,7 +4848,8 @@
     "connected_arms": "関連付けられた試験群",
     "connected_branches": "関連付けられた分岐群",
     "number_of_participants": "参加者数",
-    "cohorts_stepper": "コホート設定ウィザード"
+    "cohorts_stepper": "コホート設定ウィザード",
+    "study_cohort_named": "コホート：{name}"
   },
   "CRFTree": {
     "show_all": "すべて表示",

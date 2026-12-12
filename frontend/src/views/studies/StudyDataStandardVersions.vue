@@ -28,6 +28,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CTStandardVersionsTable from '@/components/studies/dataStandardVersions/CTStandardVersionsTable.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
@@ -35,12 +36,12 @@ import StudyStandardEvidence from '@/components/studies/dataStandardVersions/Stu
 
 const { t } = useI18n()
 
-const tabs = [
+const tabs = computed(() => [
   {
     tab: 'controlled_terminology',
     name: t('StudyDataStandardVersionsView.tab1_title'),
   },
   { tab: 'dictionaries', name: t('StudyDataStandardVersionsView.tab2_title') },
   { tab: 'data_exchange', name: t('StudyDataStandardVersionsView.tab3_title') },
-]
+])
 </script>

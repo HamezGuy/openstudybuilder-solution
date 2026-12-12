@@ -26,6 +26,13 @@
       />
     </v-card-title>
     <v-card-text>
+      <v-alert v-if="readError" type="error" role="alert" class="mb-2">
+        <p>{{ $t('_global.listing_read_failed') }}</p>
+        <p v-if="typeof readError === 'string'">{{ readError }}</p>
+        <v-btn class="mt-2" @click="fetchItems">{{
+          $t('_global.retry')
+        }}</v-btn>
+      </v-alert>
       <v-data-table
         :headers="headers"
         :items="items"
@@ -97,6 +104,8 @@ const confirm = ref()
 const items = ref([])
 const historyItems = ref([])
 const loading = ref(true)
+// The server's reason when the study's selections could not be read (true when it gave none).
+const readError = ref('')
 const showForm = ref(false)
 const showHistory = ref(false)
 const selectedStandardVersion = ref(null)
@@ -115,7 +124,7 @@ const selectedStudyVersion = computed(
   () => studiesGeneralStore.selectedStudyVersion
 )
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -137,9 +146,9 @@ const actions = [
     icon: 'mdi-history',
     click: openItemHistory,
   },
-]
+])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('CTStandardVersionsTable.ct_catalogue'),
@@ -169,7 +178,7 @@ const headers = [
     title: t('_global.modified_by'),
     key: 'author_username',
   },
-]
+])
 
 function openGlobalHistory() {
   api
@@ -231,10 +240,17 @@ async function deleteItem(item) {
 
 function fetchItems() {
   loading.value = true
+  readError.value = ''
   api
     .getStudyStandardVersions(studiesGeneralStore.selectedStudy.uid)
     .then((resp) => {
       items.value = resp.data
+    })
+    .catch((error) => {
+      items.value = []
+      readError.value = error.response?.data?.message || true
+    })
+    .finally(() => {
       loading.value = false
     })
 }

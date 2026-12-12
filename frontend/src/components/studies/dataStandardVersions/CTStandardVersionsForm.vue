@@ -10,7 +10,11 @@
   >
     <template #body>
       <v-form ref="formRef">
-        <v-radio-group v-if="!standardVersion" v-model="creationMode">
+        <v-radio-group
+          v-if="!standardVersion"
+          v-model="creationMode"
+          :aria-label="$t('CTStandardVersionsForm.mode_label')"
+        >
           <v-radio
             :label="$t('CTStandardVersionsForm.mode_create')"
             value="create"
@@ -25,6 +29,7 @@
         }}</label>
         <v-autocomplete
           v-model="selectedCatalogue"
+          :aria-label="$t('CTStandardVersionsTable.ct_catalogue')"
           :items="catalogues"
           :rules="[formRules.required]"
           item-title="name"
@@ -37,6 +42,7 @@
         <label class="nn-label">{{ packageFieldLabel }}</label>
         <v-autocomplete
           v-model="selectedPackage"
+          :aria-label="packageFieldLabel"
           :items="packages"
           :rules="[formRules.required]"
           item-title="name"
@@ -48,6 +54,7 @@
         <label class="nn-label">{{ $t('_global.description') }}</label>
         <v-textarea
           v-model="form.description"
+          :aria-label="$t('_global.description')"
           data-cy="description-field"
           clearable
           rows="1"
@@ -65,6 +72,7 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 import controlledTerminologyApi from '@/api/controlledTerminology'
 import studyApi from '@/api/study'
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const props = defineProps({
   standardVersion: {
@@ -88,6 +96,9 @@ const formRef = ref()
 const packages = ref([])
 const selectedCatalogue = ref(null)
 const selectedPackage = ref(null)
+
+// A required message already on screen follows a language change.
+useValidationLanguage(() => formRef.value)
 
 const title = computed(() => {
   return props.standardVersion

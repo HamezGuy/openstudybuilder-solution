@@ -252,6 +252,23 @@ const LIVE_LANGUAGE = [
   'components/ui/SelectDataSupplierType.vue',
   'components/library/DataSupplierForm.vue',
   'views/studies/ProtocolProcess.vue',
+  // The study structure overview pages the structure tables and the study activities list link to (arm, branch
+  // arm, cohort, element, epoch, visit, study activity), the SDTM study design datasets page with its dataset
+  // tables, and the data standard versions page with its sponsor CT package list and dialog and its dictionary and
+  // data exchange panels.
+  'components/studies/overviews/StudyArmOverview.vue',
+  'components/studies/overviews/StudyBranchArmOverview.vue',
+  'components/studies/overviews/StudyCohortOverview.vue',
+  'components/studies/overviews/StudyElementOverview.vue',
+  'components/studies/overviews/StudyEpochOverview.vue',
+  'components/studies/overviews/StudyVisitOverview.vue',
+  'components/studies/overviews/StudyActivityOverview.vue',
+  'views/studies/SdtmStudyDesignDatasets.vue',
+  'components/studies/SdtmDesignTable.vue',
+  'views/studies/StudyDataStandardVersions.vue',
+  'components/studies/dataStandardVersions/CTStandardVersionsTable.vue',
+  'components/studies/dataStandardVersions/CTStandardVersionsForm.vue',
+  'components/studies/dataStandardVersions/StudyStandardEvidence.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

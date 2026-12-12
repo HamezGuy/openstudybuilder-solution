@@ -1,7 +1,13 @@
 <template>
-  <div v-if="activity">
-    <div class="d-flex page-title">
-      {{ `${$t('StudyActivity.study_activity')}: ${activity.activity.name}` }}
+  <div>
+    <div v-if="activity || readError" class="d-flex page-title">
+      {{
+        activity
+          ? $t('StudyActivity.study_activity_named', {
+              name: activity.activity.name,
+            })
+          : $t('StudyActivity.study_activity')
+      }}
       <v-spacer />
       <v-btn
         size="small"
@@ -12,7 +18,10 @@
         @click="close"
       />
     </div>
-    <v-card elevation="0" class="rounded-0">
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
+    <v-card v-if="activity" elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
           <v-col cols="2" class="font-weight-bold">
@@ -106,7 +115,12 @@ export default {
   data() {
     return {
       activity: null,
-      groupingsHeaders: [
+      readError: false,
+    }
+  },
+  computed: {
+    groupingsHeaders() {
+      return [
         {
           title: this.$t('StudyActivity.activity_group'),
           key: 'activity_group_name',
@@ -115,14 +129,17 @@ export default {
           title: this.$t('StudyActivity.activity_sub_group'),
           key: 'activity_subgroup_name',
         },
-      ],
-    }
+      ]
+    },
   },
   mounted() {
     study
       .getStudyActivity(this.$route.params.study_id, this.$route.params.id)
       .then((resp) => {
         this.activity = resp.data
+      })
+      .catch(() => {
+        this.readError = true
       })
   },
   methods: {

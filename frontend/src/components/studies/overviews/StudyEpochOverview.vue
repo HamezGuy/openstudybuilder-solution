@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyEpochForm.epoch') + ': ' + epoch.epoch_name }}
+      {{ title }}
       <v-chip
         :color="epoch.color_hash"
         size="small"
@@ -18,6 +18,9 @@
         @click="close"
       />
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <v-card elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
@@ -80,13 +83,27 @@ export default {
   data() {
     return {
       epoch: {},
+      readError: false,
     }
+  },
+  computed: {
+    // The page title: the epoch's name as read, once it has been read.
+    title() {
+      return this.epoch.epoch_name == null
+        ? this.$t('StudyEpochForm.epoch')
+        : this.$t('StudyEpochForm.epoch_named', {
+            name: this.epoch.epoch_name,
+          })
+    },
   },
   mounted() {
     epochs
       .getStudyEpoch(this.$route.params.study_id, this.$route.params.id)
       .then((resp) => {
         this.epoch = resp.data
+      })
+      .catch(() => {
+        this.readError = true
       })
   },
   methods: {

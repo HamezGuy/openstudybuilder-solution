@@ -8,7 +8,7 @@
     </p>
     <v-progress-linear v-if="loading" indeterminate />
     <v-alert v-else-if="loadError" type="error" role="alert">{{
-      loadError
+      loadError === true ? label('load_error') : loadError
     }}</v-alert>
     <v-table v-else>
       <thead>
@@ -32,11 +32,11 @@
                 params: { study_id: store.selectedStudy.uid },
               }"
             >
-              {{ row.label }}
+              {{ t(row.title) }}
             </router-link>
-            <template v-else>{{ row.label }}</template>
+            <template v-else>{{ t(row.title) }}</template>
           </td>
-          <td>{{ row.value }}</td>
+          <td>{{ rowValue(row) }}</td>
           <td v-if="isDictionary">{{ row.uid }}</td>
         </tr>
         <tr v-if="isDictionary && !rows.length">
@@ -77,7 +77,16 @@ const dictionaryFields = [
   ],
   ['diagnosis_group_codes', 'StudyPopulationForm.diagnosis_group'],
 ]
-const failure = (error) => error.response?.data?.message || label('load_error')
+// The server's reason as read, or true when it gave none (worded when drawn).
+const failure = (error) => error.response?.data?.message || true
+// A row keeps the catalog key of its title and what was read; both are worded when drawn, so they follow a
+// language change without a new read.
+function rowValue(row) {
+  if (row.failed) return row.failed === true ? label('load_error') : row.failed
+  if (row.version !== undefined)
+    return label('document_available', { version: row.version })
+  return row.value
+}
 
 watch(
   [
@@ -103,7 +112,7 @@ watch(
           rows.value = dictionaryFields.flatMap(([field, title]) =>
             (population?.[field] || []).map((term) => ({
               key: field + ':' + term.term_uid,
-              label: t(title),
+              title,
               value: term.name,
               uid: term.term_uid,
             }))
@@ -130,18 +139,18 @@ watch(
         ]
         const results = await Promise.all(
           outputs.map(async ([key, route, read]) => {
-            const row = { key, label: label(key), route }
+            const row = {
+              key,
+              title: 'StudyDataStandardVersionsView.' + key,
+              route,
+            }
             try {
               const { data } = await read()
-              return {
-                ...row,
-                value:
-                  key === 'usdm_export'
-                    ? label('document_available', { version: data.usdmVersion })
-                    : data.total,
-              }
+              return key === 'usdm_export'
+                ? { ...row, version: data.usdmVersion }
+                : { ...row, value: data.total }
             } catch (error) {
-              return { ...row, failed: true, value: failure(error) }
+              return { ...row, failed: failure(error) }
             }
           })
         )

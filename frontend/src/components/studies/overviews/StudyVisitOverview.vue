@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyVisitForm.study_visit') + ': ' + visit.visit_name }}
+      {{ title }}
       <v-spacer />
       <v-btn
         size="small"
@@ -100,7 +100,9 @@
             {{
               isUntimedVisit(visit)
                 ? untimedTimingText(visit, $t)
-                : visit.time_value + ' ' + visit.time_unit_name
+                : visit.time_value == null
+                  ? '—'
+                  : visit.time_value + ' ' + visit.time_unit_name
             }}
           </v-col>
         </v-row>
@@ -204,7 +206,21 @@ export default {
     return {
       visit: {},
       readError: false,
-      visitClasses: [
+      epoch: null,
+    }
+  },
+  computed: {
+    // The page title: the visit's name as read, once it has been read.
+    title() {
+      return this.visit.visit_name == null
+        ? this.$t('StudyVisitForm.study_visit')
+        : this.$t('StudyVisitForm.study_visit_named', {
+            name: this.visit.visit_name,
+          })
+    },
+    // The visit classes as the visit form words them, keyed by the class code the server gives.
+    visitClasses() {
+      return [
         {
           label: this.$t('StudyVisitForm.scheduled_visit'),
           value: visitConstants.CLASS_SINGLE_VISIT,
@@ -222,12 +238,11 @@ export default {
           value: visitConstants.CLASS_SPECIAL_VISIT,
         },
         {
-          label: this.$t('StudyVisitForm.insertion_visit'),
-          value: visitConstants.CLASS_INSERTION_VISIT,
+          label: this.$t('StudyVisitForm.manually_defined_visit'),
+          value: visitConstants.CLASS_MANUALLY_DEFINED_VISIT,
         },
-      ],
-      epoch: null,
-    }
+      ]
+    },
   },
   mounted() {
     const uid = this.$route.params.study_id

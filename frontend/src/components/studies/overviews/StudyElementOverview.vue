@@ -1,7 +1,11 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyElements.study_element') + ': ' + element.name }}
+      {{
+        element.name == null
+          ? $t('StudyElements.study_element')
+          : $t('StudyElements.study_element_named', { name: element.name })
+      }}
       <v-chip
         :color="element.element_colour"
         size="small"
@@ -21,6 +25,9 @@
         @click="close"
       />
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <v-card elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
@@ -98,11 +105,17 @@ const router = useRouter()
 const route = useRoute()
 
 const element = ref({})
+const readError = ref(false)
 
 onMounted(() => {
-  arms.getStudyElement(route.params.study_id, route.params.id).then((resp) => {
-    element.value = resp.data
-  })
+  arms
+    .getStudyElement(route.params.study_id, route.params.id)
+    .then((resp) => {
+      element.value = resp.data
+    })
+    .catch(() => {
+      readError.value = true
+    })
 })
 
 function close() {

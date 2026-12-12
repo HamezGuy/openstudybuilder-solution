@@ -1,7 +1,11 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyArmsForm.study_arm') + ': ' + arm.name }}
+      {{
+        arm.name == null
+          ? $t('StudyArmsForm.study_arm')
+          : $t('StudyArmsForm.study_arm_named', { name: arm.name })
+      }}
       <v-chip
         :color="arm.arm_colour"
         size="small"
@@ -22,6 +26,9 @@
         <v-icon>{{ 'mdi-close' }}</v-icon>
       </v-btn>
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <v-card elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
@@ -145,7 +152,8 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const selectedStudy = computed(() => studiesGeneralStore.selectedStudy)
 
 const arm = ref({})
-const branchesHeaders = [
+const readError = ref(false)
+const branchesHeaders = computed(() => [
   { title: '#', key: 'order', width: '5%' },
   { title: t('StudyBranchArms.name'), key: 'name' },
   { title: t('StudyBranchArms.short_name'), key: 'short_name' },
@@ -155,12 +163,17 @@ const branchesHeaders = [
   },
   { title: t('StudyBranchArms.code'), key: 'code' },
   { title: t('StudyBranchArms.description'), key: 'description' },
-]
+])
 
 onMounted(() => {
-  arms.getStudyArm(route.params.study_id, route.params.id).then((resp) => {
-    arm.value = resp.data
-  })
+  arms
+    .getStudyArm(route.params.study_id, route.params.id)
+    .then((resp) => {
+      arm.value = resp.data
+    })
+    .catch(() => {
+      readError.value = true
+    })
 })
 
 function close() {

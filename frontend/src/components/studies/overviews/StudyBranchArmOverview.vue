@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex page-title">
-      {{ $t('StudyBranchArms.study_branch_arm') + ': ' + branchArm.name }}
+      {{ title }}
       <v-chip
         :color="branchArm.colour_code"
         size="small"
@@ -18,6 +18,9 @@
         @click="close"
       />
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <v-card elevation="0" class="rounded-0">
       <v-card-text>
         <v-row>
@@ -90,13 +93,27 @@ export default {
   data() {
     return {
       branchArm: {},
+      readError: false,
     }
+  },
+  computed: {
+    // The page title: the branch arm's name as read, once it has been read.
+    title() {
+      return this.branchArm.name == null
+        ? this.$t('StudyBranchArms.study_branch_arm')
+        : this.$t('StudyBranchArms.study_branch_arm_named', {
+            name: this.branchArm.name,
+          })
+    },
   },
   mounted() {
     arms
       .getStudyBranchArm(this.$route.params.study_id, this.$route.params.id)
       .then((resp) => {
         this.branchArm = resp.data
+      })
+      .catch(() => {
+        this.readError = true
       })
   },
   methods: {
