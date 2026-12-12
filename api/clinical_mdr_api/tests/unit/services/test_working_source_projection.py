@@ -475,6 +475,69 @@ def test_malformed_head_or_incomplete_prior_generation_cannot_be_treated_as_conv
     assert store.version == 1 and len(store.editions) == 1
 
 
+def test_inconsistent_coverage_or_repeated_members_cannot_hide_a_missing_row():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    chunk_a = stage(service, [row("claim:a"), row("claim:b")])
+    put(service, manifest([chunk_a], 0, "1", ["a", "b"]))
+    for changes in (
+        {"missing": 3},
+        {"missingByUnitKind": {"claim": -1, "entity": 1}},
+        {"coverage": "partial"},
+        {"outOfScope": -1},
+        {"rowsWithWarnings": 1, "coverage": "ready"},
+    ):
+        with (
+            patch.dict(store.editions[1], changes),
+            pytest.raises(HTTPException, match="HEAD_ACCOUNTING_DIFFERS"),
+        ):
+            service.read("Study_1", 0, 0)
+    with (
+        patch.dict(store.editions[1]["scheduleSummary"], {"missing": 1}),
+        pytest.raises(HTTPException, match="HEAD_ACCOUNTING_DIFFERS"),
+    ):
+        service.read("Study_1", 0, 0, schedule_only=True)
+    first = store.page("binding", 1, 0, 1, [])[0]
+    with (
+        patch.object(store, "page", return_value=[first, first]),
+        pytest.raises(HTTPException, match="PAGE_INCOMPLETE"),
+    ):
+        service.read("Study_1", 0, 2)
+    previous = store.previous_members("binding", 1)[0]
+    with (
+        patch.object(store, "previous_members", return_value=[previous, previous]),
+        pytest.raises(HTTPException, match="PREVIOUS_MEMBERS_INCOMPLETE"),
+    ):
+        put(service, manifest([], 1, "2", ["a", "b"]))
+    assert store.version == 1 and len(store.editions) == 1
+
+
+def test_later_revision_repairs_only_the_retained_fact_without_changing_history():
+    store = MemoryStore()
+    service = WorkingProjection(store)
+    prior = row("claim:a", factId="f", revision=1, fields={"amount": 5})
+    put(service, manifest([stage(service, [prior])], 0, "1", ["a"]))
+    partial = put(service, manifest([], 1, "2", ["a"]))
+    assert partial["retained"] == partial["missing"] == 1
+    current = {**prior, "revision": 2, "fields": {"amount": 10}}
+    for bad in ({**current, "revision": 1}, {**current, "factId": "another"}):
+        with pytest.raises(HTTPException, match="DIFFERS"):
+            put(service, manifest([stage(service, [bad])], 2, "2", ["a"]))
+        assert store.version == 2
+    repaired = put(service, manifest([stage(service, [current])], 2, "2", ["a"]))
+    assert repaired["coverage"] == "ready" and repaired["generation"] == 3
+    assert service.read("Study_1", 0, 1)["items"] == [current]
+    history = service.read("Study_1", 0, 1, 2)
+    assert history["items"] == [{**prior, "sourceStatus": "retained"}]
+    assert history["itemProofs"] == [
+        {
+            "unitId": "claim:a",
+            "originalStatus": "observed",
+            "payloadHash": digest(prior),
+        }
+    ]
+
+
 def test_claim_revision_and_design_only_graph_membership_hold_on_newer_package_revision():
     store = MemoryStore()
     service = WorkingProjection(store)

@@ -969,9 +969,12 @@ class WorkingProjection:
             for key in ("digest", "semanticTenantId", "semanticStudyId")
         ):
             refuse("HEAD_DIFFERS")
-        summary = edition.pop("scheduleSummary")
+        summary = edition.pop("scheduleSummary", None)
         if schedule_only:
+            if not isinstance(summary, dict):
+                refuse("HEAD_ACCOUNTING_DIFFERS")
             edition.update(summary)
+        missing = edition.get("missingByUnitKind")
         keys = (
             "total",
             "incomingTotal",
@@ -979,9 +982,21 @@ class WorkingProjection:
             "withdrawn",
             "missing",
             "rowsWithWarnings",
+            "outOfScope",
         )
         if (
             any(type(edition.get(key)) is not int or edition[key] < 0 for key in keys)
+            or not isinstance(missing, dict)
+            or any(type(n) is not int or n < 0 for n in missing.values())
+            or sum(missing.values()) != edition["missing"]
+            or edition.get("coverage")
+            != (
+                "partial"
+                if edition["missing"]
+                or edition["retained"]
+                or edition["rowsWithWarnings"]
+                else "ready"
+            )
             or not isinstance(edition.get("byKind"), dict)
             or any(
                 type(count) is not int or count < 0
@@ -1010,7 +1025,9 @@ class WorkingProjection:
             if limit and offset < total
             else []
         )
-        if len(items) != min(limit, max(0, total - offset)):
+        if len(items) != min(limit, max(0, total - offset)) or len(
+            {member["row"]["unitId"] for member in items}
+        ) != len(items):
             refuse("PAGE_INCOMPLETE")
         proofs, effective = [], []
         for member in items:
@@ -1236,14 +1253,16 @@ class WorkingProjection:
                             refuse("CLAIM_CUT_DIFFERS", 422)
                     count(member, True)
                 self.store.link(edition_id, members)
-            carry, prior_count = [], 0
+            carry, prior_units = [], set()
             grounded_member_changed = False
             omitted_observed = False
             for member in self.store.previous_members(
                 request.bindingId, scope["generation"]
             ):
-                prior_count += 1
                 unit = member["unit"]
+                if unit in prior_units:
+                    refuse("PREVIOUS_MEMBERS_INCOMPLETE")
+                prior_units.add(unit)
                 family, _, identifier = unit.partition(":")
                 if unit in seen:
                     if (
@@ -1334,7 +1353,7 @@ class WorkingProjection:
                 if len(carry) == CARRY_BATCH_SIZE:
                     self.store.link(edition_id, carry)
                     carry = []
-            if prior and prior_count != prior["total"]:
+            if prior and len(prior_units) != prior["total"]:
                 refuse("PREVIOUS_MEMBERS_INCOMPLETE")
             if carry:
                 self.store.link(edition_id, carry)
