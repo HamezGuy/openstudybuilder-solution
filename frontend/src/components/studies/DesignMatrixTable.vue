@@ -50,6 +50,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             selectedStudyVersion !== null
           "
+          :aria-label="$t('_global.edit')"
           @click.stop="edit"
         >
           <v-icon>mdi-pencil-outline</v-icon>
@@ -179,7 +180,8 @@ const exportDataUrl = computed(() => {
 
 const fetchStudyEpochs = epochsStore.fetchStudyEpochs
 
-const historyHeaders = [
+// Worded when drawn, so an open history follows a language change.
+const historyHeaders = computed(() => [
   { title: t('_global.uid'), key: 'study_design_cell_uid' },
   { title: '#', key: 'order' },
   { title: t('DesignMatrix.epoch'), key: 'study_epoch_name' },
@@ -187,7 +189,7 @@ const historyHeaders = [
   { title: t('DesignMatrix.branch'), key: 'study_branch_arm_name' },
   { title: t('DesignMatrix.element'), key: 'study_element_name' },
   { title: t('DesignMatrix.transition_rule'), key: 'transition_rule' },
-]
+])
 
 const total = ref(0)
 const arms = ref([])

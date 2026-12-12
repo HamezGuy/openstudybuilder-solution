@@ -117,6 +117,7 @@
         <v-form ref="observer">
           <v-textarea
             v-model="transitionRule"
+            :aria-label="$t('DesignMatrix.transition_rule')"
             :rules="[(value) => formRules.max(value, 200)]"
             hide-details="auto"
           />

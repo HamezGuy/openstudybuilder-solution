@@ -1884,6 +1884,7 @@
         "study_structure": "Study structure",
         "cohorts": "Cohorts",
         "subjects": "subjects",
+        "subjects_count": "{count} subjects",
         "total_subjects": " subjects in total per cohort",
         "source_var": "Source variable",
         "source_var_desc": "Source variable description"
@@ -3784,7 +3785,8 @@
         "timeline_preview": "Time line preview",
         "add_visit": "Add visit",
         "save_visit": "Save visit",
-        "cancel_editing": "Cancel editing"
+        "cancel_editing": "Cancel editing",
+        "visit_window_unit": "Visit window, Unit"
     },
     "GroupStudyVisits": {
         "title": "Group selected visits together",

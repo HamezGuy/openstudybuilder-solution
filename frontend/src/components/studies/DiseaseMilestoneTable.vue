@@ -59,6 +59,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('DiseaseMilestoneForm.add_title')"
           @click="createDiseaseMilestone()"
         >
           <v-icon>mdi-plus</v-icon>
@@ -141,7 +142,8 @@ const accessGuard = useAccessGuard()
 const table = ref()
 const confirm = ref()
 
-const actions = [
+// The row actions and the columns are worded when drawn, so they follow a language change.
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -163,8 +165,8 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   {
@@ -181,7 +183,7 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const historyItems = ref([])
 const selectedDiseaseMilestone = ref(null)
 const showForm = ref(false)
@@ -215,11 +217,11 @@ function fetchDiseaseMilestones(filters, options, filtersUpdated) {
     })
 }
 
+// Yes and No are worded when the history shows them, so an open history follows a language change.
 function formatItems(items) {
   const result = []
   for (const item of items) {
-    item.repetition_indicator = dataFormating.yesno(item.repetition_indicator)
-    result.push(item)
+    result.push(dataFormating.yesnoField(item, 'repetition_indicator'))
   }
   return result
 }

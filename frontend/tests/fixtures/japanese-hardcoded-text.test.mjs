@@ -85,6 +85,15 @@ const LIVE_LANGUAGE = [
   'components/tools/ActionsMenu.vue',
   'components/tools/CTTermDisplay.vue',
   'components/tools/CTCodelistTermDisplay.vue',
+  // The rest of the study structure page: the overview's participant counts, the study visits, the design matrix
+  // with its cell editor and the disease milestones, and the Yes/No wording of the rows their histories keep.
+  'components/studies/StudyStructureOverview.vue',
+  'components/studies/StudyStructureCohortCell.vue',
+  'components/studies/StudyVisitTable.vue',
+  'components/studies/DesignMatrixTable.vue',
+  'components/tools/ElementsDropdownList.vue',
+  'components/studies/DiseaseMilestoneTable.vue',
+  'utils/dataFormating.js',
 ]
 
 // Finished screens and the modules that supply their labels.

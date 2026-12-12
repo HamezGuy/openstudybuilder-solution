@@ -33,6 +33,7 @@
                   hide-details
                   focused
                   class="mt-2 mb-2"
+                  :aria-label="$t('StudyVisitForm.time_unit')"
                   @update:model-value="updatePreferredTimeUnit"
                 >
                   <v-radio :label="$t('_global.day')" value="day" />
@@ -139,6 +140,7 @@
             studiesGeneralStore.selectedStudyVersion !== null
           "
           data-cy="add-visit"
+          :aria-label="$t('StudyVisitTable.add_visit')"
           @click.stop="openForm"
         >
           <v-icon>mdi-plus</v-icon>
@@ -158,6 +160,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('_global.edit_in_table')"
           @click.stop="openEditMode"
         >
           <v-icon>mdi-pencil-outline</v-icon>
@@ -184,6 +187,7 @@
         >
           <v-checkbox
             v-model="item.is_soa_milestone"
+            :aria-label="$t('StudyVisitForm.soa_milestone')"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="disableOthers(item)"
           />
@@ -212,6 +216,7 @@
             item-title="epoch_name"
             item-value="uid"
             :items="getFilteredPeriods(item)"
+            :aria-label="$t('StudyVisitForm.study_epoch')"
             class="epochCellWidth"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="disableOthers(item)"
@@ -229,6 +234,7 @@
             :items="visitClasses"
             item-title="label"
             item-value="value"
+            :aria-label="$t('StudyVisitForm.visit_class')"
             class="cellWidth"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="
@@ -247,6 +253,7 @@
             :items="visitSubClasses"
             item-title="label"
             item-value="value"
+            :aria-label="$t('StudyVisitForm.visit_sub_class')"
             class="cellWidth"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="disableOthers(item)"
@@ -266,6 +273,7 @@
             :items="frequencies"
             item-title="sponsor_preferred_name"
             item-value="term_uid"
+            :aria-label="$t('StudyVisitForm.repeating_frequency')"
             :disabled="
               (item.disabled && itemsDisabled) ||
               item.visit_subclass !== visitConstants.SUBCLASS_REPEATING_VISIT
@@ -293,11 +301,13 @@
           <v-row class="wideCellWidth">
             <v-text-field
               v-model="item.min_visit_window_value"
+              :aria-label="$t('StudyVisitForm.visit_window_min')"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
             />
             <v-text-field
               v-model="item.max_visit_window_value"
+              :aria-label="$t('StudyVisitForm.visit_window_max')"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
             />
@@ -306,6 +316,7 @@
               :items="epochsStore.studyTimeUnits"
               item-title="name"
               item-value="uid"
+              :aria-label="$t('StudyVisitTable.visit_window_unit')"
               class="cellWidth"
               :disabled="item.disabled && itemsDisabled"
               @update:model-value="disableOthers(item)"
@@ -326,6 +337,7 @@
         <div v-if="editMode">
           <v-checkbox
             v-model="item.show_visit"
+            :aria-label="$t('StudyVisitForm.show_visit')"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="disableOthers(item)"
           />
@@ -342,6 +354,7 @@
             :items="epochAllocations"
             item-title="sponsor_preferred_name"
             item-value="term_uid"
+            :aria-label="$t('StudyVisitForm.epoch_allocation')"
             class="cellWidth"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="
@@ -358,10 +371,10 @@
       </template>
       <template #[`item.anchor_visit_in_group`]="{ item }">
         {{
-          item.visit_subclass ===
-          visitConstants.SUBCLASS_ANCHOR_VISIT_IN_GROUP_OF_SUBV
-            ? 'Yes'
-            : 'No'
+          $filters.yesno(
+            item.visit_subclass ===
+              visitConstants.SUBCLASS_ANCHOR_VISIT_IN_GROUP_OF_SUBV
+          )
         }}
       </template>
       <template #[`item.visit_subname`]="{ item }">
@@ -389,6 +402,7 @@
             <v-text-field
               v-model="item.time_value"
               width="60px"
+              :aria-label="$t('StudyVisitForm.time_value')"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
             />
@@ -397,6 +411,7 @@
               :items="epochsStore.studyTimeUnits"
               item-title="name"
               item-value="uid"
+              :aria-label="$t('StudyVisitForm.time_unit')"
               class="cellWidth"
               :disabled="item.disabled && itemsDisabled"
               @update:model-value="disableOthers(item)"
@@ -415,6 +430,7 @@
             :items="contactModes"
             item-title="sponsor_preferred_name"
             item-value="term_uid"
+            :aria-label="$t('StudyVisitForm.contact_mode')"
             :clearable="isUntimedVisit(item)"
             :placeholder="
               isUntimedVisit(item)
@@ -457,6 +473,7 @@
             :items="timeReferences"
             item-title="sponsor_preferred_name"
             item-value="term_uid"
+            :aria-label="$t('StudyVisitForm.time_reference')"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="
               (value) => updateNestedTermUid(item, 'time_reference', value)
@@ -469,6 +486,7 @@
             :items="anchorVisits"
             item-title="visit_name"
             item-value="uid"
+            :aria-label="$t('StudyVisitForm.time_reference')"
             :disabled="item.disabled && itemsDisabled"
             @update:model-value="disableOthers(item)"
           />
@@ -490,6 +508,7 @@
           <v-row>
             <v-text-field
               v-model="item.description"
+              :aria-label="$t('StudyVisitForm.visit_description')"
               class="cellWidth"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
@@ -505,6 +524,7 @@
           <v-row>
             <v-text-field
               v-model="item.start_rule"
+              :aria-label="$t('StudyVisitForm.visit_start_rule')"
               class="cellWidth"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
@@ -520,6 +540,7 @@
           <v-row>
             <v-text-field
               v-model="item.end_rule"
+              :aria-label="$t('StudyVisitForm.visit_stop_rule')"
               class="cellWidth"
               :disabled="item.disabled && itemsDisabled"
               @input="disableOthers(item)"
@@ -558,6 +579,7 @@
             variant="outlined"
             color="nnBaseBlue"
             icon="mdi-content-save-outline"
+            :aria-label="$t('StudyVisitTable.save_visit')"
             :loading="savingVisit"
             @click="saveVisit(item)"
           />
@@ -566,6 +588,7 @@
             variant="outlined"
             color="nnBaseBlue"
             icon="mdi-close"
+            :aria-label="$t('StudyVisitTable.cancel_editing')"
             :disabled="savingVisit"
             @click="cancelVisitEditing"
           />
@@ -640,14 +663,16 @@ import { useI18n } from 'vue-i18n'
 
 const notificationHub = inject('notificationHub')
 const roles = inject('roles')
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const epochsStore = useEpochsStore()
 const accessGuard = useAccessGuard()
 const studiesGeneralStore = useStudiesGeneralStore()
 const tableRef = ref()
 const confirmRef = ref()
+const editMode = ref(false)
 
-const actions = ref([
+// The row actions, the columns and the visit class lists are worded when drawn, so they follow a language change.
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -690,7 +715,7 @@ const actions = ref([
     click: openVisitHistory,
   },
 ])
-const headers = ref([
+const defaultColumns = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('StudyVisitForm.study_epoch'),
@@ -759,76 +784,7 @@ const headers = ref([
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('StudyVisitForm.modified_user'), key: 'author_username' },
 ])
-const defaultColumns = ref([
-  { title: '', key: 'actions', width: '1%' },
-  {
-    title: t('StudyVisitForm.study_epoch'),
-    key: 'study_epoch.sponsor_preferred_name',
-  },
-  {
-    title: t('StudyVisitForm.visit_type'),
-    key: 'visit_type.sponsor_preferred_name',
-  },
-  { title: t('StudyVisitForm.soa_milestone'), key: 'is_soa_milestone' },
-  { title: t('StudyVisitForm.visit_class'), key: 'visit_class' },
-  { title: t('StudyVisitForm.visit_sub_class'), key: 'visit_subclass' },
-  {
-    title: t('StudyVisitForm.time_reference'),
-    key: 'time_reference.sponsor_preferred_name',
-  },
-  {
-    title: t('StudyVisitForm.repeating_frequency'),
-    key: 'repeating_frequency_name',
-  },
-  { title: t('StudyVisitForm.visit_name'), key: 'visit_name' },
-  {
-    title: t('StudyVisitForm.anchor_visit_in_group'),
-    key: 'anchor_visit_in_group',
-  },
-  { title: t('StudyVisitForm.visit_group'), key: 'visit_subname' },
-  {
-    title: t('StudyVisitForm.global_anchor_visit'),
-    key: 'is_global_anchor_visit',
-  },
-  {
-    title: t('StudyVisitForm.contact_mode'),
-    key: 'visit_contact_mode.sponsor_preferred_name',
-  },
-  { title: t('StudyVisitForm.time_value'), key: 'time_value' },
-  { title: t('StudyVisitForm.visit_number'), key: 'visit_number' },
-  {
-    title: t('StudyVisitForm.unique_visit_number'),
-    key: 'unique_visit_number',
-  },
-  { title: t('StudyVisitForm.visit_short_name'), key: 'visit_short_name' },
-  {
-    title: t('StudyVisitForm.study_duration_days'),
-    key: 'study_duration_days_label',
-  },
-  {
-    title: t('StudyVisitForm.study_duration_weeks'),
-    key: 'study_duration_weeks_label',
-  },
-  { title: t('StudyVisitForm.visit_window'), key: 'visit_window' },
-  {
-    title: t('StudyVisitForm.collapsible_visit'),
-    key: 'consecutive_visit_group',
-  },
-  { title: t('StudyVisitForm.show_visit'), key: 'show_visit' },
-  { title: t('StudyVisitForm.visit_description'), key: 'description' },
-  {
-    title: t('StudyVisitForm.epoch_allocation'),
-    key: 'epoch_allocation.sponsor_preferred_name',
-  },
-  { title: t('StudyVisitForm.visit_start_rule'), key: 'start_rule' },
-  { title: t('StudyVisitForm.visit_stop_rule'), key: 'end_rule' },
-  { title: t('StudyVisitForm.study_day_label'), key: 'study_day_label' },
-  { title: t('StudyVisitForm.study_week_label'), key: 'study_week_label' },
-  { title: t('StudyVisitForm.week_in_study'), key: 'week_in_study_label' },
-  { title: t('_global.modified'), key: 'start_date' },
-  { title: t('StudyVisitForm.modified_user'), key: 'author_username' },
-])
-const editHeaders = ref([
+const editHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('StudyVisitForm.study_epoch'),
@@ -869,6 +825,10 @@ const editHeaders = ref([
   { title: t('StudyVisitForm.visit_start_rule'), key: 'start_rule' },
   { title: t('StudyVisitForm.visit_stop_rule'), key: 'end_rule' },
 ])
+// Edit mode shows its own, shorter set of columns.
+const headers = computed(() =>
+  editMode.value ? editHeaders.value : defaultColumns.value
+)
 const headersHolder = ref([])
 const preferredTimeUnit = ref(studyConstants.STUDY_TIME_UNIT_DAY)
 const preferredTimeUnits = ref([])
@@ -950,11 +910,19 @@ const lineChartOptions = ref({
       },
       scaleLabel: {
         display: true,
-        labelString: t('StudyVisitTable.study_day'),
+        labelString: axisTitle(),
       },
     },
   },
   indexAxis: 'y',
+})
+// The time line's axis name follows a language change, from the visits already read: the chart is not rebuilt.
+watch(locale, () => {
+  const axis = lineChartOptions.value.scales.x
+  axis.scaleLabel.labelString = axisTitle()
+  if (axis.title !== undefined) {
+    axis.title = axisTitle()
+  }
 })
 const barChartDatasets = ref({
   datasets: [],
@@ -965,7 +933,6 @@ const lineChartDatasets = ref({
 const chartsKey = ref(0)
 const barChartKey = ref(0)
 const duplicateForm = ref(false)
-const editMode = ref(false)
 const contactModes = ref([])
 const itemsDisabled = ref(false)
 const timeReferences = ref([])
@@ -977,7 +944,7 @@ const frequencies = ref([])
 const epochAllocations = ref([])
 const tableLoading = ref(false)
 const savingVisit = ref(false)
-const visitClasses = [
+const visitClasses = computed(() => [
   {
     label: t('StudyVisitForm.scheduled_visit'),
     value: visitConstants.CLASS_SINGLE_VISIT,
@@ -998,8 +965,8 @@ const visitClasses = [
     label: t('StudyVisitForm.manually_defined_visit'),
     value: visitConstants.CLASS_MANUALLY_DEFINED_VISIT,
   },
-]
-const visitSubClasses = [
+])
+const visitSubClasses = computed(() => [
   {
     label: t('StudyVisitForm.single_visit'),
     value: visitConstants.SUBCLASS_SINGLE_VISIT,
@@ -1016,7 +983,7 @@ const visitSubClasses = [
     label: t('StudyVisitForm.additional_sub_visit'),
     value: visitConstants.SUBCLASS_ADDITIONAL_SUBVISIT_IN_A_GROUP_OF_SUBV,
   },
-]
+])
 
 const anchorVisits = computed(() => {
   return epochsStore.studyVisits.filter(
@@ -1119,11 +1086,20 @@ onMounted(async () => {
 })
 
 function getVisitClassLabel(visitClass) {
-  return visitClasses.find((c) => c.value === visitClass).label
+  return visitClasses.value.find((c) => c.value === visitClass).label
 }
 
 function getVisitSubClassLabel(visitSubClass) {
-  return visitSubClasses.find((c) => c.value === visitSubClass)?.label || ''
+  return (
+    visitSubClasses.value.find((c) => c.value === visitSubClass)?.label || ''
+  )
+}
+
+// The name of the time line's axis in the chosen time unit.
+function axisTitle() {
+  return preferredTimeUnit.value === studyConstants.STUDY_TIME_UNIT_DAY
+    ? t('StudyVisitTable.study_day')
+    : t('StudyVisitTable.study_week')
 }
 
 function getTimeLineVisits() {
@@ -1161,10 +1137,9 @@ function transformItems(items) {
   for (const item of items) {
     const newItem = { ...item }
     newItem.study_epoch_uid = getStudyEpochName(newItem.study_epoch_uid)
-    newItem.is_global_anchor_visit = dataFormating.yesno(
-      newItem.is_global_anchor_visit
-    )
-    newItem.show_visit = dataFormating.yesno(newItem.show_visit)
+    // Yes and No are worded when the history shows them, so an open history follows a language change.
+    dataFormating.yesnoField(newItem, 'is_global_anchor_visit')
+    dataFormating.yesnoField(newItem, 'show_visit')
     newItem.visit_window = `${item.min_visit_window_value} / ${item.max_visit_window_value} ${getUnitName(item.visit_window_unit_uid)}`
     result.push(newItem)
   }
@@ -1173,7 +1148,6 @@ function transformItems(items) {
 
 function openEditMode() {
   headersHolder.value = tableRef.value.selectedColumns
-  headers.value = editHeaders.value
   editMode.value = true
 }
 
@@ -1181,8 +1155,14 @@ function closeEditMode() {
   tableRef.value.filterTable()
   editMode.value = false
   itemsDisabled.value = false
-  headers.value = defaultColumns.value
-  tableRef.value.setExternalColumns(headersHolder.value)
+  // The columns chosen before edit mode, worded in the current language (it may have changed meanwhile).
+  tableRef.value.setExternalColumns(
+    headersHolder.value.map(
+      (column) =>
+        defaultColumns.value.find((header) => header.key === column.key) ??
+        column
+    )
+  )
 }
 
 function disableOthers(item) {
@@ -1420,18 +1400,15 @@ function buildChart() {
     const lastVisitDay =
       timeLineVisits.value[timeLineVisits.value.length - 1].study_day_number
     let minXvalue
-    let label
     let stepSize
     if (preferredTimeUnit.value === studyConstants.STUDY_TIME_UNIT_DAY) {
       minXvalue = timeLineVisits.value[0].study_day_number
-      label = t('StudyVisitTable.study_day')
       stepSize = 7 * Math.ceil(lastVisitDay / 100)
     } else {
       minXvalue = timeLineVisits.value[0].study_week_number
-      label = t('StudyVisitTable.study_week')
       stepSize = 1
     }
-    lineChartOptions.value.scales.x.title = label
+    lineChartOptions.value.scales.x.title = axisTitle()
     barChartOptions.value.scales.x.max = Math.round(maxXvalue) + 2
     lineChartOptions.value.scales.x.max = Math.round(maxXvalue) + 2
     barChartOptions.value.scales.x.min =

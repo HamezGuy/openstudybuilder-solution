@@ -1883,6 +1883,7 @@
     "study_structure": "試験構造",
     "cohorts": "コホート",
     "subjects": "名",
+    "subjects_count": "{count}名",
     "total_subjects": "名（コホートあたりの合計）",
     "source_var": "ソース変数",
     "source_var_desc": "ソース変数の説明"
@@ -3783,7 +3784,8 @@
     "timeline_preview": "タイムラインのプレビュー",
     "add_visit": "来院を追加",
     "save_visit": "来院を保存",
-    "cancel_editing": "編集をキャンセル"
+    "cancel_editing": "編集をキャンセル",
+    "visit_window_unit": "来院許容期間（単位）"
   },
   "GroupStudyVisits": {
     "title": "選択した来院をグループ化",

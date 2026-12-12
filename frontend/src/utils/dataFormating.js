@@ -37,6 +37,18 @@ function yesno(value) {
   return value ? i18n.t('_global.yes') : i18n.t('_global.no')
 }
 
+// Turns a row's field into Yes or No for the value as read, worded each time the field is read, so a table that
+// keeps the row (an open history, its download) follows a language change. Returns the row.
+function yesnoField(row, field) {
+  const value = row[field]
+  Object.defineProperty(row, field, {
+    get: () => yesno(value),
+    enumerable: true,
+    configurable: true,
+  })
+  return row
+}
+
 function substances(value) {
   return value
     .map((item) => `${item.substance_name} (${item.substance_unii})`)
@@ -92,6 +104,7 @@ export default {
   pharmacologicalClasses,
   substances,
   yesno,
+  yesnoField,
   names,
   terms,
   itemNames,

@@ -166,8 +166,11 @@
                         v-if="arm.number_of_subjects != null"
                         class="text-body-medium text-gray"
                       >
-                        {{ arm.number_of_subjects }}
-                        {{ $t('StudyStructureOverview.subjects') }}
+                        {{
+                          $t('StudyStructureOverview.subjects_count', {
+                            count: arm.number_of_subjects,
+                          })
+                        }}
                       </div>
                     </td>
                     <td>
@@ -178,8 +181,11 @@
                         v-if="branchArm.number_of_subjects != null"
                         class="text-body-medium text-gray"
                       >
-                        {{ branchArm.number_of_subjects }}
-                        {{ $t('StudyStructureOverview.subjects') }}
+                        {{
+                          $t('StudyStructureOverview.subjects_count', {
+                            count: branchArm.number_of_subjects,
+                          })
+                        }}
                       </div>
                     </td>
                     <StudyStructureCohortCell
@@ -210,8 +216,11 @@
                         v-if="arm.number_of_subjects != null"
                         class="text-body-medium text-gray"
                       >
-                        {{ arm.number_of_subjects }}
-                        {{ $t('StudyStructureOverview.subjects') }}
+                        {{
+                          $t('StudyStructureOverview.subjects_count', {
+                            count: arm.number_of_subjects,
+                          })
+                        }}
                       </div>
                     </td>
                     <td />

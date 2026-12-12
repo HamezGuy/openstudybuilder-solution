@@ -18,6 +18,8 @@ const catalog = (language) =>
   )
 const EN = catalog('en')
 const JA = catalog('ja')
+const fill = (message, values) =>
+  message.replace(/\{(\w+)\}/g, (_, name) => String(values[name]))
 
 function labels(messages) {
   const s = messages.StudyStructureOverview
@@ -37,6 +39,7 @@ function labels(messages) {
     epochs: s.epochs,
     failed: s.design_load_failed,
     retry: messages._global.retry,
+    subjectsCount: s.subjects_count,
   }
 }
 
@@ -92,7 +95,12 @@ test('the study structure overview reads in Japanese and English and keeps serve
           { arm_uid: 'Arm_2', name: '試験群B（プラセボ）', number_of_subjects: 10 },
         ] })
       },
-      getAllCohorts(uid, options) { return read('getAllCohorts', { items: [], total: options.page_size === 1 ? undefined : 0 }) },
+      // The count read gives no total (the metric is unavailable); the table read gives one cohort of the first arm.
+      getAllCohorts(uid, options) {
+        return read('getAllCohorts', options.page_size === 1 ? { items: [], total: undefined } : { items: [
+          { cohort_uid: 'Cohort_1', name: 'Cohort <1>', number_of_subjects: 6, arm_roots: [{ arm_uid: 'Arm_1' }] },
+        ], total: 1 })
+      },
       getStudyEpochs() { return read('getStudyEpochs', { items: [
         { uid: 'Epoch_1', epoch_name: 'Screening <V01>' },
         { uid: 'Epoch_2', epoch_name: '治療期' },
@@ -164,6 +172,10 @@ test('the study structure overview reads in Japanese and English and keeps serve
   assert.equal(ja.unavailable, '利用不可')
   assert.equal(ja.arms, '試験群')
   for (const key of Object.keys(ja)) assert.notEqual(ja[key], en[key], key)
+  // A count of participants is one message; the English reads as before (number, space, word).
+  assert.equal(fill(en.subjectsCount, { count: 12 }), '12 subjects')
+  const counts = (expected) =>
+    [12, 10, 6].map((count) => fill(expected.subjectsCount, { count }))
 
   // Error state and recovery, in Japanese.
   await expect(page.getByText(ja.failed)).toBeVisible()
@@ -188,6 +200,9 @@ test('the study structure overview reads in Japanese and English and keeps serve
   await expect(table.getByText('Screening <V01>')).toBeVisible()
   await expect(table.getByText('Run-in & wash-out')).toBeVisible()
   await expect(table.getByText('試験群B（プラセボ）')).toBeVisible()
+  await expect(table.getByText('Cohort <1>', { exact: true })).toBeVisible()
+  for (const count of counts(ja))
+    await expect(table.getByText(count, { exact: true })).toBeVisible()
   await expect(page.getByText('Parallel', { exact: true })).toBeVisible()
   await expect(page.getByText('Cohort', { exact: true })).toBeVisible()
   await expect(page.getByText(ja.designClass)).toBeVisible()
@@ -218,6 +233,8 @@ test('the study structure overview reads in Japanese and English and keeps serve
     await expect(page.getByText(expected.designClass)).toBeVisible()
     await expect(page.getByText('Arm <b>A</b> & "PINE"')).toBeVisible()
     await expect(page.getByText('Cohort', { exact: true })).toBeVisible()
+    for (const count of counts(expected))
+      await expect(page.getByText(count, { exact: true })).toBeVisible()
     assert.equal(await page.locator('details').evaluate((d) => d.open), true)
   }
   assert.equal(

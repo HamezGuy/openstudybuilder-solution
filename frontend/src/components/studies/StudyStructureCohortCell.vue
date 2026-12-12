@@ -3,7 +3,11 @@
     <div v-for="cohort in visible" :key="cohort.cohort_uid" class="mb-1">
       <div class="text-body-large line-height-125">{{ cohort.name }}</div>
       <div v-if="cohort.number_of_subjects != null" class="text-body-medium text-gray">
-        {{ cohort.number_of_subjects }} {{ $t('StudyStructureOverview.subjects') }}
+        {{
+          $t('StudyStructureOverview.subjects_count', {
+            count: cohort.number_of_subjects,
+          })
+        }}
       </div>
     </div>
   </td>
