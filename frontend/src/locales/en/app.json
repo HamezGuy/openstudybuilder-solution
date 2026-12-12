@@ -4038,7 +4038,9 @@
         "activity_status": "Activity status",
         "no_requested_in_batch_info": "Requested activity updates are not included in this list.",
         "accept_instance": "Accept {instance}",
-        "decline_instance": "Decline {instance}"
+        "decline_instance": "Decline {instance}",
+        "accept_activity": "Accept {activity}",
+        "decline_activity": "Decline {activity}"
     },
     "StudyActivityTable": {
         "study_activity": "Study Activity",
@@ -4193,7 +4195,13 @@
         "soa_group_required_info": "Every selected Activity needs SoA Group",
         "use_the_same_group": "Use the same SoA group for all",
         "exchanging_placeholder": "You are exchanging placeholder",
-        "exchanging_study_activity": "You are exchanging study activity"
+        "exchanging_study_activity": "You are exchanging study activity",
+        "exchanging_placeholder_heading": "You are exchanging placeholder:",
+        "exchanging_study_activity_heading": "You are exchanging study activity:",
+        "exchange_soa_group": "SoA group: {name}",
+        "exchange_activity_group": "Activity group: {name}",
+        "exchange_activity_subgroup": "Activity subgroup: {name}",
+        "exchange_activity": "Activity: {name}"
     },
     "StudyActivityEditForm": {
         "title": "Edit study activity",

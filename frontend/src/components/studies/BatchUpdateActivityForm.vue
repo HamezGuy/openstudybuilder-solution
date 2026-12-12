@@ -48,6 +48,9 @@
                   v-if="item.show_activity_in_protocol_flowchart"
                   v-bind="props"
                   class="ml-2"
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="$t('StudyActivityUpdateForms.visible_in_soa')"
                 >
                   mdi-eye-outline
                 </v-icon>
@@ -85,6 +88,11 @@
                       v-if="item.show_activity_group_in_protocol_flowchart"
                       v-bind="props"
                       class="ml-2"
+                      role="img"
+                      aria-hidden="false"
+                      :aria-label="
+                        $t('StudyActivityUpdateForms.visible_in_soa')
+                      "
                     >
                       mdi-eye-outline
                     </v-icon>
@@ -117,7 +125,15 @@
                     v-if="item.show_activity_group_in_protocol_flowchart"
                     v-bind="props"
                   >
-                    <v-icon>mdi-eye-outline</v-icon>
+                    <v-icon
+                      role="img"
+                      aria-hidden="false"
+                      :aria-label="
+                        $t('StudyActivityUpdateForms.visible_in_soa')
+                      "
+                    >
+                      mdi-eye-outline
+                    </v-icon>
                   </div>
                 </template>
                 <span>{{ $t('StudyActivityUpdateForms.visible_in_soa') }}</span>
@@ -151,6 +167,9 @@
                     v-if="item.show_activity_group_in_protocol_flowchart"
                     v-bind="props"
                     class="ml-2"
+                    role="img"
+                    aria-hidden="false"
+                    :aria-label="$t('StudyActivityUpdateForms.visible_in_soa')"
                   >
                     mdi-eye-outline
                   </v-icon>
@@ -205,6 +224,9 @@
                     v-if="item.show_activity_subgroup_in_protocol_flowchart"
                     v-bind="props"
                     class="ml-2"
+                    role="img"
+                    aria-hidden="false"
+                    :aria-label="$t('StudyActivityUpdateForms.visible_in_soa')"
                   >
                     mdi-eye-outline
                   </v-icon>
@@ -234,7 +256,15 @@
                     v-if="item.show_activity_subgroup_in_protocol_flowchart"
                     v-bind="props"
                   >
-                    <v-icon>mdi-eye-outline</v-icon>
+                    <v-icon
+                      role="img"
+                      aria-hidden="false"
+                      :aria-label="
+                        $t('StudyActivityUpdateForms.visible_in_soa')
+                      "
+                    >
+                      mdi-eye-outline
+                    </v-icon>
                   </div>
                 </template>
                 <span>{{ $t('StudyActivityUpdateForms.visible_in_soa') }}</span>
@@ -265,6 +295,9 @@
                     v-if="item.show_activity_subgroup_in_protocol_flowchart"
                     v-bind="props"
                     class="ml-2"
+                    role="img"
+                    aria-hidden="false"
+                    :aria-label="$t('StudyActivityUpdateForms.visible_in_soa')"
                   >
                     mdi-eye-outline
                   </v-icon>
@@ -333,6 +366,12 @@
               "
               :active="item.accept"
               active-color="nnBaseBlue"
+              :aria-pressed="Boolean(item.accept)"
+              :aria-label="
+                $t('StudyActivityUpdateForms.accept_activity', {
+                  activity: item.latest_activity.name,
+                })
+              "
               @click="
                 (item.accept
                   ? removeFromPayload(item)
@@ -350,6 +389,12 @@
               rounded
               :active="item.decline"
               active-color="error"
+              :aria-pressed="Boolean(item.decline)"
+              :aria-label="
+                $t('StudyActivityUpdateForms.decline_activity', {
+                  activity: item.latest_activity.name,
+                })
+              "
               @click="
                 (item.decline
                   ? removeFromPayload(item)
@@ -370,7 +415,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import HorizontalStepperForm from '@/components/tools/HorizontalStepperForm.vue'
@@ -395,16 +440,18 @@ const stepper = ref()
 const loading = ref(false)
 const payloadActivities = ref([])
 
-const updateSteps = [
+// The step and column titles are worded each time they are read, so they follow a language change; the step
+// stays by its name and the columns by their keys.
+const updateSteps = computed(() => [
   { name: 'review', title: t('StudyActivityUpdateForms.review_changes') },
-]
-const updateHeaders = [
+])
+const updateHeaders = computed(() => [
   { title: t('StudyActivityUpdateForms.activity_name'), key: 'name' },
   { title: t('StudyActivityUpdateForms.activity_group'), key: 'group' },
   { title: t('StudyActivityUpdateForms.activity_subgroup'), key: 'subgroup' },
   { title: t('StudyActivityUpdateForms.activity_status'), key: 'status' },
   { title: '', key: 'actions' },
-]
+])
 
 onMounted(() => {
   getStudyActivitiesForUpdate()

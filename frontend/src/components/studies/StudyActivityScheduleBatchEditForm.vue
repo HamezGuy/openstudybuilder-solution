@@ -57,6 +57,7 @@ import StudyActivitySelectionBaseForm from './StudyActivitySelectionBaseForm.vue
 import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import visitConstants from '@/constants/visits'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const notificationHub = inject('notificationHub')
 const formRules = inject('formRules')
@@ -86,6 +87,9 @@ const flowchartGroups = ref([])
 const selectedFlowchartGroup = ref(null)
 const baseForm = ref()
 const observer = ref()
+// A validation message already shown follows a language change: this form sits inside the selection form, so the
+// dialog frame does not reach it.
+useValidationLanguage(() => observer.value)
 
 onMounted(() => {
   terms.getTermsByCodelist('flowchartGroups').then((resp) => {

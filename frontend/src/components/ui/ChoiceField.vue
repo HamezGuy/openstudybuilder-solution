@@ -7,7 +7,11 @@
     <label>{{ label }}</label>
   </div>
   <div>
-    <v-radio-group v-model="currentChoice" :inline="inline">
+    <v-radio-group
+      v-model="currentChoice"
+      :inline="inline"
+      :aria-label="label || undefined"
+    >
       <div
         v-for="(choice, index) in choices"
         :key="`choice-${index}`"
@@ -21,7 +25,7 @@
       >
         <div class="d-flex align-start">
           <div class="mr-2">
-            <v-radio :value="choice.value" />
+            <v-radio :value="choice.value" :aria-label="choice.title" />
           </div>
           <div class="pt-1">
             <div class="text-nnTrueBlue mb-2 font-weight-bold title">

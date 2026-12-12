@@ -116,11 +116,13 @@
 </template>
 
 <script>
+import { getCurrentInstance } from 'vue'
 import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import activities from '@/api/activities'
 import HelpButton from '@/components/tools/HelpButton.vue'
 import { useFeatureFlagsStore } from '@/stores/feature-flags'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 export default {
   components: {
@@ -136,6 +138,9 @@ export default {
   emits: ['close', 'updated'],
   setup() {
     const featureFlagsStore = useFeatureFlagsStore()
+    // A validation message already shown follows a language change (this form is not drawn by a dialog frame).
+    const instance = getCurrentInstance()
+    useValidationLanguage(() => instance?.proxy?.$refs?.observer)
     return { featureFlagsStore }
   },
   data() {

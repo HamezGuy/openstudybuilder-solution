@@ -10,7 +10,10 @@
     @save="submit"
   >
     <template #[`step.creationMode`]>
-      <v-radio-group v-model="creationMode">
+      <v-radio-group
+        v-model="creationMode"
+        :aria-label="$t('StudyActivityForm.creation_mode_title')"
+      >
         <v-radio
           :label="$t('StudyActivityForm.select_from_studies')"
           value="selectFromStudies"
@@ -58,104 +61,25 @@
           <v-card-text class="pa-4">
             <div class="d-flex align-center flex-wrap ga-2">
               <span class="text-body-medium font-weight-medium mr-2">
-                {{
-                  isExchangeActivityFromRequestLibrary
-                    ? $t('StudyActivityForm.exchanging_placeholder')
-                    : $t('StudyActivityForm.exchanging_study_activity')
-                }}:
+                {{ exchangeHeading }}
               </span>
               <div
-                v-if="exchangeActivityData.study_soa_group"
+                v-for="line in exchangeLines"
+                :key="line.key"
                 class="d-flex align-center ga-1"
               >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivityForm.flowchart_group') }}:
-                  {{ exchangeActivityData.study_soa_group.soa_group_term_name }}
-                </span>
+                <span class="text-body-medium">{{ line.text }}</span>
                 <v-icon
-                  :icon="
-                    exchangeActivityData.show_soa_group_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_soa_group_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
+                  :icon="line.shown ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                  :color="line.shown ? 'success' : undefined"
                   size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.study_activity_group"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity_group') }}:
-                  {{
-                    exchangeActivityData.study_activity_group
-                      .activity_group_name
-                  }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_group_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="
+                    line.shown
+                      ? $t('DetailedFlowchart.shown_in_protocol_soa')
+                      : $t('DetailedFlowchart.hidden_in_protocol_soa')
                   "
-                  :color="
-                    exchangeActivityData.show_activity_group_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.study_activity_subgroup"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity_sub_group') }}:
-                  {{
-                    exchangeActivityData.study_activity_subgroup
-                      .activity_subgroup_name
-                  }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_subgroup_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_activity_subgroup_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.activity"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity') }}:
-                  {{ exchangeActivityData.activity.name }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_activity_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
                 />
               </div>
             </div>
@@ -199,6 +123,7 @@
               icon="mdi-content-copy"
               color="nnWhite"
               :title="$t('StudyActivityForm.copy_all_activities')"
+              :aria-label="$t('StudyActivityForm.copy_all_activities')"
               variant="text"
               @click="selectAllStudyActivities()"
             />
@@ -213,6 +138,11 @@
             <v-checkbox-btn
               :model-value="isSelected(internalItem)"
               data-cy="select-activity"
+              :aria-label="
+                $t('ActivityInstancePicker.select_instance', {
+                  name: internalItem.raw.activity?.name,
+                })
+              "
               :disabled="
                 isStudyActivitySelected(internalItem.raw) ||
                 !isGroupingValid(internalItem.raw) ||
@@ -235,7 +165,9 @@
             <div v-if="item.activity && item.activity.synonyms">
               {{
                 item.activity.synonyms.length > 0
-                  ? item.activity.synonyms.join(', ')
+                  ? item.activity.synonyms.join(
+                      $t('StudyMetadataSummary.value_separator')
+                    )
                   : '-'
               }}
             </div>
@@ -261,104 +193,25 @@
           <v-card-text class="pa-4">
             <div class="d-flex align-center flex-wrap ga-2">
               <span class="text-body-medium font-weight-medium mr-2">
-                {{
-                  isExchangeActivityFromRequestLibrary
-                    ? $t('StudyActivityForm.exchanging_placeholder')
-                    : $t('StudyActivityForm.exchanging_study_activity')
-                }}:
+                {{ exchangeHeading }}
               </span>
               <div
-                v-if="exchangeActivityData.study_soa_group"
+                v-for="line in exchangeLines"
+                :key="line.key"
                 class="d-flex align-center ga-1"
               >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivityForm.flowchart_group') }}:
-                  {{ exchangeActivityData.study_soa_group.soa_group_term_name }}
-                </span>
+                <span class="text-body-medium">{{ line.text }}</span>
                 <v-icon
-                  :icon="
-                    exchangeActivityData.show_soa_group_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_soa_group_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
+                  :icon="line.shown ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                  :color="line.shown ? 'success' : undefined"
                   size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.study_activity_group"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity_group') }}:
-                  {{
-                    exchangeActivityData.study_activity_group
-                      .activity_group_name
-                  }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_group_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="
+                    line.shown
+                      ? $t('DetailedFlowchart.shown_in_protocol_soa')
+                      : $t('DetailedFlowchart.hidden_in_protocol_soa')
                   "
-                  :color="
-                    exchangeActivityData.show_activity_group_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.study_activity_subgroup"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity_sub_group') }}:
-                  {{
-                    exchangeActivityData.study_activity_subgroup
-                      .activity_subgroup_name
-                  }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_subgroup_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_activity_subgroup_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
-                />
-              </div>
-              <div
-                v-if="exchangeActivityData.activity"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">
-                  {{ $t('StudyActivity.activity') }}:
-                  {{ exchangeActivityData.activity.name }}
-                </span>
-                <v-icon
-                  :icon="
-                    exchangeActivityData.show_activity_in_protocol_flowchart
-                      ? 'mdi-eye-outline'
-                      : 'mdi-eye-off-outline'
-                  "
-                  :color="
-                    exchangeActivityData.show_activity_in_protocol_flowchart
-                      ? 'success'
-                      : undefined
-                  "
-                  size="small"
                 />
               </div>
             </div>
@@ -402,6 +255,7 @@
             />
             <v-autocomplete
               v-if="sameGroup"
+              ref="unifiedGroupField"
               v-model="unifiedGroup"
               :label="$t('StudyActivityForm.flowchart_group_title')"
               :items="flowchartGroups"
@@ -449,6 +303,7 @@
               color="nnWhite"
               data-cy="copy-all-activities"
               :title="$t('StudyActivityForm.copy_all_activities')"
+              :aria-label="$t('StudyActivityForm.copy_all_activities')"
               variant="text"
               @click="selectAllActivities()"
             />
@@ -463,6 +318,11 @@
             <v-checkbox-btn
               :model-value="isSelected(internalItem)"
               data-cy="select-activity"
+              :aria-label="
+                $t('ActivityInstancePicker.select_instance', {
+                  name: internalItem.raw.name,
+                })
+              "
               :disabled="
                 isActivitySelected(internalItem.raw) ||
                 isActivityNotFinal(internalItem.raw) ||
@@ -478,7 +338,7 @@
           <template #[`item.synonyms`]="{ item }">
             {{
               item.synonyms && item.synonyms.length > 0
-                ? item.synonyms.join(', ')
+                ? item.synonyms.join($t('StudyMetadataSummary.value_separator'))
                 : ''
             }}
           </template>
@@ -631,6 +491,7 @@
                   icon="mdi-content-copy"
                   color="nnWhite"
                   :title="$t('StudyActivityForm.copy_all_activities')"
+                  :aria-label="$t('StudyActivityForm.copy_all_activities')"
                   variant="text"
                   @click="selectAllActivities()"
                 />
@@ -644,6 +505,11 @@
               >
                 <v-checkbox-btn
                   :model-value="isSelected(internalItem)"
+                  :aria-label="
+                    $t('ActivityInstancePicker.select_instance', {
+                      name: internalItem.raw.name,
+                    })
+                  "
                   :disabled="
                     isActivitySelected(internalItem.raw) ||
                     isActivityNotFinal(internalItem.raw) ||
@@ -662,7 +528,9 @@
               <template #[`item.synonyms`]="{ item }">
                 {{
                   item.synonyms && item.synonyms.length > 0
-                    ? item.synonyms.join(', ')
+                    ? item.synonyms.join(
+                        $t('StudyMetadataSummary.value_separator')
+                      )
                     : '-'
                 }}
               </template>
@@ -695,6 +563,7 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 import ChoiceField from '@/components/ui/ChoiceField.vue'
 import StudySelectorField from '@/components/studies/StudySelectorField.vue'
 import { useFeatureFlagsStore } from '@/stores/feature-flags'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const notificationHub = inject('notificationHub')
 const featureFlagsStore = useFeatureFlagsStore()
@@ -728,7 +597,6 @@ const activitiesTotal = ref(0)
 const currentFlowchartGroup = ref(null)
 const flowchartGroups = ref([])
 const selectedStudy = ref(null)
-const steps = ref([])
 const studies = ref([])
 const selectedActivities = ref([])
 const studyActivities = ref([])
@@ -753,11 +621,14 @@ const selectedOnly = ref(false)
 const timeout = ref(null)
 const sameGroup = ref(false)
 const unifiedGroup = ref(null)
+const unifiedGroupField = ref()
 const stopLoading = ref(null)
 const isExchangeActivityFromRequestLibrary = ref(false)
 const exchangeActivityData = ref(null)
 
-const requestTypes = [
+// The choices, column titles and step titles are worded each time they are read, so they follow a language change;
+// the choices stay by their values, the columns by their keys and the steps by their names.
+const requestTypes = computed(() => [
   {
     value: true,
     title: t('StudyActivityForm.request_radio_title'),
@@ -768,9 +639,9 @@ const requestTypes = [
     title: t('StudyActivityForm.placeholder_radio_title'),
     help: t('StudyActivityForm.placeholder_radio_text'),
   },
-]
+])
 
-const activityHeaders = [
+const activityHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name', noFilter: true },
   {
     title: t('StudyActivityForm.flowchart_group'),
@@ -798,30 +669,29 @@ const activityHeaders = [
   { title: t('ActivityTable.synonyms'), key: 'synonyms' },
   { title: t('_global.abbreviation'), key: 'abbreviation' },
   { title: t('StudyActivity.data_collection'), key: 'is_data_collected' },
-]
+])
 
-const selectFromStudiesSteps = [
-  { name: 'creationMode', title: t('StudyActivityForm.creation_mode_title') },
-  {
-    name: 'selectFromStudies',
-    title: t('StudyActivityForm.select_from_studies_title'),
-  },
-]
-const selectFromLibrarySteps = [
-  { name: 'creationMode', title: t('StudyActivityForm.creation_mode_title') },
-  {
-    name: 'selectFromLibrary',
-    title: t('StudyActivityForm.select_from_library_title'),
-  },
-]
-const createPlaceholderSteps = [
-  { name: 'creationMode', title: t('StudyActivityForm.creation_mode_title') },
-  {
+// The second step follows the chosen method (any other value gives the placeholder step, as before).
+const steps = computed(() => {
+  const second = {
+    selectFromStudies: {
+      name: 'selectFromStudies',
+      title: t('StudyActivityForm.select_from_studies_title'),
+    },
+    selectFromLibrary: {
+      name: 'selectFromLibrary',
+      title: t('StudyActivityForm.select_from_library_title'),
+    },
+  }[creationMode.value] ?? {
     name: 'createPlaceholder',
     title: t('StudyActivityForm.create_placeholder'),
-  },
-]
-const studyActivityHeaders = [
+  }
+  return [
+    { name: 'creationMode', title: t('StudyActivityForm.creation_mode_title') },
+    second,
+  ]
+})
+const studyActivityHeaders = computed(() => [
   { title: t('StudyActivityForm.study_id'), key: 'study_id', noFilter: true },
   { title: t('_global.library'), key: 'activity.library_name', noFilter: true },
   {
@@ -846,7 +716,7 @@ const studyActivityHeaders = [
     title: t('StudyActivity.data_collection'),
     key: 'activity.is_data_collected',
   },
-]
+])
 const initialFilters = { status: [statuses.FINAL] }
 
 const title = computed(() => {
@@ -863,13 +733,59 @@ const successMessage = computed(() => {
   return t('StudyActivityForm.add_success')
 })
 
+// The study activity being exchanged, one line per level as read, each with whether that level is shown in the
+// protocol SoA.
+const exchangeHeading = computed(() =>
+  isExchangeActivityFromRequestLibrary.value
+    ? t('StudyActivityForm.exchanging_placeholder_heading')
+    : t('StudyActivityForm.exchanging_study_activity_heading')
+)
+const exchangeLines = computed(() => {
+  const data = exchangeActivityData.value
+  if (!data) {
+    return []
+  }
+  return [
+    data.study_soa_group && {
+      key: 'soa_group',
+      text: t('StudyActivityForm.exchange_soa_group', {
+        name: data.study_soa_group.soa_group_term_name,
+      }),
+      shown: data.show_soa_group_in_protocol_flowchart,
+    },
+    data.study_activity_group && {
+      key: 'activity_group',
+      text: t('StudyActivityForm.exchange_activity_group', {
+        name: data.study_activity_group.activity_group_name,
+      }),
+      shown: data.show_activity_group_in_protocol_flowchart,
+    },
+    data.study_activity_subgroup && {
+      key: 'activity_subgroup',
+      text: t('StudyActivityForm.exchange_activity_subgroup', {
+        name: data.study_activity_subgroup.activity_subgroup_name,
+      }),
+      shown: data.show_activity_subgroup_in_protocol_flowchart,
+    },
+    data.activity && {
+      key: 'activity',
+      text: t('StudyActivityForm.exchange_activity', {
+        name: data.activity.name,
+      }),
+      shown: data.show_activity_in_protocol_flowchart,
+    },
+  ].filter(Boolean)
+})
+
+// A validation message already shown on the placeholder step, or on the SoA group chosen for all, follows a
+// language change (the stepper rewords only the forms its getter returns).
+useValidationLanguage(() => [
+  createPlaceholderForm.value,
+  { items: unifiedGroupField.value ? [unifiedGroupField.value] : [] },
+])
+
 watch(creationMode, (value) => {
-  if (value === 'selectFromStudies') {
-    steps.value = selectFromStudiesSteps
-  } else if (value === 'selectFromLibrary') {
-    steps.value = selectFromLibrarySteps
-  } else {
-    steps.value = createPlaceholderSteps
+  if (value !== 'selectFromStudies' && value !== 'selectFromLibrary') {
     if (streamlinePlaceholders.value) {
       form.value.is_request_final = false
     }
@@ -913,8 +829,6 @@ watch(
   { immediate: true }
 )
 
-steps.value = selectFromLibrarySteps
-
 onMounted(() => {
   const filters = { 'name.status': { v: [statuses.FINAL] } }
   terms.getTermsByCodelist('flowchartGroups', null, filters).then((resp) => {
@@ -957,7 +871,6 @@ function close() {
   selectedActivities.value = []
   currentFlowchartGroup.value = null
   creationMode.value = 'selectFromLibrary'
-  steps.value = selectFromLibrarySteps
   selectedStudy.value = null
   form.value = {
     name: '',
@@ -1476,7 +1389,8 @@ async function submit() {
     selectedActivities.value.length === 0
   ) {
     form.value.library_name = libConstants.LIBRARY_REQUESTED
-    form.value.name_sentence_case = form.value.name.toLowerCase()
+    // A name cleared with the field's clear button is null: the required message says so.
+    form.value.name_sentence_case = form.value.name?.toLowerCase()
     const { valid } = await createPlaceholderForm.value.validate()
     if (!valid) {
       resetLoading.value += 1
@@ -1485,17 +1399,20 @@ async function submit() {
 
     notificationHub.clearErrors()
 
+    // The request leaves out a grouping that was not chosen. The form keeps it: the group and subgroup fields are
+    // bound to it, and the form stays on screen while the reuse question is asked.
+    const payload = { ...form.value }
     if (
-      _isEmpty(form.value.activity_groupings[0]) ||
-      !form.value.activity_groupings[0].activity_group_uid
+      _isEmpty(payload.activity_groupings[0]) ||
+      !payload.activity_groupings[0].activity_group_uid
     ) {
-      delete form.value.activity_groupings
+      delete payload.activity_groupings
     }
     // Check if an activity with the same name and groupings already exists
     const userGroupUid =
-      form.value.activity_groupings?.[0]?.activity_group_uid || null
+      payload.activity_groupings?.[0]?.activity_group_uid || null
     const userSubgroupUid =
-      form.value.activity_groupings?.[0]?.activity_subgroup_uid || null
+      payload.activity_groupings?.[0]?.activity_subgroup_uid || null
 
     const matchesNameAndGroupings = (a) => {
       if (a.name?.toLowerCase() !== form.value.name?.toLowerCase()) return false
@@ -1558,10 +1475,7 @@ async function submit() {
       activity.flowchart_group = { ...form.value.flowchart_group }
       selectedActivities.value.push(activity)
     } else {
-      const createdActivity = await activitiesApi.create(
-        form.value,
-        'activities'
-      )
+      const createdActivity = await activitiesApi.create(payload, 'activities')
       await activitiesApi
         .approve(createdActivity.data.uid, 'activities')
         .then((resp) => {

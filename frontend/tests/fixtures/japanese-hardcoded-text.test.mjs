@@ -213,6 +213,17 @@ const LIVE_LANGUAGE = [
   'components/studies/UpdateActivityInstanceForm.vue',
   'components/studies/BatchUpdateActivityInstanceForm.vue',
   'components/studies/OperationalSoa.vue',
+  // The dialogs the Study Activities page opens on its study activities: add (from the library, from another study,
+  // as a placeholder) or exchange, edit a study activity or a placeholder, batch edit, batch edit the schedule and
+  // review the activity updates in a batch, with the selection frame and the request choices they draw with.
+  'components/studies/StudyActivityForm.vue',
+  'components/ui/ChoiceField.vue',
+  'components/studies/StudyActivityEditForm.vue',
+  'components/studies/StudyDraftedActivityEditForm.vue',
+  'components/studies/StudyActivitySelectionBaseForm.vue',
+  'components/studies/StudyActivityBatchEditForm.vue',
+  'components/studies/StudyActivityScheduleBatchEditForm.vue',
+  'components/studies/BatchUpdateActivityForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

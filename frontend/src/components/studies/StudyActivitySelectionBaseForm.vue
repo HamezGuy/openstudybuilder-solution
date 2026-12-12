@@ -37,6 +37,11 @@
             icon="mdi-close"
             variant="text"
             class="mt-1"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.activity.name,
+              })
+            "
             @click="removeItem(item)"
           />
         </div>

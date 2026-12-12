@@ -57,7 +57,7 @@
             disabled
           />
           <v-checkbox
-            v-model="form.activity.is_data_collected"
+            :model-value="form.activity?.is_data_collected"
             disabled
             :label="$t('StudyActivityForm.is_data_collected')"
           />
@@ -96,6 +96,7 @@ import { useI18n } from 'vue-i18n'
 import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import HelpButton from '@/components/tools/HelpButton.vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const { t } = useI18n()
 const notificationHub = inject('notificationHub')
@@ -112,6 +113,8 @@ const flowchartGroups = ref([])
 const form = ref({})
 const working = ref(false)
 const observer = ref()
+// A validation message already shown follows a language change (this form is not drawn by a dialog frame).
+useValidationLanguage(() => observer.value)
 
 const library = computed(() => {
   return props.studyActivity && props.studyActivity.activity
@@ -123,13 +126,18 @@ const activity = computed(() => {
   return props.studyActivity ? props.studyActivity.activity.name : ''
 })
 
+// The activity whose groupings the dialog offers: the last one it was opened with. The list clears its choice as
+// the dialog closes, and the dialog is still drawn while it fades out.
+const shownActivity = ref(props.studyActivity)
+const shownGroupings = computed(
+  () => shownActivity.value?.activity.activity_groupings ?? []
+)
+
 const groups = computed(() => {
-  let groups = props.studyActivity.activity.activity_groupings.map(
-    (grouping) => ({
-      activity_group_name: grouping.activity_group_name,
-      activity_group_uid: grouping.activity_group_uid,
-    })
-  )
+  let groups = shownGroupings.value.map((grouping) => ({
+    activity_group_name: grouping.activity_group_name,
+    activity_group_uid: grouping.activity_group_uid,
+  }))
   //Removing duplicates
   groups = groups.filter(
     (group1, i, arr) =>
@@ -141,10 +149,10 @@ const groups = computed(() => {
 })
 
 const subgroups = computed(() => {
-  const groupings = props.studyActivity.activity.activity_groupings.filter(
+  const groupings = shownGroupings.value.filter(
     (grouping) =>
       grouping.activity_group_uid ===
-      form.value.activity_group.activity_group_uid
+      form.value.activity_group?.activity_group_uid
   )
   return groupings.map((grouping) => ({
     activity_subgroup_name: grouping.activity_subgroup_name,
@@ -156,6 +164,7 @@ watch(
   () => props.studyActivity,
   (value) => {
     if (value) {
+      shownActivity.value = value
       form.value = { ...props.studyActivity }
       form.value.study_soa_group.name = {
         sponsor_preferred_name: form.value.study_soa_group.soa_group_term_name,

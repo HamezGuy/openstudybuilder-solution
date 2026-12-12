@@ -4037,7 +4037,9 @@
     "activity_status": "活動の状態",
     "no_requested_in_batch_info": "リクエストされた活動の更新は、この一覧には含まれません。",
     "accept_instance": "受け入れ（{instance}）",
-    "decline_instance": "拒否（{instance}）"
+    "decline_instance": "拒否（{instance}）",
+    "accept_activity": "受け入れ（{activity}）",
+    "decline_activity": "拒否（{activity}）"
   },
   "StudyActivityTable": {
     "study_activity": "試験活動",
@@ -4192,7 +4194,13 @@
     "soa_group_required_info": "選択したすべての活動にSoAグループが必要です",
     "use_the_same_group": "すべてに同じSoAグループを使用",
     "exchanging_placeholder": "差し替え対象のプレースホルダー",
-    "exchanging_study_activity": "差し替え対象の試験活動"
+    "exchanging_study_activity": "差し替え対象の試験活動",
+    "exchanging_placeholder_heading": "差し替え対象のプレースホルダー：",
+    "exchanging_study_activity_heading": "差し替え対象の試験活動：",
+    "exchange_soa_group": "SoAグループ：{name}",
+    "exchange_activity_group": "活動グループ：{name}",
+    "exchange_activity_subgroup": "活動サブグループ：{name}",
+    "exchange_activity": "活動：{name}"
   },
   "StudyActivityEditForm": {
     "title": "試験活動を編集",
