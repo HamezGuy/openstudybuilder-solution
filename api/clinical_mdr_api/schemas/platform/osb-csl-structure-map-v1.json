@@ -1,6 +1,6 @@
 {
   "contractVersion": "OsbCslStructureMapV1@1.0.0",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "owner": "ClinicalSemanticLayer",
   "sources": {
     "cslCatalog": "packages/semantic-core/src/ontology-catalog-v1.ts (OBJECT_TYPES_V1, LINK_TYPES_V1)",
@@ -8,7 +8,7 @@
     "osbPlatformNodes": "Cypher-only labels written by clinical_mdr_api/services/integrations",
     "vocabularyRegistry": "packages/mappings/osb-vocabulary-registry-v1.json (osbResourceTypes per catalog type)",
     "ruleset": "packages/mappings/il-to-usdm-v4.rules.json (ilAssertionTypes per catalog type)",
-    "countingRule": "OSB relationship types are the distinct Neo4j type strings across every model class, with a type or target written as a NAME resolved the way a Python class body resolves it (an assignment in the same class body, else a module-level one); a type declared on several classes counts once (272 at OpenStudyBuilder 2.11.0); a declaration commented out in the source is not counted. Classes are every class statement in the model files except _utils.py (273).",
+    "countingRule": "Each model class in a non-private Python model file appears once. Each distinct declared Neo4j relationship type appears once, with every owner, direction and target in declaredOn. A counterpartByDeclaration entry replaces the default counterpart for that declaration only. Resolve named constants in the declaring class then the module and ignore commented declarations.",
     "builder": "scripts/build-osb-csl-structure-map.mjs --check refuses the map when it and the inventories disagree; --stamp writes mapHash; --out copies it to OpenStudyBuilder"
   },
   "correspondenceVocabulary": {
@@ -120,7 +120,8 @@
       "dataPlane": "global-definition",
       "osbClasses": [
         "StudyValue",
-        "StudyDesignClass"
+        "StudyDesignClass",
+        "StudyDesignPopulation"
       ],
       "osbResourceTypes": [],
       "ilAssertionTypes": [
@@ -136,7 +137,7 @@
         "USDM 4.0 ObservationalStudyDesign",
         "OSB:StudyValue structure (design class, arms, epochs, elements, cells)"
       ],
-      "note": "OSB has no design object: the design structure hangs off StudyValue and the design class is a typed selection."
+      "note": "StudyValue holds the design structure. StudyDesignClass selects its class and StudyDesignPopulation describes design populations used to scope criteria."
     },
     {
       "cslObjectType": "StudyArm",
@@ -348,7 +349,8 @@
       "dataPlane": "global-definition",
       "osbClasses": [
         "StudyActivitySchedule",
-        "StudySoAFootnote"
+        "StudySoAFootnote",
+        "FootnoteReferencesScheduleRel"
       ],
       "osbResourceTypes": [
         "StudyActivitySchedule"
@@ -667,7 +669,8 @@
         "CTCodelistAttributesRoot",
         "CTCodelistAttributesValue",
         "DictionaryCodelistRoot",
-        "DictionaryCodelistValue"
+        "DictionaryCodelistValue",
+        "CTPackageCodelist"
       ],
       "osbResourceTypes": [
         "CTCodelist"
@@ -706,7 +709,8 @@
         "UNIITermRoot",
         "UNIITermValue",
         "MEDRTTermRoot",
-        "MEDRTTermValue"
+        "MEDRTTermValue",
+        "CTPackageTerm"
       ],
       "osbResourceTypes": [
         "CTTerm"
@@ -957,7 +961,7 @@
       "standardsBasis": [
         "SDTM DI/DO device identifiers"
       ],
-      "note": "OSB has no device object."
+      "note": "The CSL Device is a versioned measurement instrument. OSB StudyAuxiliaryDevice selects a study-level CT term without an instrument identity or version."
     },
     {
       "cslObjectType": "VendorTest",
@@ -2575,6 +2579,24 @@
       "note": "A CT package release (name, effective date) is a terminology_code_system row (system URI, version) in CSL."
     },
     {
+      "osbClass": "CTPackageCodelist",
+      "file": "controlled_terminology.py",
+      "base": "ClinicalMdrNodeWithUID",
+      "cslObjectType": "CodeList",
+      "cslLinkType": null,
+      "correspondence": "narrower",
+      "note": "Membership of a CodeList in a CT release, with the codelist attributes effective for that release."
+    },
+    {
+      "osbClass": "CTPackageTerm",
+      "file": "controlled_terminology.py",
+      "base": "ClinicalMdrNodeWithUID",
+      "cslObjectType": "Code",
+      "cslLinkType": "containsCode",
+      "correspondence": "narrower",
+      "note": "Membership of a Code in a released CodeList, with its attributes and codelist-specific submission value."
+    },
+    {
       "osbClass": "CTTermAttributesRoot",
       "file": "controlled_terminology.py",
       "base": "ControlledTerminologyVersionRoot",
@@ -2933,6 +2955,15 @@
       "cslLinkType": null,
       "correspondence": "none",
       "note": "Pre-instances; no CSL counterpart."
+    },
+    {
+      "osbClass": "FootnoteReferencesScheduleRel",
+      "file": "study_selections.py",
+      "base": "ClinicalMdrRel",
+      "cslObjectType": "ScheduleOccurrence",
+      "cslLinkType": null,
+      "correspondence": "property",
+      "note": "The footnote applies to a schedule cell. OSB also records whether the cell propagated from hidden rows. CSL footnote markers have no separate propagation flag."
     },
     {
       "osbClass": "FootnoteRoot",
@@ -3781,6 +3812,15 @@
       "note": "One typed field node per configured study field; properties of Study, StudyDesign or StudyVersion in CSL (STUDY_DESIGN_ATTRIBUTE, STUDY_ADMINISTRATION_FACT)."
     },
     {
+      "osbClass": "StudyAuxiliaryDevice",
+      "file": "study_auxiliary_device.py",
+      "base": "StudySelection",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "A study selection of an auxiliary device term and status. CSL has no corresponding selection. Device identifies an instrument used for measurements."
+    },
+    {
       "osbClass": "StudyBooleanField",
       "file": "study_field.py",
       "base": "StudyField",
@@ -3896,6 +3936,15 @@
       "cslLinkType": null,
       "correspondence": "property",
       "note": "Design class is a property of StudyDesign."
+    },
+    {
+      "osbClass": "StudyDesignPopulation",
+      "file": "study_selections.py",
+      "base": "StudySelection",
+      "cslObjectType": "StudyDesign",
+      "cslLinkType": null,
+      "correspondence": "property",
+      "note": "StudyDesign.population describes the planned study population. OSB can also identify separate groups for eligibility criteria. These groups are distinct from analysis sets."
     },
     {
       "osbClass": "StudyDiseaseMilestone",
@@ -4049,6 +4098,15 @@
       "cslLinkType": null,
       "correspondence": "none",
       "note": "SoA flowchart group; display only."
+    },
+    {
+      "osbClass": "StudySoASnapshot",
+      "file": "study.py",
+      "base": "ClinicalMdrNode",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "OSB stores rendered schedules for locked or released study versions. The CSL SemanticSnapshot pins governed semantic content and does not hold these renderings."
     },
     {
       "osbClass": "StudySourceVariable",
@@ -4608,6 +4666,16 @@
       "note": "Data elements of a concept."
     },
     {
+      "type": "CONTAINS_ATTRIBUTES",
+      "declaredOn": [
+        "CTPackageCodelist:to:CTCodelistAttributesValue",
+        "CTPackageTerm:to:CTTermAttributesValue"
+      ],
+      "correspondence": "versioning",
+      "target": "entity_revision",
+      "note": "The package points to the exact codelist or term attributes in that release. A later revision may have different attributes."
+    },
+    {
       "type": "CONTAINS_CATALOGUE",
       "declaredOn": [
         "CTCatalogue:from:Library",
@@ -4620,11 +4688,19 @@
     {
       "type": "CONTAINS_CODELIST",
       "declaredOn": [
-        "CTCodelistRoot:from:Library"
+        "CTCodelistRoot:from:Library",
+        "CTPackageCodelist:from:CTPackage"
       ],
       "correspondence": "platform",
       "target": null,
-      "note": "Library, catalogue, project or configuration containment (the CONTAINS_* family is one LIBRARY_REL_LABEL per library object kind)."
+      "note": "Library ownership of a codelist root.",
+      "counterpartByDeclaration": {
+        "CTPackageCodelist:from:CTPackage": {
+          "correspondence": "terminology",
+          "target": "terminology_code_system",
+          "note": "A codelist belongs to a specific terminology release identified by system and version."
+        }
+      }
     },
     {
       "type": "CONTAINS_CONCEPT",
@@ -4709,6 +4785,15 @@
       "note": "Library, catalogue, project or configuration containment (the CONTAINS_* family is one LIBRARY_REL_LABEL per library object kind)."
     },
     {
+      "type": "CONTAINS_SUBMISSION_VALUE",
+      "declaredOn": [
+        "CTPackageTerm:to:CTCodelistTerm"
+      ],
+      "correspondence": "link",
+      "target": "containsCode",
+      "note": "The package term points to the codelist membership carrying its submission value."
+    },
+    {
       "type": "CONTAINS_SYNTAX_INSTANCE",
       "declaredOn": [
         "SyntaxInstanceRoot:from:Library"
@@ -4738,11 +4823,25 @@
     {
       "type": "CONTAINS_TERM",
       "declaredOn": [
+        "CTPackageCodelist:to:CTPackageTerm",
+        "CTPackageTerm:from:CTPackageCodelist",
         "CTTermRoot:from:Library"
       ],
       "correspondence": "platform",
       "target": null,
-      "note": "Library, catalogue, project or configuration containment (the CONTAINS_* family is one LIBRARY_REL_LABEL per library object kind)."
+      "note": "Library ownership of a term root.",
+      "counterpartByDeclaration": {
+        "CTPackageCodelist:to:CTPackageTerm": {
+          "correspondence": "link",
+          "target": "containsCode",
+          "note": "A term in a released codelist. The CT package pins the effective attributes and submission value."
+        },
+        "CTPackageTerm:from:CTPackageCodelist": {
+          "correspondence": "link",
+          "target": "containsCode",
+          "note": "A term in a released codelist. The CT package pins the effective attributes and submission value."
+        }
+      }
     },
     {
       "type": "CREATED_FROM",
@@ -4953,6 +5052,15 @@
       "correspondence": "versioning",
       "target": "entity_revision",
       "note": "Attributes version chain of a CT term or codelist."
+    },
+    {
+      "type": "HAS_AUXILIARY_DEVICE",
+      "declaredOn": [
+        "StudyAuxiliaryDevice:to:CTTermContext"
+      ],
+      "correspondence": "terminology",
+      "target": "terminology_binding",
+      "note": "The device term uses a CT term context. Its study selection has no dedicated CSL object."
     },
     {
       "type": "HAS_BASELINE",
@@ -5936,6 +6044,15 @@
       "note": "Study field configuration (2.10 MetaStudyField); platform configuration."
     },
     {
+      "type": "HAS_SOA_SNAPSHOT",
+      "declaredOn": [
+        "StudyValue:to:StudySoASnapshot"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "StudyValue owns pre-rendered schedules. CSL has no corresponding rendering relationship."
+    },
+    {
       "type": "HAS_SORT_KEY",
       "declaredOn": [
         "SponsorModelDatasetInstance:to:DatasetVariable"
@@ -6032,6 +6149,16 @@
       "correspondence": "none",
       "target": null,
       "note": "Study version membership of an authored arm lifecycle event; CSL registers no authored lifecycle event; C7 ArmLifecycleEvent records executed EDC decisions."
+    },
+    {
+      "type": "HAS_STUDY_AUXILIARY_DEVICE",
+      "declaredOn": [
+        "StudyAuxiliaryDevice:from:StudyValue",
+        "StudyValue:to:StudyAuxiliaryDevice"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "CSL has no study-level auxiliary device selection."
     },
     {
       "type": "HAS_STUDY_BRANCH_ARM",
@@ -6162,6 +6289,24 @@
       "correspondence": "property",
       "target": "StudyDesign.designClass",
       "note": ""
+    },
+    {
+      "type": "HAS_STUDY_DESIGN_POPULATION",
+      "declaredOn": [
+        "StudyCriteria:to:StudyDesignPopulation",
+        "StudyDesignPopulation:from:StudyValue",
+        "StudyValue:to:StudySelection"
+      ],
+      "correspondence": "property",
+      "target": "StudyDesign.population",
+      "note": "The study design describes the planned population.",
+      "counterpartByDeclaration": {
+        "StudyCriteria:to:StudyDesignPopulation": {
+          "correspondence": "none",
+          "target": null,
+          "note": "OSB scopes the criterion to a design population. CSL appliesTo can reference a cohort, but a population group alone does not establish a cohort."
+        }
+      }
     },
     {
       "type": "HAS_STUDY_DISEASE_MILESTONE",
@@ -7713,5 +7858,5 @@
       "note": "Domain audit export bundle; no CSL table."
     }
   ],
-  "mapHash": "sha256:3753ac6eb070bc4671ad1042927fe4237e7dca47e36ac8e311aa2139aa75cfdd"
+  "mapHash": "sha256:62cc9cf3ef7757a734d860eeb9722a36e7d89fda9651d4bb150bc8d643fdd553"
 }
