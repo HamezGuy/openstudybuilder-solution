@@ -4035,7 +4035,9 @@
     "batch_instances_title": "活動インスタンスの更新をレビュー",
     "review_changes": "変更をレビュー",
     "activity_status": "活動の状態",
-    "no_requested_in_batch_info": "リクエストされた活動の更新は、この一覧には含まれません。"
+    "no_requested_in_batch_info": "リクエストされた活動の更新は、この一覧には含まれません。",
+    "accept_instance": "受け入れ（{instance}）",
+    "decline_instance": "拒否（{instance}）"
   },
   "StudyActivityTable": {
     "study_activity": "試験活動",
@@ -4149,7 +4151,15 @@
     "data_supplier": "データ提供者",
     "origin_type": "由来の種類",
     "origin_source": "由来の提供元",
-    "library_status": "ライブラリでのインスタンスの状態"
+    "library_status": "ライブラリでのインスタンスの状態",
+    "status_updated": "レビュー待ちの更新があるインスタンス",
+    "row_field_instance": "{field}（{activity}／{instance}）",
+    "row_field_activity": "{field}（{activity}）",
+    "instance_field": "{field}（{instance}）",
+    "details_class": "クラス：{name}",
+    "details_topic_code": "トピックコード：{code}",
+    "details_adam_param": "ADaMパラメーター：{code}",
+    "details_item": "{label}：{values}"
   },
   "StudyActivityForm": {
     "add_title": "試験活動を追加",

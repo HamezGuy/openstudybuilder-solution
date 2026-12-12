@@ -13,7 +13,12 @@
         <v-card-title>
           {{ $t('StudyActivityInstances.activity_selected') }}
         </v-card-title>
-        <v-text-field :model-value="getActivityPath" readonly disabled />
+        <v-text-field
+          :model-value="getActivityPath"
+          :aria-label="$t('StudyActivityInstances.activity_selected')"
+          readonly
+          disabled
+        />
         <v-alert
           v-if="selected.length > 1"
           density="compact"
@@ -30,8 +35,44 @@
           show-select
           @filter="getAvailableInstances()"
         >
+          <template
+            #[`header.data-table-select`]="{
+              allSelected,
+              someSelected,
+              selectAll,
+            }"
+          >
+            <v-checkbox-btn
+              :model-value="allSelected"
+              :indeterminate="someSelected && !allSelected"
+              :aria-label="$t('ActivityInstancePicker.select_all')"
+              @update:model-value="selectAll"
+            />
+          </template>
+          <template
+            #[`item.data-table-select`]="{
+              item,
+              internalItem,
+              index,
+              isSelected,
+              toggleSelect,
+            }"
+          >
+            <v-checkbox-btn
+              :model-value="isSelected([internalItem])"
+              :disabled="!internalItem.selectable"
+              :aria-label="
+                $t('ActivityInstancePicker.select_instance', {
+                  name: item.name,
+                })
+              "
+              @click.stop="toggleSelect(internalItem, index, $event)"
+            />
+          </template>
           <template #[`item.details`]="{ item }">
-            <div v-html="sanitizeHTML(item.details)" />
+            <div v-for="(line, index) in detailLines(item)" :key="index">
+              {{ line }}
+            </div>
           </template>
           <template #[`item.state`]="{ item }">
             <div class="px-1">
@@ -39,7 +80,13 @@
             </div>
           </template>
           <template #[`item.important`]="{ item }">
-            <v-checkbox v-model="importantMap[item.uid]" hide-details>
+            <v-checkbox
+              v-model="importantMap[item.uid]"
+              hide-details
+              :aria-label="
+                instanceFieldName(item, 'StudyActivityInstances.important')
+              "
+            >
               <template v-if="importantMap[item.uid]" #label>
                 {{ $t('_global.yes') }}
               </template>
@@ -54,6 +101,9 @@
               item-title="visit_name"
               multiple
               class="compact-select"
+              :aria-label="
+                instanceFieldName(item, 'StudyActivityInstances.baseline_flags')
+              "
             />
           </template>
           <template #[`item.data_supplier`]="{ item }">
@@ -65,6 +115,9 @@
               clearable
               class="compact-select"
               :menu-props="{ width: '280px' }"
+              :aria-label="
+                instanceFieldName(item, 'StudyActivityInstances.data_supplier')
+              "
               @update:model-value="onSupplierChange(item.uid, $event)"
             />
           </template>
@@ -77,6 +130,9 @@
               clearable
               class="compact-select"
               :menu-props="{ width: '280px' }"
+              :aria-label="
+                instanceFieldName(item, 'StudyActivityInstances.origin_type')
+              "
             />
           </template>
           <template #[`item.origin_source`]="{ item }">
@@ -88,6 +144,9 @@
               clearable
               class="compact-select"
               :menu-props="{ width: '280px' }"
+              :aria-label="
+                instanceFieldName(item, 'StudyActivityInstances.origin_source')
+              "
             />
           </template>
         </v-data-table>
@@ -124,7 +183,6 @@ import _isEmpty from 'lodash/isEmpty'
 import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import dataSuppliers from '@/api/dataSuppliers'
-import { escapeHTML, sanitizeHTML } from '@/utils/sanitize'
 import instancesActions from '@/constants/instancesActions'
 
 const notificationHub = inject('notificationHub')
@@ -142,12 +200,15 @@ const activitiesStore = useStudyActivitiesStore()
 
 const selectedStudy = computed(() => studiesGeneralStore.selectedStudy)
 
-const headers = [
+// Column titles are worded each time they are read, so they follow a language change; the keys stay.
+const headers = computed(() => [
   { title: t('StudyActivityInstances.instance'), key: 'name', width: '150px' },
   {
     title: t('StudyActivityInstances.details'),
     key: 'details',
     width: '200px',
+    // Sorting by this column orders by the details as drawn.
+    value: (item) => detailLines(item).join('\n'),
   },
   {
     title: t('StudyActivityInstances.library_status'),
@@ -179,7 +240,7 @@ const headers = [
     key: 'origin_source',
     width: '200px',
   },
-]
+])
 
 const availableBaselineVisits = ref([])
 const instances = ref([])
@@ -295,7 +356,7 @@ async function getAvailableInstances() {
       page_size: 0,
     }
     await activities.get(params, 'activity-instances').then((resp) => {
-      instances.value = transformInstances(resp.data.items)
+      instances.value = resp.data.items
       // Initialize maps
       importantMap.value = {}
       dataSupplierMap.value = {}
@@ -353,9 +414,10 @@ async function getAvailableInstances() {
       study
         .getStudyActivityInstances(selectedStudy.value.uid, par)
         .then((resp) => {
+          // The instances other rows of this activity already use; a row still without an instance uses none.
           const uidsToRemove = resp.data.items
-            .map((el) => el.activity_instance.uid)
-            .filter((el) => el !== selected.value[0])
+            .map((el) => el.activity_instance?.uid)
+            .filter((el) => el && el !== selected.value[0])
           instances.value = instances.value.filter(
             (instance) => uidsToRemove.indexOf(instance.uid) === -1
           )
@@ -373,26 +435,40 @@ async function getAvailableInstances() {
     }
   }
 }
-function transformInstances(instances) {
-  return instances.map((instance) => {
-    const lines = [
-      `Class: ${escapeHTML(instance.activity_instance_class.name)}`,
-      `Topic code: ${escapeHTML(instance.topic_code)}`,
-      `ADaM param: ${escapeHTML(instance.adam_param_code)}`,
-    ]
-
-    for (const item of instance.activity_items) {
-      const label = escapeHTML(item.activity_item_class.name)
-      const values =
-        item.ct_terms.length > 0
-          ? item.ct_terms.map((term) => escapeHTML(term.name))
-          : item.unit_definitions.map((unit) => escapeHTML(unit.name))
-
-      lines.push(`${label}: ${values.join(', ')}`)
-    }
-
-    instance.details = lines.join('<br> ')
-    return instance
+// The details of an instance, one line each, worded when drawn so they follow a language change. The class,
+// codes, item classes, terms and units are drawn as read.
+function detailLines(instance) {
+  const separator = t('StudyMetadataSummary.value_separator')
+  const lines = [
+    t('StudyActivityInstances.details_class', {
+      name: instance.activity_instance_class?.name ?? '',
+    }),
+    t('StudyActivityInstances.details_topic_code', {
+      code: instance.topic_code ?? '',
+    }),
+    t('StudyActivityInstances.details_adam_param', {
+      code: instance.adam_param_code ?? '',
+    }),
+  ]
+  for (const item of instance.activity_items ?? []) {
+    const values =
+      item.ct_terms.length > 0
+        ? item.ct_terms.map((term) => term.name)
+        : item.unit_definitions.map((unit) => unit.name)
+    lines.push(
+      t('StudyActivityInstances.details_item', {
+        label: item.activity_item_class.name,
+        values: values.join(separator),
+      })
+    )
+  }
+  return lines
+}
+// The name of a control in an instance's row: its column's title with the instance's name as read.
+function instanceFieldName(instance, fieldKey) {
+  return t('StudyActivityInstances.instance_field', {
+    field: t(fieldKey),
+    instance: instance.name,
   })
 }
 function getActivityState(activity) {

@@ -4036,7 +4036,9 @@
         "batch_instances_title": "Review updates to Activity Instances",
         "review_changes": "Review changes",
         "activity_status": "Activity status",
-        "no_requested_in_batch_info": "Requested activity updates are not included in this list."
+        "no_requested_in_batch_info": "Requested activity updates are not included in this list.",
+        "accept_instance": "Accept {instance}",
+        "decline_instance": "Decline {instance}"
     },
     "StudyActivityTable": {
         "study_activity": "Study Activity",
@@ -4150,7 +4152,15 @@
         "data_supplier": "Data Supplier",
         "origin_type": "Origin Type",
         "origin_source": "Origin Source",
-        "library_status": "Library Instance Status"
+        "library_status": "Library Instance Status",
+        "status_updated": "Updated instances to review",
+        "row_field_instance": "{field}: {activity} / {instance}",
+        "row_field_activity": "{field}: {activity}",
+        "instance_field": "{field}: {instance}",
+        "details_class": "Class: {name}",
+        "details_topic_code": "Topic code: {code}",
+        "details_adam_param": "ADaM param: {code}",
+        "details_item": "{label}: {values}"
     },
     "StudyActivityForm": {
         "add_title": "Add study activities",

@@ -205,6 +205,14 @@ const LIVE_LANGUAGE = [
   'components/studies/CompoundDosingTable.vue',
   'components/studies/CompoundDosingForm.vue',
   'components/studies/overviews/StudyCompoundOverview.vue',
+  // The panels of the Study Data Specifications page (the study activity instances and the operational SoA) and
+  // the dialogs the instances open: edit or add an activity's instances, update one instance, and review the
+  // instance updates in a batch.
+  'components/studies/StudyActivityInstancesTable.vue',
+  'components/studies/StudyActivityInstancesEditForm.vue',
+  'components/studies/UpdateActivityInstanceForm.vue',
+  'components/studies/BatchUpdateActivityInstanceForm.vue',
+  'components/studies/OperationalSoa.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

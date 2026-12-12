@@ -133,6 +133,12 @@
               class="mr-2"
               :active="item.accept"
               active-color="nnBaseBlue"
+              :aria-pressed="Boolean(item.accept)"
+              :aria-label="
+                $t('StudyActivityUpdateForms.accept_instance', {
+                  instance: item.latest_activity_instance.name,
+                })
+              "
               @click="
                 (item.accept
                   ? removeFromPayload(item)
@@ -150,6 +156,12 @@
               rounded
               :active="item.decline"
               active-color="error"
+              :aria-pressed="Boolean(item.decline)"
+              :aria-label="
+                $t('StudyActivityUpdateForms.decline_instance', {
+                  instance: item.latest_activity_instance.name,
+                })
+              "
               @click="
                 (item.decline
                   ? removeFromPayload(item)
@@ -170,7 +182,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import HorizontalStepperForm from '@/components/tools/HorizontalStepperForm.vue'
@@ -194,16 +206,18 @@ const stepper = ref()
 const loading = ref(false)
 const payloadActivities = ref([])
 
-const updateSteps = [
+// The step and column titles are worded each time they are read, so they follow a language change; the step
+// stays by its name and the columns by their keys.
+const updateSteps = computed(() => [
   { name: 'review', title: t('StudyActivityUpdateForms.review_changes') },
-]
-const updateHeaders = [
+])
+const updateHeaders = computed(() => [
   { title: t('StudyActivityUpdateForms.instance_name'), key: 'name' },
   { title: t('StudyActivityUpdateForms.instance_class'), key: 'class' },
   { title: t('StudyActivityUpdateForms.topic_code'), key: 'code' },
   { title: t('_global.status'), key: 'status' },
   { title: '', key: 'actions' },
-]
+])
 
 onMounted(() => {
   getStudyActivitiesForUpdate()

@@ -32,7 +32,12 @@
         class="layoutSelector"
         @update:model-value="onStatusTabChange"
       >
-        <v-btn v-for="tab in statusTabs" :key="tab.value" :value="tab.value">
+        <v-btn
+          v-for="tab in statusTabs"
+          :key="tab.value"
+          :value="tab.value"
+          :aria-label="tab.name"
+        >
           <v-icon v-if="tab.icon" :color="tab.color">{{ tab.icon }}</v-icon>
           {{ tab.label }}
         </v-btn>
@@ -89,6 +94,7 @@
           studiesGeneralStore.selectedStudyVersion !== null
         "
         :loading="loadingOptions"
+        :aria-label="$t('_global.edit_in_table')"
         @click="openEditMode()"
       >
         <v-icon>mdi-pencil-outline</v-icon>
@@ -145,6 +151,7 @@
           ].indexOf(item.state) !== -1 ||
           (item.is_activity_instance_updated && !item.keep_old_version)
         "
+        :aria-label="rowFieldName(item, 'StudyActivityInstances.reviewed')"
         @update:model-value="updateReviewedState(item)"
       />
     </template>
@@ -157,6 +164,7 @@
             !item.study_activity_instance_uid ||
             !item.activity?.is_data_collected
           "
+          :aria-label="rowFieldName(item, 'StudyActivityInstances.important')"
           @update:model-value="markItemModified(item)"
         />
       </template>
@@ -178,6 +186,9 @@
           clearable
           :loading="item._loadingBaselineVisits"
           :disabled="!item.study_activity_instance_uid"
+          :aria-label="
+            rowFieldName(item, 'StudyActivityInstances.baseline_visits')
+          "
           @click="loadBaselineVisitsForItem(item)"
           @update:model-value="markItemModified(item)"
         >
@@ -214,6 +225,9 @@
           item-value="study_data_supplier_uid"
           clearable
           :disabled="!item.study_activity_instance_uid"
+          :aria-label="
+            rowFieldName(item, 'StudyActivityInstances.data_supplier')
+          "
           @update:model-value="onSupplierChange(item, $event)"
         >
           <template #selection="{ internalItem: selectedItem }">
@@ -245,6 +259,7 @@
           item-value="term_uid"
           clearable
           :disabled="!item.study_activity_instance_uid"
+          :aria-label="rowFieldName(item, 'StudyActivityInstances.origin_type')"
           @update:model-value="markItemModified(item)"
         >
           <template #selection="{ internalItem: selectedItem }">
@@ -276,6 +291,9 @@
           item-value="term_uid"
           clearable
           :disabled="!item.study_activity_instance_uid"
+          :aria-label="
+            rowFieldName(item, 'StudyActivityInstances.origin_source')
+          "
           @update:model-value="markItemModified(item)"
         >
           <template #selection="{ internalItem: selectedItem }">
@@ -366,7 +384,8 @@ const libraryDataSuppliers = ref([])
 const originTypes = ref([])
 const originSources = ref([])
 
-const allHeaders = [
+// Column titles are worded each time they are read, so they follow a language change; the keys stay.
+const allHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('StudyActivityInstances.state_actions'), key: 'state' },
   { title: t('StudyActivityInstances.reviewed'), key: 'is_reviewed' },
@@ -432,7 +451,7 @@ const allHeaders = [
     title: t('StudyActivityInstances.origin_source'),
     key: 'origin_source.term_name',
   },
-]
+])
 
 // Columns to hide in edit mode
 const editModeHiddenKeys = [
@@ -448,9 +467,9 @@ const editModeHiddenKeys = [
 
 const headers = computed(() => {
   if (editMode.value) {
-    return allHeaders.filter((h) => !editModeHiddenKeys.includes(h.key))
+    return allHeaders.value.filter((h) => !editModeHiddenKeys.includes(h.key))
   }
-  return allHeaders
+  return allHeaders.value
 })
 const studyActivitiesInstances = ref([])
 const total = ref(0)
@@ -460,7 +479,7 @@ const activityInstanceHistoryItems = ref([])
 const showHistory = ref(false)
 const showUpdateForm = ref(false)
 const showBatchUpdateForm = ref(false)
-const actions = [
+const actions = computed(() => [
   {
     label: t('StudyActivityInstances.edit_relationship'),
     icon: 'mdi-pencil-outline',
@@ -492,13 +511,24 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 const selectedStatusTab = ref('all')
-const statusTabs = [
+// The icon-only tabs are named by what they show; the chosen tab is kept by its code.
+const statusTabs = computed(() => [
   { value: 'all', label: t('_global.all') },
-  { value: 'updated', icon: 'mdi-alert-circle-outline', color: 'error' },
-  { value: 'reviewed', icon: 'mdi-alert-outline', color: 'warning' },
-]
+  {
+    value: 'updated',
+    icon: 'mdi-alert-circle-outline',
+    color: 'error',
+    name: t('StudyActivityInstances.status_updated'),
+  },
+  {
+    value: 'reviewed',
+    icon: 'mdi-alert-outline',
+    color: 'warning',
+    name: t('StudyActivityTable.status_reviewed'),
+  },
+])
 const defaultFilters = computed(() => {
   // Use the current headers (already filtered by editMode) and exclude actions
   return headers.value.filter((a) => a.key !== 'actions')
@@ -685,11 +715,28 @@ function closeEditForm() {
   tableRef.value.filterTable()
 }
 
+// The visit names as read, listed with the separator of the reader's language.
 function displayVisits(visits) {
   if (!visits) {
     return ''
   }
-  return visits.map((v) => v.visit_name).join(', ')
+  return visits
+    .map((v) => v.visit_name)
+    .join(t('StudyMetadataSummary.value_separator'))
+}
+
+// The name of a control in a row: its column's title with the row's activity and instance as read.
+function rowFieldName(item, fieldKey) {
+  const field = t(fieldKey)
+  const activity = item.activity?.name ?? ''
+  const instance = item.activity_instance?.name
+  return instance
+    ? t('StudyActivityInstances.row_field_instance', {
+        field,
+        activity,
+        instance,
+      })
+    : t('StudyActivityInstances.row_field_activity', { field, activity })
 }
 
 async function deleteRelationship(item) {

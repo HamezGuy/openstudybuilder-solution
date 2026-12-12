@@ -25,6 +25,7 @@
             class="ml-2 text-white"
             v-bind="props"
             :loading="soaContentLoadingStore.loading"
+            :aria-label="$t('DataTableExportButton.export')"
           >
             <v-icon>mdi-download-outline</v-icon>
             <v-tooltip activator="parent" location="top">
@@ -151,6 +152,15 @@
                 <v-btn
                   v-if="getSoaRowType(row) !== 'activityInstance'"
                   :icon="getDisplayButtonIcon(`row-${index}`)"
+                  :aria-label="
+                    $t(
+                      getCurrentDisplayValue(`row-${index}`)
+                        ? 'DetailedFlowchart.collapse_row'
+                        : 'DetailedFlowchart.expand_row',
+                      { name: row.cells[0].text }
+                    )
+                  "
+                  :aria-expanded="getCurrentDisplayValue(`row-${index}`)"
                   variant="text"
                   class="expand-btn"
                   @click="toggleRowState(`row-${index}`)"

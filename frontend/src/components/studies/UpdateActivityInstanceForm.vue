@@ -12,8 +12,8 @@
         <div
           v-if="
             checkIfDifferent(
-              activity.activity_instance.name,
-              activity.latest_activity_instance.name
+              shown.activity_instance.name,
+              shown.latest_activity_instance.name
             )
           "
         >
@@ -25,14 +25,14 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ activity.activity_instance.name }}
+                    {{ shown.activity_instance.name }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="green">
                 <div class="text-nnTrueBlue">
-                  {{ activity.latest_activity_instance.name }}
+                  {{ shown.latest_activity_instance.name }}
                 </div>
               </v-chip>
             </v-col>
@@ -41,8 +41,8 @@
         <div
           v-if="
             checkIfDifferent(
-              activity.activity_instance.activity_instance_class.uid,
-              activity.latest_activity_instance.activity_instance_class.uid
+              shown.activity_instance.activity_instance_class.uid,
+              shown.latest_activity_instance.activity_instance_class.uid
             )
           "
         >
@@ -54,9 +54,7 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{
-                      activity.activity_instance.activity_instance_class.name
-                    }}
+                    {{ shown.activity_instance.activity_instance_class.name }}
                   </div>
                 </v-chip>
                 &#8594;
@@ -64,8 +62,7 @@
               <v-chip color="green">
                 <div class="text-nnTrueBlue">
                   {{
-                    activity.latest_activity_instance.activity_instance_class
-                      .name
+                    shown.latest_activity_instance.activity_instance_class.name
                   }}
                 </div>
               </v-chip>
@@ -75,8 +72,8 @@
         <div
           v-if="
             checkIfDifferent(
-              activity.activity_instance.topic_code,
-              activity.latest_activity_instance.topic_code
+              shown.activity_instance.topic_code,
+              shown.latest_activity_instance.topic_code
             )
           "
         >
@@ -88,14 +85,14 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ activity.activity_instance.topic_code }}
+                    {{ shown.activity_instance.topic_code }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="green">
                 <div class="text-nnTrueBlue">
-                  {{ activity.latest_activity_instance.topic_code }}
+                  {{ shown.latest_activity_instance.topic_code }}
                 </div>
               </v-chip>
             </v-col>
@@ -104,9 +101,9 @@
         <div
           v-if="
             checkIfDifferent(
-              activity.activity_instance.status,
-              activity.latest_activity_instance.status
-            ) && activity.latest_activity_instance.status === statuses.RETIRED
+              shown.activity_instance.status,
+              shown.latest_activity_instance.status
+            ) && shown.latest_activity_instance.status === statuses.RETIRED
           "
         >
           <div class="label my-2">{{ $t('_global.status') }}</div>
@@ -115,21 +112,21 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ activity.activity_instance.status }}
+                    {{ shown.activity_instance.status }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="warning">
                 <div class="text-nnTrueBlue">
-                  {{ activity.latest_activity_instance.status }}
+                  {{ shown.latest_activity_instance.status }}
                 </div>
               </v-chip>
             </v-col>
           </v-row>
         </div>
         <div
-          v-if="activity.latest_activity_instance.status !== statuses.RETIRED"
+          v-if="shown.latest_activity_instance.status !== statuses.RETIRED"
           class="label my-2"
         >
           {{ $t('StudyActivityUpdateForms.accept_change') }}
@@ -138,7 +135,7 @@
     </template>
     <template #actions="">
       <v-btn
-        v-if="!props.activity.keep_old_version"
+        v-if="!shown.keep_old_version"
         color="nnGoldenSun200"
         variant="flat"
         rounded
@@ -150,7 +147,7 @@
         {{ $t('StudyActivityUpdateForms.decline_keep') }}
       </v-btn>
       <v-btn
-        v-if="activity.latest_activity_instance.status !== statuses.RETIRED"
+        v-if="shown.latest_activity_instance.status !== statuses.RETIRED"
         color="nnBaseBlue"
         variant="flat"
         rounded
@@ -168,7 +165,7 @@
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
-import { inject, ref } from 'vue'
+import { inject, ref, watch } from 'vue'
 import study from '@/api/study'
 import statuses from '@/constants/statuses.js'
 
@@ -187,6 +184,15 @@ const props = defineProps({
 
 const observer = ref()
 const loading = ref(false)
+// The activity on screen. The table clears its activity as the dialog closes; the dialog keeps the last one while
+// it fades out instead of failing on a missing activity.
+const shown = ref(props.activity)
+watch(
+  () => props.activity,
+  (activity) => {
+    if (activity) shown.value = activity
+  }
+)
 
 async function submit() {
   notificationHub.clearErrors()
