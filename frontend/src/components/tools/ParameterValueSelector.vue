@@ -89,6 +89,12 @@
               icon
               :disabled="disabled"
               variant="text"
+              :aria-label="
+                $t('ParameterValueSelector.toggle_parameter', {
+                  parameter: parameter.name,
+                })
+              "
+              :aria-pressed="String(!parameter.skip)"
               @click="clearSelection(parameter)"
             >
               <v-icon v-if="!parameter.skip"> mdi-eye-outline </v-icon>
@@ -193,6 +199,12 @@
                 class="ml-n4 mt-n1"
                 :title="$t('ParameterValueSelector.na_tooltip')"
                 variant="text"
+                :aria-label="
+                  $t('ParameterValueSelector.toggle_parameter', {
+                    parameter: parameter.name,
+                  })
+                "
+                :aria-pressed="String(!parameter.skip)"
                 @click="clearSelection(parameter)"
               >
                 <v-icon v-if="!parameter.skip"> mdi-eye-outline </v-icon>

@@ -2043,7 +2043,9 @@
         "confirm_delete": "The objective '{objective}' will be deleted",
         "edit_template_text": "Edit template text",
         "global_history_title": "Study objectives history",
-        "study_objective_history_title": "History for study objective [{studyObjectiveUid}]"
+        "study_objective_history_title": "History for study objective [{studyObjectiveUid}]",
+        "update_version_message": "The underlying template has been updated\nOld version\n{oldVersion}\nNew version\n{newVersion}",
+        "unnamed_objective": "(unnamed)"
     },
     "StudyObjectiveForm": {
         "add_title": "Add study objective",
@@ -2102,7 +2104,8 @@
         "separator": "Separator",
         "title": "Select values",
         "preview": "Preview with selected values",
-        "na_tooltip": "Show/hide parameter in the sentence"
+        "na_tooltip": "Show/hide parameter in the sentence",
+        "toggle_parameter": "Show/hide {parameter} in the sentence"
     },
     "StudyManageView": {
         "title": "Study List"
@@ -2148,7 +2151,10 @@
         "sort_help_msg": "You can only sort study endpoints of the same level",
         "edit_template_text": "Edit template text",
         "global_history_title": "Study endpoints history",
-        "study_endpoint_history_title": "History for study endpoint [{studyEndpointUid}]"
+        "study_endpoint_history_title": "History for study endpoint [{studyEndpointUid}]",
+        "update_timeframe_version_message": "You  are going to replace timeframe version:\nPrevious version\n{oldVersion}\nNew version\n{newVersion}",
+        "update_endpoint_version_message": "You  are going to replace endpoint version: Previous version {oldVersion} New version {newVersion}",
+        "unnamed_endpoint": "(unnamed)"
     },
     "StudyEndpointForm": {
         "add_title": "Add new study endpoint",
@@ -2198,7 +2204,9 @@
         "copy_objective": "Select study objective",
         "selected_endpoints": "Selected study endpoints",
         "study_endpoint": "Study endpoint",
-        "no_objective_available": "No objective is available yet. Click Select later and continue or cancel."
+        "no_objective_available": "No objective is available yet. Click Select later and continue or cancel.",
+        "toggle_units": "Show/hide unit(s)",
+        "unit_list_separator": ", "
     },
     "StudyEndpointEditForm": {
         "title": "Edit study endpoint",
@@ -3307,7 +3315,16 @@
         "add_label": "Add package"
     },
     "NNTemplateInputField": {
-        "default_hint": "Create the template text and include editable parameters from the drop-down list as relevant. The parameters constitute the editable part of the template whereas the text is the non editable locked part. You can create editable text by including the text in a TextValue parameter. You cannot save a template that is identical to an existing template."
+        "default_hint": "Create the template text and include editable parameters from the drop-down list as relevant. The parameters constitute the editable part of the template whereas the text is the non editable locked part. You can create editable text by including the text in a TextValue parameter. You cannot save a template that is identical to an existing template.",
+        "examples": "(e.g. {values} ...)",
+        "example_separator": ", ",
+        "toolbar_bold": "bold",
+        "toolbar_italic": "italic",
+        "toolbar_underline": "underline",
+        "toolbar_subscript": "script: sub",
+        "toolbar_superscript": "script: super",
+        "toolbar_ordered_list": "list: ordered",
+        "toolbar_bullet_list": "list: bullet"
     },
     "NNTable": {
         "fixed_headers_label": "Pin header row",

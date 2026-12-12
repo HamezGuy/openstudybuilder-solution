@@ -94,6 +94,7 @@
         <div class="mt-6">
           <v-progress-circular
             v-if="loadingParameters"
+            :aria-label="$t('_global.loading')"
             indeterminate
             color="secondary"
           />
@@ -119,7 +120,8 @@
 </template>
 
 <script>
-import { computed } from 'vue'
+import { computed, getCurrentInstance } from 'vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 import constants from '@/constants/libraries'
 import statuses from '@/constants/statuses'
 import libraryObjects from '@/api/libraryObjects'
@@ -184,6 +186,13 @@ export default {
   emits: ['close', 'initForm', 'submit'],
   setup() {
     const studiesGeneralStore = useStudiesGeneralStore()
+    // The syntax and value forms are this dialog's own (the dialog frame rewords only a form named observer): a
+    // validation message already shown follows a language change.
+    const instance = getCurrentInstance()
+    useValidationLanguage(() => [
+      instance?.proxy?.$refs?.observer_1,
+      instance?.proxy?.$refs?.observer_2,
+    ])
     return {
       selectedStudy: computed(() => studiesGeneralStore.selectedStudy),
     }
@@ -198,16 +207,6 @@ export default {
       parameters: [],
       parameterTypes: [],
       savingTemplate: false,
-      steps: [
-        {
-          name: 'editSyntax',
-          title: this.$t('StudySelectionEditForm.edit_syntax'),
-        },
-        {
-          name: 'editValues',
-          title: this.$t('StudySelectionEditForm.edit_values'),
-        },
-      ],
       templateForm: {},
     }
   },

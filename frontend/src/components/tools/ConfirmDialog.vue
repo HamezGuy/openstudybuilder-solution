@@ -94,7 +94,7 @@ const props = defineProps({
 const dialog = ref(false)
 let savedResolve = null
 const savedMessage = ref(null)
-const options = ref({
+const DEFAULT_OPTIONS = {
   title: null,
   type: 'success',
   width: 450,
@@ -105,7 +105,11 @@ const options = ref({
   cancelLabel: null,
   cancelIsPrimaryAction: false,
   redirect: null,
-})
+}
+const options = ref({ ...DEFAULT_OPTIONS })
+// Each prompt starts from the defaults: the labels, title and width one prompt was given (worded in the language of
+// that moment) never carry over to the next prompt of the same dialog.
+const optionsFor = (extraOptions) => ({ ...DEFAULT_OPTIONS, ...extraOptions })
 
 const cardClasses = computed(() => {
   return btnClasses.value + ' lg opacity-100'
@@ -125,7 +129,7 @@ const btnClasses = computed(() => {
 const open = (messagePlain, extraOptions, callback) => {
   dialog.value = true
   savedMessage.value = escapeHTML(messagePlain).replace(/\n+/g, '<br />')
-  options.value = Object.assign(options.value, extraOptions)
+  options.value = optionsFor(extraOptions)
 
   callback?.()
 
@@ -136,7 +140,7 @@ const open = (messagePlain, extraOptions, callback) => {
 const openHtml = (messageHtml, extraOptions, callback) => {
   dialog.value = true
   savedMessage.value = messageHtml
-  options.value = Object.assign(options.value, extraOptions)
+  options.value = optionsFor(extraOptions)
 
   callback?.()
 

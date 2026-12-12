@@ -76,6 +76,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyObjectiveForm.add_title')"
         @click.stop="showForm = true"
       >
         <v-icon>mdi-plus</v-icon>
@@ -195,7 +196,8 @@ const [parent, studyObjectives] = useDragAndDrop([], {
   },
 })
 
-const actions = [
+// Worded when drawn, so the row actions and column titles follow a language change.
+const actions = computed(() => [
   {
     label: t('StudyObjectivesTable.update_version_retired_tooltip'),
     icon: 'mdi-alert-outline',
@@ -234,8 +236,8 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('StudyObjectivesTable.order'), key: 'order', width: '3%' },
   {
@@ -246,7 +248,7 @@ const headers = [
   { title: t('StudyObjectivesTable.endpoint_count'), key: 'endpoint_count' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const historyHtmlFields = ['objective.name']
 
 const objectiveHistoryItems = ref([])
@@ -352,16 +354,11 @@ async function updateVersion(item) {
     cancelLabel: t('StudyObjectivesTable.keep_old_version'),
     agreeLabel: t('StudyObjectivesTable.use_new_version'),
   }
-  const message =
-    t('StudyObjectivesTable.update_version_alert') +
-    '\n' +
-    t('StudyObjectivesTable.previous_version') +
-    '\n' +
-    item.objective.name_plain +
-    '\n' +
-    t('StudyObjectivesTable.new_version') +
-    '\n' +
-    item.latest_objective.name_plain
+  // One message around both versions' text as read; the dialog escapes it once and breaks its lines.
+  const message = t('StudyObjectivesTable.update_version_message', {
+    oldVersion: item.objective.name_plain,
+    newVersion: item.latest_objective.name_plain,
+  })
 
   if (await confirm.value.open(message, options)) {
     const args = {
@@ -413,7 +410,7 @@ async function deleteObjective(studyObjective) {
   const options = { type: 'warning' }
   const objective = studyObjective.objective
     ? studyObjective.objective.name_plain
-    : '(unnamed)'
+    : t('StudyObjectivesTable.unnamed_objective')
 
   if (
     await confirm.value.open(

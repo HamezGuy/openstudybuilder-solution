@@ -170,6 +170,20 @@ const LIVE_LANGUAGE = [
   'components/studies/StudyFootnoteTable.vue',
   'components/studies/StudyActivityTable.vue',
   'components/studies/SoaSettingsForm.vue',
+  // The panels of the Study Purpose page (study objectives and endpoints), the add and edit dialogs they open and
+  // the template parts those draw with: the template text editor, the parameter value chooser, the parameter
+  // highlighter and the copy-from-study table.
+  'components/studies/ObjectiveTable.vue',
+  'components/studies/ObjectiveForm.vue',
+  'components/studies/ObjectiveEditForm.vue',
+  'components/studies/EndpointTable.vue',
+  'components/studies/EndpointForm.vue',
+  'components/studies/EndpointEditForm.vue',
+  'components/studies/StudySelectionEditForm.vue',
+  'components/studies/StudySelectionTable.vue',
+  'components/tools/NNTemplateInputField.vue',
+  'components/tools/ParameterValueSelector.vue',
+  'components/tools/NNParameterHighlighter.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

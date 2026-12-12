@@ -2042,7 +2042,9 @@
     "confirm_delete": "目的「{objective}」を削除します。",
     "edit_template_text": "テンプレートのテキストを編集",
     "global_history_title": "試験の目的の履歴",
-    "study_objective_history_title": "試験の目的 [{studyObjectiveUid}] の履歴"
+    "study_objective_history_title": "試験の目的 [{studyObjectiveUid}] の履歴",
+    "update_version_message": "基になるテンプレートが更新されました。\n旧バージョン：\n{oldVersion}\n新しいバージョン：\n{newVersion}",
+    "unnamed_objective": "（名称なし）"
   },
   "StudyObjectiveForm": {
     "add_title": "試験の目的を追加",
@@ -2101,7 +2103,8 @@
     "separator": "区切り",
     "title": "値を選択",
     "preview": "選択した値でのプレビュー",
-    "na_tooltip": "文中のパラメーターの表示／非表示"
+    "na_tooltip": "文中のパラメーターの表示／非表示",
+    "toggle_parameter": "文中の{parameter}を表示／非表示"
   },
   "StudyManageView": {
     "title": "試験一覧"
@@ -2147,7 +2150,10 @@
     "sort_help_msg": "並べ替えできるのは、同じレベルの試験の評価項目のみです。",
     "edit_template_text": "テンプレートのテキストを編集",
     "global_history_title": "試験の評価項目の履歴",
-    "study_endpoint_history_title": "試験の評価項目 [{studyEndpointUid}] の履歴"
+    "study_endpoint_history_title": "試験の評価項目 [{studyEndpointUid}] の履歴",
+    "update_timeframe_version_message": "評価時期のバージョンを置き換えます。\n以前のバージョン：\n{oldVersion}\n新しいバージョン：\n{newVersion}",
+    "update_endpoint_version_message": "評価項目のバージョンを置き換えます。\n以前のバージョン：\n{oldVersion}\n新しいバージョン：\n{newVersion}",
+    "unnamed_endpoint": "（名称なし）"
   },
   "StudyEndpointForm": {
     "add_title": "試験の評価項目を追加",
@@ -2197,7 +2203,9 @@
     "copy_objective": "試験の目的を選択",
     "selected_endpoints": "選択した評価項目",
     "study_endpoint": "試験の評価項目",
-    "no_objective_available": "まだ目的がありません。「後で選択」をクリックして続行するか、キャンセルしてください。"
+    "no_objective_available": "まだ目的がありません。「後で選択」をクリックして続行するか、キャンセルしてください。",
+    "toggle_units": "単位を表示／非表示",
+    "unit_list_separator": "、"
   },
   "StudyEndpointEditForm": {
     "title": "試験の評価項目を編集",
@@ -3306,7 +3314,16 @@
     "add_label": "パッケージを追加"
   },
   "NNTemplateInputField": {
-    "default_hint": "テンプレートのテキストを作成し、必要に応じてドロップダウンリストから編集可能なパラメーターを挿入してください。パラメーターはテンプレートの編集可能な部分で、テキストは編集できない固定部分です。テキストをTextValueパラメーターに含めると、編集可能なテキストにできます。既存のテンプレートと同一のテンプレートは保存できません。"
+    "default_hint": "テンプレートのテキストを作成し、必要に応じてドロップダウンリストから編集可能なパラメーターを挿入してください。パラメーターはテンプレートの編集可能な部分で、テキストは編集できない固定部分です。テキストをTextValueパラメーターに含めると、編集可能なテキストにできます。既存のテンプレートと同一のテンプレートは保存できません。",
+    "examples": "（例：{values} など）",
+    "example_separator": "、",
+    "toolbar_bold": "太字",
+    "toolbar_italic": "斜体",
+    "toolbar_underline": "下線",
+    "toolbar_subscript": "下付き文字",
+    "toolbar_superscript": "上付き文字",
+    "toolbar_ordered_list": "番号付きリスト",
+    "toolbar_bullet_list": "箇条書きリスト"
   },
   "NNTable": {
     "fixed_headers_label": "ヘッダー行を固定",

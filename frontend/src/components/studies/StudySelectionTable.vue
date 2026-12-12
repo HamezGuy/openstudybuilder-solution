@@ -81,6 +81,10 @@ onMounted(() => {
 })
 
 async function getStudySelection(filters, options, filtersUpdated) {
+  // The table asks for its rows when it is drawn; until a study is chosen there is nothing to read.
+  if (!props.selectedStudy) {
+    return
+  }
   const params = filteringParameters.prepareParameters(
     options,
     filters,

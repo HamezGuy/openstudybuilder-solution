@@ -11,7 +11,10 @@
     @save="submit"
   >
     <template #[`step.creationMode`]>
-      <v-radio-group v-model="creationMode">
+      <v-radio-group
+        v-model="creationMode"
+        :aria-label="$t('StudyObjectiveForm.creation_mode_label')"
+      >
         <v-radio
           data-cy="objective-from-template"
           :label="$t('StudyObjectiveForm.template_mode')"
@@ -57,6 +60,11 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.objective.name_plain,
+              })
+            "
             @click="unselectStudyObjective(item)"
           />
         </template>
@@ -104,6 +112,11 @@
             size="small"
             icon="mdi-delete-outline"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name_plain,
+              })
+            "
             @click="unselectTemplate(item)"
           />
         </template>
@@ -195,6 +208,7 @@
       <v-form ref="objectiveFormRef">
         <v-progress-circular
           v-if="loadingParameters"
+          :aria-label="$t('_global.loading')"
           indeterminate
           color="secondary"
         />
@@ -276,7 +290,6 @@ const parameterTypes = ref([])
 const preInstanceMode = ref(true)
 const selectedStudyObjectives = ref([])
 const selectedTemplates = ref([])
-const steps = ref(getInitialSteps())
 const studies = ref([])
 const templates = ref([])
 const total = ref(0)
@@ -288,24 +301,46 @@ const templateFormRef = ref()
 const objectiveFormRef = ref()
 
 let apiEndpoint = preInstanceApi
-const alternateSteps = [
-  { name: 'creationMode', title: t('StudyObjectiveForm.creation_mode_label') },
-  { name: 'selectObjective', title: t('StudyObjectiveForm.select_objective') },
-]
-const scratchModeSteps = [
-  { name: 'creationMode', title: t('StudyObjectiveForm.creation_mode_label') },
-  {
-    name: 'createTemplate',
-    title: t('StudyObjectiveForm.create_template_title'),
-  },
-  { name: 'createObjective', title: t('StudyObjectiveForm.step2_title') },
-  { name: 'objectiveLevel', title: t('StudyObjectiveForm.step3_title') },
-]
-const selectionHeaders = [
+// The steps of the chosen method and the column titles are worded when drawn, so they follow a language change
+// while the current step, the method and the selections stay.
+const steps = computed(() => {
+  const method = {
+    name: 'creationMode',
+    title: t('StudyObjectiveForm.creation_mode_label'),
+  }
+  if (creationMode.value === 'select') {
+    return [
+      method,
+      {
+        name: 'selectObjective',
+        title: t('StudyObjectiveForm.select_objective'),
+      },
+    ]
+  }
+  if (creationMode.value === 'scratch') {
+    return [
+      method,
+      {
+        name: 'createTemplate',
+        title: t('StudyObjectiveForm.create_template_title'),
+      },
+      { name: 'createObjective', title: t('StudyObjectiveForm.step2_title') },
+      { name: 'objectiveLevel', title: t('StudyObjectiveForm.step3_title') },
+    ]
+  }
+  return [
+    method,
+    {
+      name: 'selectTemplates',
+      title: t('StudyObjectiveForm.select_tpl_title'),
+    },
+  ]
+})
+const selectionHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.template'), key: 'name', class: 'text-center' },
-]
-const tplHeaders = [
+])
+const tplHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('_global.sequence_number_short'),
@@ -313,8 +348,8 @@ const tplHeaders = [
     width: '5%',
   },
   { title: t('_global.template'), key: 'name', filteringName: 'name_plain' },
-]
-const defaultTplFilters = [
+])
+const defaultTplFilters = computed(() => [
   { title: t('_global.sequence_number_short'), key: 'sequence_id' },
   {
     title: t('_global.indications'),
@@ -329,8 +364,8 @@ const defaultTplFilters = [
     title: t('ObjectiveTemplateTable.confirmatory_testing'),
     key: 'is_confirmatory_testing',
   },
-]
-const objectiveHeaders = [
+])
+const objectiveHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id', noFilter: true },
   {
@@ -342,8 +377,8 @@ const objectiveHeaders = [
     title: t('StudyObjectiveForm.objective_level'),
     key: 'objective_level.sponsor_preferred_name',
   },
-]
-const selectedObjectiveHeaders = [
+])
+const selectedObjectiveHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id' },
   { title: t('StudyObjectiveForm.study_objective'), key: 'objective.name' },
@@ -351,7 +386,7 @@ const selectedObjectiveHeaders = [
     title: t('StudyObjectiveForm.objective_level'),
     key: 'objective_level.sponsor_preferred_name',
   },
-]
+])
 const extraStudyObjectiveFilters = {
   objective_template: { v: [] },
   'objective.status': { v: [statuses.FINAL] },
@@ -373,15 +408,6 @@ const title = computed(() => {
   return t('StudyObjectiveForm.add_title')
 })
 
-watch(creationMode, (value) => {
-  if (value === 'template') {
-    steps.value = getInitialSteps()
-  } else if (value === 'select') {
-    steps.value = alternateSteps
-  } else {
-    steps.value = scratchModeSteps
-  }
-})
 watch(preInstanceMode, (value) => {
   apiEndpoint = value ? preInstanceApi : objectiveTemplates
   getObjectiveTemplates()
@@ -433,19 +459,6 @@ function getObserver(step) {
     }
   }
   return null
-}
-
-function getInitialSteps() {
-  return [
-    {
-      name: 'creationMode',
-      title: t('StudyObjectiveForm.creation_mode_label'),
-    },
-    {
-      name: 'selectTemplates',
-      title: t('StudyObjectiveForm.select_tpl_title'),
-    },
-  ]
 }
 
 function getObjectiveTemplates(filters, options, filtersUpdated) {

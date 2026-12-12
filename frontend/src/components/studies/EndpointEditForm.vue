@@ -14,7 +14,8 @@
     @close="close"
   >
     <template #formFields="{ editTemplate, form }">
-      <v-form ref="observer">
+      <!-- Drawn once the study endpoint is read (before that the dialog's form has no units to draw). -->
+      <v-form v-if="form.endpoint_units" ref="observer">
         <p class="mt-6 text-secondary text-headline-small">
           {{ $t('StudyEndpointEditForm.units_section') }}
         </p>
@@ -60,6 +61,7 @@
         <div v-if="timeframeTemplate" class="mt-2">
           <v-progress-circular
             v-if="loadingParameters"
+            :aria-label="$t('_global.loading')"
             indeterminate
             color="secondary"
           />
@@ -141,6 +143,7 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useStudiesEndpointsStore } from '@/stores/studies-endpoints'
 import { inject, ref, watch, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const props = defineProps({
   studyEndpoint: {
@@ -166,6 +169,9 @@ const separators = ref([' and ', ' or ', ' and/or '])
 const formRef = ref()
 const observer = ref()
 const editedObject = ref({})
+// The units, time frame, level and objective fields are this form's own: a validation message already shown
+// follows a language change.
+useValidationLanguage(() => observer.value)
 
 const template = computed(() => {
   return editedObject.value.endpoint
@@ -236,7 +242,8 @@ function close() {
 }
 
 function initForm(form) {
-  form.endpoint_units = editedObject.value.endpoint_units
+  // An endpoint read without units is offered an empty list to choose from.
+  form.endpoint_units = editedObject.value.endpoint_units ?? { units: [] }
   form.endpoint_level = editedObject.value.endpoint_level
   form.endpoint_sublevel = editedObject.value.endpoint_sublevel
   if (editedObject.value.timeframe) {

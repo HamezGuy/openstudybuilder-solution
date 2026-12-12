@@ -1,6 +1,6 @@
 <template>
   <v-input
-    :hint="hint"
+    :hint="shownHint"
     persistent-hint
     :validation-value="textContent"
     v-bind="$attrs"
@@ -40,16 +40,14 @@
                 ? prefix + item.name + postfix
                 : item.name
             }}
-            <span v-if="item.values !== undefined && item.values.length > 0"
-              >(e.g.
-              {{
-                item.values
+            <span v-if="item.values !== undefined && item.values.length > 0">{{
+              $t('NNTemplateInputField.examples', {
+                values: item.values
                   .slice(0, 3)
                   .map((el) => el.name)
-                  .join(', ')
-              }}
-              ...)</span
-            >
+                  .join($t('NNTemplateInputField.example_separator')),
+              })
+            }}</span>
           </v-list-item>
         </v-list>
       </div>
@@ -58,9 +56,20 @@
 </template>
 
 <script>
-import { i18n } from '@/plugins/i18n'
 import { QuillEditor, Delta } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
+
+// The editor's toolbar buttons as Quill names them (format, or format: value), and the catalog row that names each
+// one for the reader. Quill names them once, in English, when the editor is made.
+const TOOLBAR_NAMES = {
+  bold: 'toolbar_bold',
+  italic: 'toolbar_italic',
+  underline: 'toolbar_underline',
+  'script:sub': 'toolbar_subscript',
+  'script:super': 'toolbar_superscript',
+  'list:ordered': 'toolbar_ordered_list',
+  'list:bullet': 'toolbar_bullet_list',
+}
 
 export default {
   components: {
@@ -79,9 +88,10 @@ export default {
       type: Array,
       default: () => [],
     },
+    // Without a hint of its own the field shows the default one, worded when drawn.
     hint: {
       type: String,
-      default: () => i18n.t('NNTemplateInputField.default_hint'),
+      default: undefined,
     },
     prefix: {
       type: String,
@@ -124,7 +134,24 @@ export default {
     // any getQuill()/getText()/focus() call before this flag flips throws.
     quillReady: false,
   }),
+  computed: {
+    shownHint() {
+      return this.hint ?? this.$t('NNTemplateInputField.default_hint')
+    },
+    // The editor's name and placeholder (the field's label) and its toolbar buttons' names, in the reader's
+    // language.
+    editorNames() {
+      const toolbar = {}
+      for (const [button, key] of Object.entries(TOOLBAR_NAMES)) {
+        toolbar[button] = this.$t(`NNTemplateInputField.${key}`)
+      }
+      return { label: this.label, toolbar }
+    },
+  },
   watch: {
+    editorNames() {
+      this.nameEditor()
+    },
     searchTerm() {
       this.updateFilteredItems()
     },
@@ -152,9 +179,36 @@ export default {
       this.quillReady = true
       quill.root.addEventListener('dblclick', this.onDoubleClick)
       this.initQuill(quill)
+      this.nameEditor()
       this.textContent = quill.getText()
       this.focusInput()
       this.updateMinWidthProperty()
+    },
+    // The editable area is a text box named by the field's label, which is also its placeholder; Quill sets the
+    // placeholder and the toolbar's names only once, so a language change rewords them here.
+    nameEditor() {
+      if (!this.quillReady || !this.$refs.editor) {
+        return
+      }
+      const quill = this.$refs.editor.getQuill()
+      const { label, toolbar } = this.editorNames
+      quill.root.setAttribute('role', 'textbox')
+      quill.root.setAttribute('aria-multiline', 'true')
+      if (label) {
+        quill.root.setAttribute('aria-label', label)
+        quill.root.setAttribute('data-placeholder', label)
+      }
+      const container = quill.getModule('toolbar')?.container
+      for (const button of container?.querySelectorAll('button') ?? []) {
+        const format = [...button.classList]
+          .find((name) => name.startsWith('ql-'))
+          ?.slice(3)
+        const name =
+          toolbar[button.value ? `${format}:${button.value}` : format]
+        if (name) {
+          button.setAttribute('aria-label', name)
+        }
+      }
     },
     initQuill(quill) {
       // Add matcher to remove any formatting when user pastes content

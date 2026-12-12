@@ -11,7 +11,10 @@
     @save="submit"
   >
     <template #[`step.creationMode`]="{ step }">
-      <v-radio-group v-model="creationMode">
+      <v-radio-group
+        v-model="creationMode"
+        :aria-label="$t('StudyEndpointForm.creation_mode_title')"
+      >
         <v-radio
           :label="$t('StudyEndpointForm.template_mode')"
           value="template"
@@ -52,6 +55,11 @@
             size="small"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.endpoint.name_plain,
+              })
+            "
             @click="unselectStudyEndpoint(item)"
           />
         </template>
@@ -169,6 +177,11 @@
             size="small"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name_plain,
+              })
+            "
             @click="unselectEndpointTemplate(item)"
           />
         </template>
@@ -247,6 +260,7 @@
       <v-form :ref="`observer_${step}`">
         <v-progress-circular
           v-if="loadingEndpointParameters"
+          :aria-label="$t('_global.loading')"
           indeterminate
           color="secondary"
         />
@@ -292,6 +306,8 @@
                   :icon="!skipUnits ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
                   size="small"
                   class="ml-n4"
+                  :aria-label="$t('StudyEndpointForm.toggle_units')"
+                  :aria-pressed="String(!skipUnits)"
                   @click="clearUnits"
                 />
               </v-col>
@@ -326,6 +342,7 @@
             />
             <v-progress-circular
               v-if="loadingTimeframeParameters"
+              :aria-label="$t('_global.loading')"
               indeterminate
               color="secondary"
             />
@@ -407,6 +424,7 @@ import templateParameterTypes from '@/api/templateParameterTypes'
 import timeframes from '@/api/timeframes'
 import timeframeTemplates from '@/api/timeframeTemplates'
 import instances from '@/utils/instances'
+import { escapeHTML } from '@/utils/sanitize'
 import statuses from '@/constants/statuses'
 import HorizontalStepperForm from '@/components/tools/HorizontalStepperForm.vue'
 import MultipleSelect from '@/components/tools/MultipleSelect.vue'
@@ -466,19 +484,6 @@ export default {
         'StudyEndpointForm.endpoint_level',
       ],
       creationMode: 'template',
-      endpointHeaders: [
-        { title: '', key: 'actions', width: '1%' },
-        { title: this.$t('Study.study_id'), key: 'study_id', noFilter: true },
-        {
-          title: this.$t('StudyEndpointForm.study_endpoint'),
-          key: 'endpoint.name',
-          filteringName: 'endpoint.name_plain',
-        },
-        {
-          title: this.$t('StudyEndpointForm.endpoint_level'),
-          key: 'endpoint_level.sponsor_preferred_name',
-        },
-      ],
       endpointTemplates: [],
       endpointTemplateForm: {},
       endpointTemplateParameters: [],
@@ -490,14 +495,6 @@ export default {
       studiesLoading: false,
       loadingEndpointParameters: false,
       loadingTimeframeParameters: false,
-      objectiveHeaders: [
-        { title: this.$t('_global.actions'), key: 'actions' },
-        { title: this.$t('_global.name'), key: 'objective.name' },
-        {
-          title: this.$t('StudyEndpointForm.objective_level'),
-          key: 'objective_level.sponsor_preferred_name',
-        },
-      ],
       objectives: [],
       objectiveTotal: 0,
       objectivesLoading: true,
@@ -507,8 +504,103 @@ export default {
       selectTimeFrameLater: false,
       selectedTemplates: [],
       separators: ['and', 'or', ','],
-      steps: [],
-      studiesSteps: [
+      formSelectedStudy: null,
+      selectedStudyEndpoints: [],
+      skipUnits: false,
+      studies: [],
+      timeframeTemplates: [],
+      timeframeTemplateParameters: [],
+      options: {},
+      total: 0,
+      endpointTitleWarning: false,
+    }
+  },
+  computed: {
+    // Column titles and step names are worded when drawn, so they follow a language change.
+    endpointHeaders() {
+      return [
+        { title: '', key: 'actions', width: '1%' },
+        { title: this.$t('Study.study_id'), key: 'study_id', noFilter: true },
+        {
+          title: this.$t('StudyEndpointForm.study_endpoint'),
+          key: 'endpoint.name',
+          filteringName: 'endpoint.name_plain',
+        },
+        {
+          title: this.$t('StudyEndpointForm.endpoint_level'),
+          key: 'endpoint_level.sponsor_preferred_name',
+        },
+      ]
+    },
+    objectiveHeaders() {
+      return [
+        { title: this.$t('_global.actions'), key: 'actions' },
+        { title: this.$t('_global.name'), key: 'objective.name' },
+        {
+          title: this.$t('StudyEndpointForm.objective_level'),
+          key: 'objective_level.sponsor_preferred_name',
+        },
+      ]
+    },
+    templateSelectionHeaders() {
+      return [
+        { title: '', key: 'actions', width: '1%' },
+        {
+          title: this.$t('_global.template'),
+          key: 'name',
+          class: 'text-center',
+        },
+      ]
+    },
+    selectedEndpointHeaders() {
+      return [
+        { title: '', key: 'actions', width: '1%' },
+        { title: this.$t('Study.study_id'), key: 'study_id' },
+        {
+          title: this.$t('StudyEndpointForm.study_endpoint'),
+          key: 'endpoint.name',
+        },
+        {
+          title: this.$t('StudyEndpointForm.endpoint_level'),
+          key: 'endpoint_level.sponsor_preferred_name',
+        },
+      ]
+    },
+    tplHeaders() {
+      return [
+        { title: '', key: 'actions', width: '1%' },
+        {
+          title: this.$t('_global.sequence_number_short'),
+          key: 'sequence_id',
+          width: '5%',
+        },
+        {
+          title: this.$t('_global.template'),
+          key: 'name',
+          filteringName: 'name_plain',
+        },
+      ]
+    },
+    defaultTplFilters() {
+      return [
+        { title: this.$t('_global.sequence_number_short'), key: 'sequence_id' },
+        {
+          title: this.$t('_global.indications'),
+          key: 'indications',
+          filteringName: 'indications.name',
+        },
+        {
+          title: this.$t('EndpointTemplateTable.endpoint_cat'),
+          key: 'categories.name.sponsor_preferred_name',
+        },
+        {
+          title: this.$t('EndpointTemplateTable.endpoint_sub_cat'),
+          key: 'sub_categories.name.sponsor_preferred_name',
+        },
+      ]
+    },
+    studiesSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t('StudyEndpointForm.creation_mode_title'),
@@ -517,8 +609,10 @@ export default {
           name: 'selectEndpoint',
           title: this.$t('StudyEndpointForm.select_endpoint'),
         },
-      ],
-      templateSteps: [
+      ]
+    },
+    templateSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t('StudyEndpointForm.creation_mode_title'),
@@ -527,8 +621,10 @@ export default {
           name: 'selectEndpointTemplate',
           title: this.$t('StudyEndpointForm.step2_title'),
         },
-      ],
-      scratchSteps: [
+      ]
+    },
+    scratchSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t('StudyEndpointForm.creation_mode_title'),
@@ -553,68 +649,18 @@ export default {
           name: 'level',
           title: this.$t('StudyEndpointForm.endpoint_level_title'),
         },
-      ],
-      templateSelectionHeaders: [
-        { title: '', key: 'actions', width: '1%' },
-        {
-          title: this.$t('_global.template'),
-          key: 'name',
-          class: 'text-center',
-        },
-      ],
-      formSelectedStudy: null,
-      selectedEndpointHeaders: [
-        { title: '', key: 'actions', width: '1%' },
-        { title: this.$t('Study.study_id'), key: 'study_id' },
-        {
-          title: this.$t('StudyEndpointForm.study_endpoint'),
-          key: 'endpoint.name',
-        },
-        {
-          title: this.$t('StudyEndpointForm.endpoint_level'),
-          key: 'endpoint_level.sponsor_preferred_name',
-        },
-      ],
-      selectedStudyEndpoints: [],
-      skipUnits: false,
-      studies: [],
-      timeframeTemplates: [],
-      timeframeTemplateParameters: [],
-      tplHeaders: [
-        { title: '', key: 'actions', width: '1%' },
-        {
-          title: this.$t('_global.sequence_number_short'),
-          key: 'sequence_id',
-          width: '5%',
-        },
-        {
-          title: this.$t('_global.template'),
-          key: 'name',
-          filteringName: 'name_plain',
-        },
-      ],
-      defaultTplFilters: [
-        { title: this.$t('_global.sequence_number_short'), key: 'sequence_id' },
-        {
-          title: this.$t('_global.indications'),
-          key: 'indications',
-          filteringName: 'indications.name',
-        },
-        {
-          title: this.$t('EndpointTemplateTable.endpoint_cat'),
-          key: 'categories.name.sponsor_preferred_name',
-        },
-        {
-          title: this.$t('EndpointTemplateTable.endpoint_sub_cat'),
-          key: 'sub_categories.name.sponsor_preferred_name',
-        },
-      ],
-      options: {},
-      total: 0,
-      endpointTitleWarning: false,
-    }
-  },
-  computed: {
+      ]
+    },
+    // The steps of the chosen method; the current step, the method and the selections stay.
+    steps() {
+      if (this.creationMode === 'studies') {
+        return this.studiesSteps
+      }
+      if (this.creationMode === 'template') {
+        return this.templateSteps
+      }
+      return this.scratchSteps
+    },
     title() {
       return this.$t('StudyEndpointForm.add_title')
     },
@@ -658,17 +704,6 @@ export default {
         this.form = this.getInitialForm()
       }
     },
-    creationMode(value) {
-      if (!this.studyEndpoint) {
-        if (value === 'studies') {
-          this.steps = this.studiesSteps
-        } else if (value === 'template') {
-          this.steps = this.templateSteps
-        } else {
-          this.steps = this.scratchSteps
-        }
-      }
-    },
     endpointTemplates(value) {
       if (value && value.length && this.studyEndpoint) {
         this.loadEndpointTemplate()
@@ -707,15 +742,14 @@ export default {
       this.selectedTemplates = []
     },
   },
-  created() {
-    this.steps = this.templateSteps
-  },
   mounted() {
     this.preInstanceApi = templatePreInstances('endpoint')
     this.api = !this.studyEndpoint ? this.preInstanceApi : endpointTemplates
     study.getStudyObjectives(this.selectedStudy.uid).then((resp) => {
-      this.objectives = resp.data.items
-      this.objectiveTotal = resp.data.total
+      // As the edit dialog does: an objective still a template without its values has no text to draw or link
+      // (drawing it stopped the whole objective table).
+      this.objectives = resp.data.items.filter((item) => item.objective)
+      this.objectiveTotal = this.objectives.length
       this.objectivesLoading = false
     })
     if (this.studyEndpoint) {
@@ -751,14 +785,17 @@ export default {
         this.endpointTitleWarning = true
       }
     },
+    // The chosen units' names as read, escaped once (the preview draws markup), joined with the reader's list
+    // separator (", " in English, as before).
     unitsDisplay(units) {
-      let result = ''
-      if (units) {
-        units.forEach((unit) => {
-          result += this.units.find((u) => u.uid === unit.uid).name + ', '
-        })
+      if (!units) {
+        return ''
       }
-      return result.slice(0, -2)
+      return units
+        .map((unit) =>
+          escapeHTML(this.units.find((u) => u.uid === unit.uid).name)
+        )
+        .join(this.$t('StudyEndpointForm.unit_list_separator'))
     },
     getInitialForm() {
       return {
@@ -771,7 +808,6 @@ export default {
       this.form = this.getInitialForm()
       this.endpointTemplateForm = {}
       this.creationMode = 'template'
-      this.steps = this.templateSteps
       this.$refs.stepper.reset()
       this.skipUnits = false
       this.endpointTitleWarning = false

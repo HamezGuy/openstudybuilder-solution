@@ -92,6 +92,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('StudyEndpointsTable.add_endpoint')"
         @click.stop="showForm = true"
       >
         <v-icon>mdi-plus</v-icon>
@@ -145,6 +146,9 @@
               v-bind="props"
               color="red"
               icon="mdi-alert-circle-outline"
+              role="img"
+              aria-hidden="false"
+              :aria-label="$t('StudyEndpointForm.endpoint_title_warning')"
             />
           </template>
           <span>{{ $t('StudyEndpointForm.endpoint_title_warning') }}</span>
@@ -246,7 +250,8 @@ const [parent, formattedStudyEndpoints] = useDragAndDrop([], {
 })
 
 const abortConfirm = ref(false)
-const actions = [
+// Worded when drawn, so the row actions and column titles follow a language change.
+const actions = computed(() => [
   {
     label: t('StudyEndpointsTable.update_timeframe_version_retired'),
     icon: 'mdi-alert-outline',
@@ -299,9 +304,9 @@ const actions = [
     icon: 'mdi-history',
     click: openEndpointHistory,
   },
-]
+])
 const endpointHistoryItems = ref([])
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('StudyEndpointsTable.order'),
@@ -343,7 +348,7 @@ const headers = [
     key: 'author_username',
     width: '10%',
   },
-]
+])
 const historyHtmlFields = [
   'endpoint.name',
   'timeframe.name',
@@ -435,16 +440,11 @@ async function updateTimeframeVersion(item) {
     cancelLabel: t('StudyObjectivesTable.keep_old_version'),
     agreeLabel: t('StudyObjectivesTable.use_new_version'),
   }
-  const message =
-    t('StudyEndpointsTable.update_timeframe_version_alert') +
-    '\n' +
-    t('StudyEndpointsTable.previous_version') +
-    '\n' +
-    item.timeframe.name_plain +
-    '\n' +
-    t('StudyEndpointsTable.new_version') +
-    '\n' +
-    item.latest_timeframe.name_plain
+  // One message around both versions' text as read; the dialog escapes it once and breaks its lines.
+  const message = t('StudyEndpointsTable.update_timeframe_version_message', {
+    oldVersion: item.timeframe.name_plain,
+    newVersion: item.latest_timeframe.name_plain,
+  })
 
   if (await confirm.value.open(message, options)) {
     const args = {
@@ -495,16 +495,11 @@ async function updateEndpointVersion(item) {
     cancelLabel: t('StudyObjectivesTable.keep_old_version'),
     agreeLabel: t('StudyObjectivesTable.use_new_version'),
   }
-  const message =
-    t('StudyEndpointsTable.update_endpoint_version_alert') +
-    ' ' +
-    t('StudyEndpointsTable.previous_version') +
-    ' ' +
-    item.endpoint.name_plain +
-    ' ' +
-    t('StudyEndpointsTable.new_version') +
-    ' ' +
-    item.latest_endpoint.name_plain
+  // One message around both versions' text as read, escaped once by the dialog.
+  const message = t('StudyEndpointsTable.update_endpoint_version_message', {
+    oldVersion: item.endpoint.name_plain,
+    newVersion: item.latest_endpoint.name_plain,
+  })
 
   if (await confirm.value.open(message, options)) {
     const args = {
@@ -557,7 +552,7 @@ async function deleteEndpoint(studyEndpoint) {
   const options = { type: 'warning' }
   const endpoint = studyEndpoint.endpoint
     ? studyEndpoint.endpoint.name_plain
-    : '(unnamed)'
+    : t('StudyEndpointsTable.unnamed_endpoint')
 
   if (
     await confirm.value.open(
