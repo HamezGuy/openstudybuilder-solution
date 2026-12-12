@@ -123,7 +123,10 @@
         </v-row>
         <div class="label ml-1">
           {{ $t('StudyElements.planned_duration_time') }}
-          <DurationField v-model="form.planned_duration" />
+          <DurationField
+            v-model="form.planned_duration"
+            :label="$t('StudyElements.planned_duration_time')"
+          />
         </div>
         <v-row>
           <v-col>
@@ -185,6 +188,11 @@
             color="red"
             variant="text"
             data-cy="remove-selected-element"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name,
+              })
+            "
             @click="unselectElement(item)"
           />
         </template>
@@ -345,31 +353,26 @@ const selectAllSourceElements = ref(false)
 
 const isEdit = computed(() => Object.keys(props.editedElement).length !== 0)
 
-const selectedElementHeaders = [
+// Headers and step titles are worded when drawn, so they follow a language change.
+const selectedElementHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id' },
   { title: t('StudyElements.el_name'), key: 'name' },
   { title: t('StudyElements.el_short_name'), key: 'short_name' },
   { title: t('StudyElements.el_sub_type'), key: 'element_subtype.term_name' },
-]
+])
 const sourceElementHeaders = selectedElementHeaders
 
-const detailsStep = {
-  name: 'details',
-  title: t('StudyElements.element_details'),
-}
-const methodStep = { name: 'method', title: t('StudyElements.select_method') }
-const selectStep = {
-  name: 'selectElements',
-  title: t('StudyElements.select_elements'),
-}
+const step = (name, titleKey) => ({ name, title: t(titleKey) })
 
 const steps = computed(() => {
+  const detailsStep = step('details', 'StudyElements.element_details')
+  const methodStep = step('method', 'StudyElements.select_method')
   if (isEdit.value) {
     return [detailsStep]
   }
   if (creationMethod.value === methods.SELECT) {
-    return [methodStep, selectStep]
+    return [methodStep, step('selectElements', 'StudyElements.select_elements')]
   }
   return [methodStep, detailsStep]
 })

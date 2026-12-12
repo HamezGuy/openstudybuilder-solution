@@ -245,6 +245,11 @@
             color="red"
             variant="text"
             data-cy="remove-selected-arm"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name,
+              })
+            "
             @click="unselectArm(item)"
           />
         </template>
@@ -433,6 +438,7 @@
               <v-text-field
                 v-model="totalParticipants"
                 data-cy="total-participants"
+                :aria-label="$t('CohortsStepper.total_amount')"
                 prepend-inner-icon="mdi-account"
                 width="110px"
                 bg-color="white"
@@ -472,10 +478,15 @@
                   >
                     {{ $t('CohortsStepper.total') }}
                   </div>
+                  <!-- The label "0" only shows the empty count: the field is named by its aria-label. -->
                   <v-text-field
                     v-model="cohort.number_of_subjects"
                     prepend-inner-icon="mdi-account"
                     data-cy="number-of-subjects"
+                    :aria-label="
+                      $t('CohortsStepper.total_named', { name: cohort.name })
+                    "
+                    :aria-labelledby="null"
                     label="0"
                     single-line
                     width="85px"
@@ -526,6 +537,9 @@
                   <v-text-field
                     v-model="arm.number_of_subjects"
                     data-cy="number-of-subjects"
+                    :aria-label="
+                      $t('CohortsStepper.total_named', { name: arm.name })
+                    "
                     prepend-inner-icon="mdi-account"
                     width="85px"
                     bg-color="white"
@@ -565,6 +579,11 @@
                       :key="cohort.study_branch_arms[0].name"
                       v-model="cohort.study_branch_arms[0].number_of_subjects"
                       data-cy="number-of-subjects-single-arm"
+                      :aria-label="
+                        $t('CohortsStepper.branch_participants_named', {
+                          name: cohort.study_branch_arms[0].name,
+                        })
+                      "
                       :reverse="false"
                       control-variant="split"
                       :min="0"
@@ -581,6 +600,11 @@
                       color="nnBaseBlue"
                       icon="mdi-pencil"
                       data-cy="edit-branch"
+                      :aria-label="
+                        $t('CohortsStepper.edit_branch_named', {
+                          name: cohort.study_branch_arms[0].name,
+                        })
+                      "
                       @click="openBranchEditForm(cohort.study_branch_arms[0])"
                     />
                   </div>
@@ -615,7 +639,7 @@
         {{ $t('_global.cancel') }}
       </v-btn>
       <v-btn
-        v-if="stepper.currentStep !== 1"
+        v-if="stepper && stepper.currentStep !== 1"
         class="secondary-btn"
         variant="outlined"
         width="120px"
@@ -628,7 +652,7 @@
       </v-btn>
       <v-spacer />
       <v-btn
-        v-if="stepper.currentStep > 1"
+        v-if="stepper && stepper.currentStep > 1"
         class="secondary-btn"
         variant="outlined"
         width="120px"
@@ -717,24 +741,10 @@ const props = defineProps({
   },
 })
 
-const fullStepperSteps = [
-  { name: 'creationMode', title: t('CohortsStepper.select_class') },
-  { name: 'arms', title: t('CohortsStepper.set_arms') },
-  { name: 'cohorts', title: t('CohortsStepper.set_cohorts') },
-  { name: 'linking', title: t('CohortsStepper.linking') },
-]
+// Step titles, headers and choices are worded when drawn, so they follow a language change.
+const step = (name, titleKey) => ({ name, title: t(titleKey) })
 
-const manuallyDefinedSteps = [
-  { name: 'creationMode', title: t('CohortsStepper.select_class') },
-  { name: 'arms', title: t('CohortsStepper.set_arms') },
-]
-
-const selectFromStudiesSteps = [
-  { name: 'creationMode', title: t('CohortsStepper.select_class') },
-  { name: 'selectArms', title: t('CohortsStepper.set_arms') },
-]
-
-const selectedArmHeaders = [
+const selectedArmHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id' },
   { title: t('CohortsStepper.arm_name'), key: 'name' },
@@ -743,10 +753,25 @@ const selectedArmHeaders = [
     key: 'arm_type_name',
   },
   { title: t('CohortsStepper.arm_short_name'), key: 'short_name' },
-]
+])
 const sourceArmHeaders = selectedArmHeaders
-const steps = ref([])
 const creationMode = ref(cohortConstants.FULL)
+// The steps follow the chosen design class: arms only, select from studies, or the full stepper.
+const steps = computed(() => {
+  const classStep = step('creationMode', 'CohortsStepper.select_class')
+  if (creationMode.value === cohortConstants.SELECT) {
+    return [classStep, step('selectArms', 'CohortsStepper.set_arms')]
+  }
+  if (creationMode.value === cohortConstants.MANUAL) {
+    return [classStep, step('arms', 'CohortsStepper.set_arms')]
+  }
+  return [
+    classStep,
+    step('arms', 'CohortsStepper.set_arms'),
+    step('cohorts', 'CohortsStepper.set_cohorts'),
+    step('linking', 'CohortsStepper.linking'),
+  ]
+})
 const resetLoading = ref(0)
 const selectStudyForm = ref()
 const selectedSourceStudy = ref(null)
@@ -769,11 +794,13 @@ const editableDesignClass = ref(true)
 const showBranchEditForm = ref(false)
 const editBranch = ref(null)
 const sourceVariable = ref({})
-const sourceVariables = [
-  t('CohortsStepper.cohort'),
-  t('CohortsStepper.subgroup'),
-  t('CohortsStepper.stratum'),
-]
+// The value saved is the source variable's stable English name; only the choice's title follows the language.
+const sourceVariables = computed(() =>
+  cohortConstants.SOURCE_VARIABLES.map(({ value, titleKey }) => ({
+    value,
+    title: t(titleKey),
+  }))
+)
 const currentDesignClass = ref('')
 const helpItems = ref([
   'CohortsStepper.select_class',
@@ -848,16 +875,6 @@ onMounted(async () => {
   }
 })
 
-watch(creationMode, (value) => {
-  if (value === cohortConstants.SELECT) {
-    steps.value = selectFromStudiesSteps
-  } else if (value === cohortConstants.MANUAL) {
-    steps.value = manuallyDefinedSteps
-  } else {
-    steps.value = fullStepperSteps
-  }
-})
-
 watch(
   () => props.designClass,
   (value) => {
@@ -889,15 +906,16 @@ const effectiveDesignClass = computed(() =>
     : creationMode.value
 )
 
+// The stepper draws these actions before its own reference is set, so the first draw has no current step yet.
 const continueLabel = computed(() => {
-  if (stepper.value.currentStep === 1) {
+  if (stepper.value?.currentStep === 1) {
     return t('_global.continue')
   } else if (
     creationMode.value === cohortConstants.FULL &&
-    stepper.value.currentStep === 4
+    stepper.value?.currentStep === 4
   ) {
     return t('CohortsStepper.create_stucture')
-  } else if (isArmsOnly.value && stepper.value.currentStep === 2) {
+  } else if (isArmsOnly.value && stepper.value?.currentStep === 2) {
     return t('CohortsStepper.create_arms')
   }
   return t('_global.save_continue')
@@ -905,22 +923,20 @@ const continueLabel = computed(() => {
 
 const checkContinueDisabled = computed(() => {
   if (
-    stepper.value.currentStep === 3 &&
+    stepper.value?.currentStep === 3 &&
     (arms.value.length === 0 || cohorts.value.length === 0)
   ) {
     return true
   }
   if (
     creationMode.value === cohortConstants.SELECT &&
-    stepper.value.currentStep === 2 &&
+    stepper.value?.currentStep === 2 &&
     selectedArms.value.length === 0
   ) {
     return true
   }
   return false
 })
-
-steps.value = fullStepperSteps
 
 function updateParticipants(value, cohortIndex, armIndex) {
   try {

@@ -169,18 +169,18 @@ const confirmRef = ref()
 const stepper = ref()
 const copyForm = ref()
 
-const createDefaultSteps = [
-  { name: 'study', title: t('StudyCreationForm.step1_title') },
-]
-const createFromScratchSteps = [
-  { name: 'study', title: t('StudyCreationForm.step1_title') },
-]
-const createFromStudySteps = [
-  { name: 'study', title: t('StudyCreationForm.step1_title') },
-  { name: 'copy', title: t('StudyCreationForm.step2_title') },
-]
-
-const steps = ref(createFromScratchSteps)
+// The step titles are worded when drawn, so they follow a language change. Creating from an existing study adds
+// the step that chooses what to copy.
+const steps = computed(() => {
+  const studyStep = { name: 'study', title: t('StudyCreationForm.step1_title') }
+  if (createMode.value === 'copy') {
+    return [
+      studyStep,
+      { name: 'copy', title: t('StudyCreationForm.step2_title') },
+    ]
+  }
+  return [studyStep]
+})
 const studyTemplate = ref({})
 const templateUid = computed(() => studyTemplateUid(studyTemplate.value))
 
@@ -332,13 +332,8 @@ async function submit() {
 }
 
 watch(createMode, (value) => {
-  if (value === 'scratch') {
-    steps.value = createFromScratchSteps
-  } else if (value === 'copy') {
-    steps.value = createFromStudySteps
+  if (value === 'copy') {
     cloneStudyForm.value = { ...CLONE_STUDY_FLAG_DEFAULTS }
-  } else {
-    steps.value = createDefaultSteps
   }
 })
 </script>

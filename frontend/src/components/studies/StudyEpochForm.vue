@@ -171,6 +171,7 @@
           }}</label>
           <v-textarea
             v-model="form.change_description"
+            :aria-label="$t('_global.change_description')"
             :rules="[formRules.required]"
             clearable
             rows="1"
@@ -206,6 +207,11 @@
             color="red"
             variant="text"
             data-cy="remove-selected-epoch"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.epoch_ctterm?.sponsor_preferred_name ?? '',
+              })
+            "
             @click="unselectEpoch(item)"
           />
         </template>
@@ -472,7 +478,8 @@ const uniqueTypeGroups = computed(() => {
   return result
 })
 
-const selectedEpochHeaders = [
+// Headers and step titles are worded when drawn, so they follow a language change.
+const selectedEpochHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id' },
   {
@@ -487,12 +494,12 @@ const selectedEpochHeaders = [
     title: t('StudyEpochTable.sub_type'),
     key: 'epoch_subtype_ctterm.sponsor_preferred_name',
   },
-]
+])
 const sourceEpochHeaders = selectedEpochHeaders
 
 // A single table renders both new and updated epochs. The `change`/`order`/
 // `name` columns are custom-rendered, so their keys are just slot anchors.
-const previewHeaders = [
+const previewHeaders = computed(() => [
   {
     title: t('StudyEpochForm.change'),
     key: 'change',
@@ -512,28 +519,22 @@ const previewHeaders = [
     key: 'epoch_subtype',
     sortable: false,
   },
-]
+])
 
-const detailsStep = {
-  name: 'details',
-  title: t('StudyEpochForm.epoch_details'),
-}
-const methodStep = { name: 'method', title: t('StudyEpochForm.select_method') }
-const selectStep = {
-  name: 'selectEpochs',
-  title: t('StudyEpochForm.select_epochs'),
-}
-const previewStep = {
-  name: 'preview',
-  title: t('StudyEpochForm.preview_step'),
-}
+const step = (name, titleKey) => ({ name, title: t(titleKey) })
 
 const steps = computed(() => {
+  const detailsStep = step('details', 'StudyEpochForm.epoch_details')
+  const methodStep = step('method', 'StudyEpochForm.select_method')
   if (isEdit.value) {
     return [detailsStep]
   }
   if (creationMethod.value === methods.SELECT) {
-    return [methodStep, selectStep, previewStep]
+    return [
+      methodStep,
+      step('selectEpochs', 'StudyEpochForm.select_epochs'),
+      step('preview', 'StudyEpochForm.preview_step'),
+    ]
   }
   return [methodStep, detailsStep]
 })

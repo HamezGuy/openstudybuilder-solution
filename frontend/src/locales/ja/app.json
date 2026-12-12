@@ -1054,7 +1054,7 @@
       "rand_group": "無作為化グループが判明している場合は入力してください。無作為化グループは大文字で入力する必要があります（例：A）。1つの試験群に複数のグループが該当する場合は、パイプ記号で区切る必要があります（例：AIBID）。",
       "arm_code": "試験群コードは、治験依頼者固有の設定では自動生成されますが、オープンソース版の利用者には該当する場合があります。",
       "set_cohorts_for_study": "「コホート／部分集団を追加」ボタンを使用して、試験に必要な数だけコホート／部分集団を追加できます。",
-      "source_var": "ソース変数には、Cohort、Subgroup、Stratumの3つの選択肢があります。",
+      "source_var": "ソース変数には、コホート、サブグループ、層の3つの選択肢があります。",
       "cohort_code": "コホートコードには数値を入力する必要があります（例：1）。一般的には、各コホートに順に番号を付けます。",
       "cohort_name": "コホート／部分集団名は自由記述で入力できますが、一般的には検討対象の名称と用量レベルを組み合わせます（例：「Metformin 500 mg」、「Placebo 500 mg」）。",
       "cohort_short_name": "コホート／部分集団の短縮名は自由記述で入力できますが、一般的にはコホート／部分集団名と同じか、用量レベルのみの場合もあります。",
@@ -4248,7 +4248,8 @@
     "studies": "試験",
     "study_ids": "試験ID",
     "study_acronyms": "試験略称",
-    "copy_item": "項目をコピー"
+    "copy_item": "項目をコピー",
+    "remove_selected_item": "{name}の選択を解除"
   },
   "StudyPurposeView": {
     "study_objectives": "試験の目的",
@@ -5774,6 +5775,12 @@
     "cohort": "Cohort",
     "subgroup": "Subgroup",
     "stratum": "Stratum",
+    "source_variable_cohort": "コホート",
+    "source_variable_subgroup": "サブグループ",
+    "source_variable_stratum": "層",
+    "total_named": "{name}の合計",
+    "branch_participants_named": "{name}の参加者数",
+    "edit_branch_named": "分岐群「{name}」を編集",
     "update_structure": "試験デザイン構造を更新",
     "create_stucture": "試験デザイン構造を作成",
     "keep_class": "試験デザインクラスを維持",

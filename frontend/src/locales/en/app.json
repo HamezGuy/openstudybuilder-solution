@@ -4249,7 +4249,8 @@
         "studies": "Studies",
         "study_ids": "Study IDs",
         "study_acronyms": "Study acronyms",
-        "copy_item": "Copy item"
+        "copy_item": "Copy item",
+        "remove_selected_item": "Remove {name} from the selection"
     },
     "StudyPurposeView": {
         "study_objectives": "Study Objectives",
@@ -5775,6 +5776,12 @@
         "cohort": "Cohort",
         "subgroup": "Subgroup",
         "stratum": "Stratum",
+        "source_variable_cohort": "Cohort",
+        "source_variable_subgroup": "Subgroup",
+        "source_variable_stratum": "Stratum",
+        "total_named": "Total for {name}",
+        "branch_participants_named": "Number of participants in {name}",
+        "edit_branch_named": "Edit branch arm {name}",
         "update_structure": "Update Study Design Structure",
         "create_stucture": "Create Study Design Structure",
         "keep_class": "Keep study design class",

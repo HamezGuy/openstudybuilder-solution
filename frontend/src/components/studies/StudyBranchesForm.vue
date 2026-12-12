@@ -150,6 +150,11 @@
             color="red"
             variant="text"
             data-cy="remove-selected-branch"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name,
+              })
+            "
             @click="unselectBranch(item)"
           />
         </template>
@@ -292,31 +297,29 @@ const selectAllSourceBranches = ref(false)
 
 const isEdit = computed(() => Object.keys(props.editedBranchArm).length !== 0)
 
-const selectedBranchHeaders = [
+// Headers and step titles are worded when drawn, so they follow a language change.
+const selectedBranchHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('Study.study_id'), key: 'study_id' },
   { title: t('StudyBranchArms.arm_name'), key: 'arm_name' },
   { title: t('StudyBranchArms.name'), key: 'name' },
   { title: t('StudyBranchArms.short_name'), key: 'short_name' },
-]
+])
 const sourceBranchHeaders = selectedBranchHeaders
 
-const detailsStep = {
-  name: 'details',
-  title: t('StudyBranchArms.branch_details'),
-}
-const methodStep = { name: 'method', title: t('StudyBranchArms.select_method') }
-const selectStep = {
-  name: 'selectBranches',
-  title: t('StudyBranchArms.select_branches'),
-}
+const step = (name, titleKey) => ({ name, title: t(titleKey) })
 
 const steps = computed(() => {
+  const detailsStep = step('details', 'StudyBranchArms.branch_details')
+  const methodStep = step('method', 'StudyBranchArms.select_method')
   if (isEdit.value) {
     return [detailsStep]
   }
   if (creationMethod.value === methods.SELECT) {
-    return [methodStep, selectStep]
+    return [
+      methodStep,
+      step('selectBranches', 'StudyBranchArms.select_branches'),
+    ]
   }
   return [methodStep, detailsStep]
 })

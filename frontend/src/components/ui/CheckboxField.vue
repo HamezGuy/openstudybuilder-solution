@@ -9,6 +9,7 @@
             color="primary"
             icon="mdi-information-outline"
             variant="text"
+            :aria-label="$t('_global.help')"
             v-bind="props"
           />
         </template>

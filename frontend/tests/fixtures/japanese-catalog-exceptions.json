@@ -92,7 +92,7 @@
       "api:api.fields.body,null_flavor",
       "api:api.fields.body,uid"
     ],
-    "text sent to or stored by the server (default change descriptions, null flavour term names, a version parameter, a saved source variable)": [
+    "text sent to or stored by the server (default change descriptions, null flavour term names, a version parameter)": [
       "app:_global.not_applicable_full_name",
       "app:_global.positive_infinity_full_name",
       "app:_global.work_in_progress",
@@ -107,10 +107,12 @@
       "app:ActivityInstanceLinking.change_description_default",
       "app:DictionaryTermForm.default_change_descr",
       "app:activityInstancesTable.versionNotAvailable",
+      "app:DataSupplierView.RulesManager.change_description"
+    ],
+    "upstream rows no code reads any more, kept as upstream wrote them (the cohorts stepper's former source variable titles; its choices now use CohortsStepper.source_variable_* and save the English names from constants/cohorts.js)": [
       "app:CohortsStepper.cohort",
       "app:CohortsStepper.subgroup",
-      "app:CohortsStepper.stratum",
-      "app:DataSupplierView.RulesManager.change_description"
+      "app:CohortsStepper.stratum"
     ]
   },
   "literal_escapes": {

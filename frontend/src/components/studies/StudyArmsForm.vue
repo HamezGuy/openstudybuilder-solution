@@ -19,7 +19,7 @@
         :aria-label="$t('StudyArmsForm.loading_arm')"
       />
       <v-alert v-if="armLoadError" type="error" variant="tonal">
-        {{ armLoadError }}
+        {{ $t(armLoadError) }}
         <v-btn variant="text" @click="loadArm">
           {{ $t('StudyArmsForm.retry_arm') }}
         </v-btn>
@@ -151,7 +151,7 @@
               variant="tonal"
               class="mt-2"
             >
-              {{ originLoadError }}
+              {{ $t(originLoadError) }}
               <v-btn
                 variant="text"
                 :loading="originLoading"
@@ -181,7 +181,7 @@
               variant="tonal"
               class="mt-2"
             >
-              {{ originPairError }}
+              {{ $t(originPairError) }}
             </v-alert>
           </v-col>
         </v-row>
@@ -269,6 +269,7 @@ const title = computed(() => {
 
 const form = ref({})
 const armLoading = ref(false)
+// The three error states hold a catalog key, worded when drawn: a message on screen follows a language change.
 const armLoadError = ref(null)
 let armLoadSequence = 0
 let active = true
@@ -407,7 +408,7 @@ async function loadArm() {
     formStore.save(form.value)
   } catch {
     if (sequence === armLoadSequence && props.open) {
-      armLoadError.value = t('StudyArmsForm.arm_load_failed')
+      armLoadError.value = 'StudyArmsForm.arm_load_failed'
     }
   } finally {
     if (sequence === armLoadSequence) armLoading.value = false
@@ -450,7 +451,7 @@ async function loadArmDataOrigins() {
     armDataOrigins.value = approved
   } catch {
     if (sequence === originLoadSequence)
-      originLoadError.value = t('StudyArmsForm.origin_terms_failed')
+      originLoadError.value = 'StudyArmsForm.origin_terms_failed'
   } finally {
     if (sequence === originLoadSequence) originLoading.value = false
   }
@@ -488,7 +489,7 @@ async function submit() {
         hasText(form.value.data_origin_description))
     )
   ) {
-    originPairError.value = t('StudyArmsForm.origin_pair_required')
+    originPairError.value = 'StudyArmsForm.origin_pair_required'
     stopWorking()
     return
   }

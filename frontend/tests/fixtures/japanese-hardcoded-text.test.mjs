@@ -94,6 +94,22 @@ const LIVE_LANGUAGE = [
   'components/tools/ElementsDropdownList.vue',
   'components/studies/DiseaseMilestoneTable.vue',
   'utils/dataFormating.js',
+  // The forms the study list and the study structure tables open: add and edit a study, the new-study wizard and
+  // its copy step, the arm, branch arm, cohort, epoch and element forms, the cohorts stepper and its branch dialog.
+  'components/studies/StudyForm.vue',
+  'components/studies/StudyCreationForm.vue',
+  'components/studies/StudyStructureCopyForm.vue',
+  'components/studies/StudySelectorField.vue',
+  'components/ui/CheckboxField.vue',
+  'components/ui/CheckboxWithChildField.vue',
+  'components/studies/StudyArmsForm.vue',
+  'components/studies/StudyBranchesForm.vue',
+  'components/studies/StudyCohortsForm.vue',
+  'components/studies/StudyEpochForm.vue',
+  'components/studies/StudyElementsForm.vue',
+  'components/tools/DurationField.vue',
+  'components/studies/CohortsStepper.vue',
+  'components/studies/BranchEditForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

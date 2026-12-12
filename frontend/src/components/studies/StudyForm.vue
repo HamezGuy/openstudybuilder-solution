@@ -11,7 +11,11 @@
     @submit="submit"
   >
     <template #body>
-      <v-progress-linear v-if="formRead === 'loading'" indeterminate />
+      <v-progress-linear
+        v-if="formRead === 'loading'"
+        indeterminate
+        :aria-label="$t('_global.loading')"
+      />
       <v-alert v-if="formRead === 'error'" type="warning" variant="tonal">{{
         $t('Workspace.detail_unavailable')
       }}</v-alert>
