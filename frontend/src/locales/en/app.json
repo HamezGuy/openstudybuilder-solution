@@ -2241,7 +2241,8 @@
         "title": "Study Population",
         "show_all": "Show all criteria",
         "hide_all": "Hide criteria details",
-        "title_with_study": "Study Population ({study})"
+        "title_with_study": "Study Population ({study})",
+        "criteria_details": "Criteria details"
     },
     "StudyPopulationSummary": {
         "info_column": "Study population information",
@@ -3391,7 +3392,9 @@
         "previous_version": "Old version:",
         "new_version": "New version:",
         "update_version_successful": "criteria version updated",
-        "criteria_length_warning": "Only first 200 characters of the criteria can be submitted in a dataset. Please make sure that the first 200 characters are not the same across 2 or more criterias."
+        "criteria_length_warning": "Only first 200 characters of the criteria can be submitted in a dataset. Please make sure that the first 200 characters are not the same across 2 or more criterias.",
+        "key_criteria_of": "Key criteria for criterion {order}",
+        "update_version_message": "The underlying template has been updated\nOld version: {oldVersion}\nNew version: {newVersion}"
     },
     "EligibilityCriteriaForm": {
         "add_inclusion_criteria": "Add inclusion criteria",
@@ -3422,7 +3425,8 @@
         "add_success": "Study criteria added",
         "add_criteria": "Add criteria",
         "no_template_error": "No criteria template selected",
-        "no_criteria_error": "No criteria selected"
+        "no_criteria_error": "No criteria selected",
+        "add_title": "Add {criteriaType}"
     },
     "EligibilityCriteriaEditForm": {
         "title": "Edit Study Criteria",

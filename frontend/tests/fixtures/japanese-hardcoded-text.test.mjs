@@ -184,6 +184,19 @@ const LIVE_LANGUAGE = [
   'components/tools/NNTemplateInputField.vue',
   'components/tools/ParameterValueSelector.vue',
   'components/tools/NNParameterHighlighter.vue',
+  // The Study Criteria page panel, the add and edit criteria dialogs it opens and the editor names they share with
+  // the template editor; the Protocol Elements page panels and the under-construction notice they draw with.
+  'components/studies/EligibilityCriteriaTable.vue',
+  'components/studies/EligibilityCriteriaForm.vue',
+  'components/studies/EligibilityCriteriaEditForm.vue',
+  'utils/quillEditorNames.js',
+  'components/studies/ProtocolTitlePage.vue',
+  'components/studies/ProtocolElementsObjectiveTable.vue',
+  'components/studies/ProtocolElementsStudyDesign.vue',
+  'components/studies/ProtocolElementsStudyIntervention.vue',
+  'components/studies/ProtocolElementsStudyPopulationSummary.vue',
+  'components/studies/ProtocolElementsProceduresAndActivities.vue',
+  'components/layout/UnderConstruction.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

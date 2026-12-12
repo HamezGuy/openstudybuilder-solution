@@ -2240,7 +2240,8 @@
     "title": "試験対象集団",
     "show_all": "すべての基準を表示",
     "hide_all": "基準の詳細を非表示",
-    "title_with_study": "試験対象集団（{study}）"
+    "title_with_study": "試験対象集団（{study}）",
+    "criteria_details": "基準の詳細"
   },
   "StudyPopulationSummary": {
     "info_column": "試験対象集団の情報",
@@ -3390,7 +3391,9 @@
     "previous_version": "旧バージョン：",
     "new_version": "新しいバージョン：",
     "update_version_successful": "基準のバージョンを更新しました",
-    "criteria_length_warning": "データセットで提出できるのは、基準の最初の200文字のみです。最初の200文字が2つ以上の基準で同じにならないようにしてください。"
+    "criteria_length_warning": "データセットで提出できるのは、基準の最初の200文字のみです。最初の200文字が2つ以上の基準で同じにならないようにしてください。",
+    "key_criteria_of": "主要な基準（基準{order}）",
+    "update_version_message": "基になるテンプレートが更新されました。\n旧バージョン：{oldVersion}\n新しいバージョン：{newVersion}"
   },
   "EligibilityCriteriaForm": {
     "add_inclusion_criteria": "選択基準を追加",
@@ -3421,7 +3424,8 @@
     "add_success": "試験の基準を追加しました",
     "add_criteria": "基準を追加",
     "no_template_error": "基準のテンプレートが選択されていません",
-    "no_criteria_error": "基準が選択されていません"
+    "no_criteria_error": "基準が選択されていません",
+    "add_title": "{criteriaType}を追加"
   },
   "EligibilityCriteriaEditForm": {
     "title": "試験の基準を編集",

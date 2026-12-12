@@ -5,13 +5,15 @@
         $t('ProtocolElementsObjectiveTable.title')
       }}</span>
       <v-spacer />
-      <span class="text-center font-italic">{{ loadingMessage }}</span>
+      <span class="text-center font-italic" role="status">{{
+        loadingMessage
+      }}</span>
       <v-spacer />
       <div class="d-flex ml-4">
         <v-btn
           color="secondary"
           rounded
-          :disabled="Boolean(loadingMessage)"
+          :disabled="Boolean(loadingState)"
           @click="downloadDocx($event)"
         >
           {{ $t('_global.download_docx') }}
@@ -62,8 +64,20 @@ export default {
   data() {
     return {
       document: '',
-      loadingMessage: '',
+      // What the panel is doing ('loading', 'downloading' or nothing); its message is worded when drawn.
+      loadingState: '',
     }
+  },
+  computed: {
+    loadingMessage() {
+      if (this.loadingState === 'loading') {
+        return this.$t('ProtocolElementsObjectiveTable.loading')
+      }
+      if (this.loadingState === 'downloading') {
+        return this.$t('ProtocolElementsObjectiveTable.downloading')
+      }
+      return ''
+    },
   },
   watch: {
     update(newVal, oldVal) {
@@ -78,7 +92,7 @@ export default {
       return sanitizeHTML(html)
     },
     updateDocument() {
-      this.loadingMessage = this.$t('ProtocolElementsObjectiveTable.loading')
+      this.loadingState = 'loading'
       study
         .getStudyObjectivesHtml(this.studyUid)
         .then((resp) => {
@@ -88,9 +102,7 @@ export default {
         .catch(this.finally)
     },
     downloadDocx() {
-      this.loadingMessage = this.$t(
-        'ProtocolElementsObjectiveTable.downloading'
-      )
+      this.loadingState = 'downloading'
       study
         .getStudyObjectivesDocx(this.studyUid)
         .then((response) => {
@@ -105,7 +117,7 @@ export default {
         .catch(this.finally)
     },
     finally(error) {
-      this.loadingMessage = ''
+      this.loadingState = ''
       if (error) throw error
     },
   },

@@ -78,6 +78,7 @@
           !accessGuard.checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('EligibilityCriteriaTable.add_criteria')"
         @click.stop="addCriteria"
       >
         <v-icon>mdi-plus</v-icon>
@@ -100,6 +101,10 @@
               icon="mdi-exclamation"
               bordered
               inline
+              role="img"
+              :aria-label="
+                $t('EligibilityCriteriaTable.criteria_length_warning')
+              "
             />
           </template>
           <span>{{
@@ -133,6 +138,9 @@
     <template #[`item.key_criteria`]="{ item }">
       <v-checkbox
         v-model="item.key_criteria"
+        :aria-label="
+          $t('EligibilityCriteriaTable.key_criteria_of', { order: item.order })
+        "
         @update:model-value="updateKeyCriteria($event, item.study_criteria_uid)"
       />
     </template>
@@ -233,7 +241,9 @@ const [parent, criteria] = useDragAndDrop([], {
 })
 
 const criteriaHistoryItems = ref([])
-const headers = ref([
+// Worded when drawn, so the column titles and row actions follow a language change. The criteria type's name is
+// drawn as read.
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   {
@@ -250,7 +260,7 @@ const headers = ref([
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
 ])
-const actions = ref([
+const actions = computed(() => [
   {
     label: t('EligibilityCriteriaTable.update_version_retired_tooltip'),
     icon: 'mdi-alert-outline',
@@ -413,11 +423,13 @@ function editStudyCriteria(studyCriteria) {
 
 async function deleteStudyCriteria(studyCriteria) {
   const options = { type: 'warning' }
-  let criterion = studyCriteria.template
-    ? studyCriteria.template.name
-    : studyCriteria.criteria.name
-
-  criterion = criterion.replaceAll(/\[|\]/g, '')
+  // The criterion's plain text as read, without the parameter brackets: the prompt escapes it once, so its HTML
+  // form would show its markup as text.
+  const selection = studyCriteria.template ?? studyCriteria.criteria
+  const criterion = (selection.name_plain ?? selection.name).replaceAll(
+    /\[|\]/g,
+    ''
+  )
   if (
     await confirm.value.open(
       t('EligibilityCriteriaTable.confirm_delete', { criterion }),
@@ -532,16 +544,12 @@ async function updateVersion(item) {
     cancelLabel: t('EligibilityCriteriaTable.keep_old_version'),
     agreeLabel: t('EligibilityCriteriaTable.use_new_version'),
   }
-  const message =
-    t('EligibilityCriteriaTable.update_version_alert') +
-    '<br>' +
-    t('EligibilityCriteriaTable.previous_version') +
-    ' ' +
-    item.criteria.name_plain +
-    '<br>' +
-    t('EligibilityCriteriaTable.new_version') +
-    ' ' +
-    item.latest_criteria.name_plain
+  // One message around both versions' text as read; the dialog escapes it once and breaks its lines. (The old
+  // join put '<br>' between the parts, which the dialog escaped and showed as text.)
+  const message = t('EligibilityCriteriaTable.update_version_message', {
+    oldVersion: item.criteria.name_plain,
+    newVersion: item.latest_criteria.name_plain,
+  })
 
   if (await confirm.value.open(message, options)) {
     study

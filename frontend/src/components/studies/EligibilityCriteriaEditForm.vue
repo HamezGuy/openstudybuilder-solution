@@ -21,7 +21,11 @@
       </p>
       <v-row>
         <v-col cols="11">
-          <YesNoField v-model="form.key_criteria" :disabled="editTemplate" />
+          <YesNoField
+            v-model="form.key_criteria"
+            :disabled="editTemplate"
+            :aria-label="$t('EligibilityCriteriaEditForm.key_criteria')"
+          />
         </v-col>
       </v-row>
     </template>

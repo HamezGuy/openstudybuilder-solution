@@ -10,7 +10,10 @@
     @save="submit"
   >
     <template #[`step.creation_mode`]="{ step }">
-      <v-radio-group v-model="creationMode">
+      <v-radio-group
+        v-model="creationMode"
+        :aria-label="$t('EligibilityCriteriaForm.creation_mode_label')"
+      >
         <v-radio
           data-cy="criteria-from-template"
           :label="$t('EligibilityCriteriaForm.create_from_template')"
@@ -65,11 +68,10 @@
             />
           </template>
           <template v-else>
+            <!-- A study criterion carries its guidance in its template, as the study criteria table reads it. -->
             <span
               v-html="
-                sanitizeHTMLHandler(
-                  item.criteria.criteria_template.guidance_text
-                )
+                sanitizeHTMLHandler(item.criteria.template?.guidance_text)
               "
             />
           </template>
@@ -79,6 +81,11 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: (item.criteria_template ?? item.criteria)?.name_plain,
+              })
+            "
             @click="unselectStudyCriteria(item)"
           />
         </template>
@@ -120,7 +127,11 @@
               />
             </template>
             <template v-else>
-              <span v-html="sanitizeHTMLHandler(item.criteria.guidance_text)" />
+              <span
+                v-html="
+                  sanitizeHTMLHandler(item.criteria.template?.guidance_text)
+                "
+              />
             </template>
           </template>
         </StudySelectionTable>
@@ -139,6 +150,11 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name_plain,
+              })
+            "
             @click="unselectTemplate(item)"
           />
         </template>
@@ -254,6 +270,7 @@
               :toolbar="customToolbar"
               :placeholder="$t('CriteriaTemplateForm.guidance_text')"
               class="pt-4"
+              @ready="nameGuidanceEditor"
             />
           </div>
         </v-col>
@@ -292,6 +309,7 @@ import statuses from '@/constants/statuses'
 import { QuillEditor } from '@vueup/vue-quill'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { sanitizeHTML } from '@/utils/sanitize'
+import { nameQuillEditor, quillEditorNames } from '@/utils/quillEditorNames'
 import StudySelectorField from '@/components/studies/StudySelectorField.vue'
 
 export default {
@@ -341,7 +359,68 @@ export default {
         },
         'criteria.status': { v: [statuses.FINAL] },
       },
-      tplHeaders: [
+      criteriaTemplates: [],
+      form: {},
+      loadingParameters: false,
+      loadingTemplates: false,
+      studiesLoading: false,
+      parameters: [],
+      parameterTypes: [],
+      preInstanceMode: true,
+      selectedCriteria: [],
+      formSelectedStudy: null,
+      studies: [],
+      options: {},
+      total: 0,
+    }
+  },
+  computed: {
+    // One message around the criteria type's name as read.
+    title() {
+      return this.$t('EligibilityCriteriaForm.add_title', {
+        criteriaType: this.criteriaType.sponsor_preferred_name_sentence_case,
+      })
+    },
+    // The steps of the chosen method and the column titles are worded when drawn, so they follow a language change
+    // while the current step, the method and the selections stay.
+    steps() {
+      const method = {
+        name: 'creation_mode',
+        title: this.$t('EligibilityCriteriaForm.creation_mode_label'),
+      }
+      if (this.creationMode === 'select') {
+        return [
+          method,
+          {
+            name: 'select',
+            title: this.$t('EligibilityCriteriaForm.select_criteria'),
+          },
+        ]
+      }
+      if (this.creationMode === 'scratch') {
+        return [
+          method,
+          {
+            name: 'createFromScratch',
+            title: this.$t('EligibilityCriteriaForm.create_from_scratch'),
+            noStyle: true,
+          },
+          {
+            name: 'createCriteria',
+            title: this.$t('EligibilityCriteriaForm.create_criteria'),
+          },
+        ]
+      }
+      return [
+        method,
+        {
+          name: 'createFromTemplate',
+          title: this.$t('EligibilityCriteriaForm.select_criteria_templates'),
+        },
+      ]
+    },
+    tplHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('_global.number'),
@@ -356,8 +435,10 @@ export default {
           title: this.$t('EligibilityCriteriaForm.guidance_text'),
           key: 'guidance_text',
         },
-      ],
-      defaultTplFilters: [
+      ]
+    },
+    defaultTplFilters() {
+      return [
         { title: this.$t('_global.number'), key: 'sequence_id' },
         {
           title: this.$t('_global.indications'),
@@ -374,45 +455,10 @@ export default {
           key: 'subCategories',
           filteringName: 'subCategories.name.sponsor_preferred_name',
         },
-      ],
-      criteriaTemplates: [],
-      form: {},
-      loadingParameters: false,
-      loadingTemplates: false,
-      studiesLoading: false,
-      parameters: [],
-      parameterTypes: [],
-      preInstanceMode: true,
-      selectedCriteria: [],
-      formSelectedStudy: null,
-      steps: this.getInitialSteps(),
-      studies: [],
-      createFromScratchSteps: [
-        {
-          name: 'creation_mode',
-          title: this.$t('EligibilityCriteriaForm.creation_mode_label'),
-        },
-        {
-          name: 'createFromScratch',
-          title: this.$t('EligibilityCriteriaForm.create_from_scratch'),
-          noStyle: true,
-        },
-        {
-          name: 'createCriteria',
-          title: this.$t('EligibilityCriteriaForm.create_criteria'),
-        },
-      ],
-      selectFromStudiesSteps: [
-        {
-          name: 'creation_mode',
-          title: this.$t('EligibilityCriteriaForm.creation_mode_label'),
-        },
-        {
-          name: 'select',
-          title: this.$t('EligibilityCriteriaForm.select_criteria'),
-        },
-      ],
-      selectionHeaders: [
+      ]
+    },
+    selectionHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('EligibilityCriteriaForm.criteria_text'),
@@ -423,8 +469,10 @@ export default {
           title: this.$t('EligibilityCriteriaForm.guidance_text'),
           key: 'guidance_text',
         },
-      ],
-      stdHeaders: [
+      ]
+    },
+    stdHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.$t('Study.study_id'), key: 'studyUid' },
         {
@@ -435,29 +483,19 @@ export default {
           title: this.$t('EligibilityCriteriaForm.guidance_text'),
           key: 'guidance_text',
         },
-      ],
-      options: {},
-      total: 0,
-    }
-  },
-  computed: {
-    title() {
-      return (
-        this.$t('_global.add') +
-        ' ' +
-        this.criteriaType.sponsor_preferred_name_sentence_case
+      ]
+    },
+    // The guidance text editor's name and placeholder and its toolbar buttons' names, in the reader's language.
+    guidanceEditorNames() {
+      return quillEditorNames(
+        (key) => this.$t(key),
+        this.$t('CriteriaTemplateForm.guidance_text')
       )
     },
   },
   watch: {
-    creationMode(value) {
-      if (value === 'select') {
-        this.steps = this.selectFromStudiesSteps
-      } else if (value === 'template') {
-        this.steps = this.getInitialSteps()
-      } else {
-        this.steps = this.createFromScratchSteps
-      }
+    guidanceEditorNames() {
+      this.nameGuidanceEditor()
     },
     preInstanceMode(value) {
       this.apiEndpoint = value ? this.preInstanceApi : criteriaTemplates
@@ -496,7 +534,6 @@ export default {
       this.$emit('close')
       this.notificationHub.clearErrors()
       this.$refs.stepper.reset()
-      this.steps = this.getInitialSteps()
       this.creationMode = 'template'
       this.form = {}
       this.formSelectedStudy = null
@@ -504,17 +541,13 @@ export default {
       this.preInstanceMode = true
       this.apiEndpoint = this.preInstanceApi
     },
-    getInitialSteps() {
-      return [
-        {
-          name: 'creation_mode',
-          title: this.$t('EligibilityCriteriaForm.creation_mode_label'),
-        },
-        {
-          name: 'createFromTemplate',
-          title: this.$t('EligibilityCriteriaForm.select_criteria_templates'),
-        },
-      ]
+    // Quill sets the guidance editor's placeholder and its toolbar's names only once, the toolbar's in English; the
+    // editor is named here when it is ready (Quill hands it over then) and again after a language change.
+    nameGuidanceEditor(quill) {
+      if (quill) {
+        this.guidanceQuill = quill
+      }
+      nameQuillEditor(this.guidanceQuill, this.guidanceEditorNames)
     },
     getObserver(step) {
       return this.$refs[`observer_${step}`]

@@ -6,7 +6,12 @@
       </v-card-title>
     </div>
     <div>
-      <v-radio-group v-model="expand" row class="pt-2 ml-5">
+      <v-radio-group
+        v-model="expand"
+        row
+        class="pt-2 ml-5"
+        :aria-label="$t('StudyPopulationView.criteria_details')"
+      >
         <v-radio :label="$t('StudyPopulationView.show_all')" :value="true" />
         <v-radio :label="$t('StudyPopulationView.hide_all')" :value="false" />
       </v-radio-group>
@@ -77,10 +82,11 @@ export default {
           if (!this.studyCriterias[el.criteria_type.term_name]) {
             this.studyCriterias[el.criteria_type.term_name] = []
           }
+          // A template-only study criterion carries its text in `template`, as the API sends it.
           this.studyCriterias[el.criteria_type.term_name].push(
             el.criteria
               ? this.removeBrackets(el.criteria.name)
-              : this.removeBrackets(el.criteria_template.name)
+              : this.removeBrackets((el.template ?? el.criteria_template).name)
           )
         }
       })

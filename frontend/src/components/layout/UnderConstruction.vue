@@ -1,6 +1,6 @@
 <template>
   <div class="mt-6 text-center">
-    <h2 class="text-headline-large">{{ message }}</h2>
+    <h2 class="text-headline-large">{{ shownMessage }}</h2>
     <v-btn class="mt-4" color="primary" variant="text" @click="navigateToRoot">
       {{ $t('UnderConstruction.back_home') }}
     </v-btn>
@@ -9,13 +9,13 @@
 
 <script>
 import { useAppStore } from '@/stores/app'
-import { i18n } from '@/plugins/i18n'
 
 export default {
   props: {
+    // Without a message of its own the page shows the default one, worded when drawn.
     message: {
       type: String,
-      default: () => i18n.t('UnderConstruction.title'),
+      default: undefined,
     },
   },
   setup() {
@@ -24,6 +24,11 @@ export default {
     return {
       section: appStore.section,
     }
+  },
+  computed: {
+    shownMessage() {
+      return this.message ?? this.$t('UnderConstruction.title')
+    },
   },
   methods: {
     navigateToRoot() {

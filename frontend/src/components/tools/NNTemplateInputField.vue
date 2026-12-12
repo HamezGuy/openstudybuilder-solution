@@ -58,18 +58,7 @@
 <script>
 import { QuillEditor, Delta } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-
-// The editor's toolbar buttons as Quill names them (format, or format: value), and the catalog row that names each
-// one for the reader. Quill names them once, in English, when the editor is made.
-const TOOLBAR_NAMES = {
-  bold: 'toolbar_bold',
-  italic: 'toolbar_italic',
-  underline: 'toolbar_underline',
-  'script:sub': 'toolbar_subscript',
-  'script:super': 'toolbar_superscript',
-  'list:ordered': 'toolbar_ordered_list',
-  'list:bullet': 'toolbar_bullet_list',
-}
+import { nameQuillEditor, quillEditorNames } from '@/utils/quillEditorNames'
 
 export default {
   components: {
@@ -141,11 +130,7 @@ export default {
     // The editor's name and placeholder (the field's label) and its toolbar buttons' names, in the reader's
     // language.
     editorNames() {
-      const toolbar = {}
-      for (const [button, key] of Object.entries(TOOLBAR_NAMES)) {
-        toolbar[button] = this.$t(`NNTemplateInputField.${key}`)
-      }
-      return { label: this.label, toolbar }
+      return quillEditorNames((key) => this.$t(key), this.label)
     },
   },
   watch: {
@@ -190,25 +175,7 @@ export default {
       if (!this.quillReady || !this.$refs.editor) {
         return
       }
-      const quill = this.$refs.editor.getQuill()
-      const { label, toolbar } = this.editorNames
-      quill.root.setAttribute('role', 'textbox')
-      quill.root.setAttribute('aria-multiline', 'true')
-      if (label) {
-        quill.root.setAttribute('aria-label', label)
-        quill.root.setAttribute('data-placeholder', label)
-      }
-      const container = quill.getModule('toolbar')?.container
-      for (const button of container?.querySelectorAll('button') ?? []) {
-        const format = [...button.classList]
-          .find((name) => name.startsWith('ql-'))
-          ?.slice(3)
-        const name =
-          toolbar[button.value ? `${format}:${button.value}` : format]
-        if (name) {
-          button.setAttribute('aria-label', name)
-        }
-      }
+      nameQuillEditor(this.$refs.editor.getQuill(), this.editorNames)
     },
     initQuill(quill) {
       // Add matcher to remove any formatting when user pastes content
