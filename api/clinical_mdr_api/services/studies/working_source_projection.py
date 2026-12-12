@@ -986,6 +986,14 @@ class WorkingProjection:
         )
         if (
             any(type(edition.get(key)) is not int or edition[key] < 0 for key in keys)
+            # Only later generations can carry or exclude earlier observations.
+            or (
+                version == 1
+                and (
+                    edition["incomingTotal"] != edition["total"]
+                    or edition["outOfScope"] != 0
+                )
+            )
             or not isinstance(missing, dict)
             or any(type(n) is not int or n < 0 for n in missing.values())
             or sum(missing.values()) != edition["missing"]

@@ -485,6 +485,8 @@ def test_inconsistent_coverage_or_repeated_members_cannot_hide_a_missing_row():
         {"missingByUnitKind": {"claim": -1, "entity": 1}},
         {"coverage": "partial"},
         {"outOfScope": -1},
+        {"outOfScope": 1},
+        {"incomingTotal": 1},
         {"rowsWithWarnings": 1, "coverage": "ready"},
     ):
         with (
