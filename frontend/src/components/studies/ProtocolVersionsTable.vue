@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/api/study'
 import filteringParameters from '@/utils/filteringParameters'
@@ -40,7 +40,8 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 
-const headers = [
+// The column titles follow the interface language; the keys stay.
+const headers = computed(() => [
   {
     title: t('Study.status'),
     key: 'study_status',
@@ -77,7 +78,7 @@ const headers = [
     title: t('Study.original_metadata_version'),
     key: 'original_metadata_version',
   },
-]
+])
 const items = ref([])
 const total = ref(0)
 

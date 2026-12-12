@@ -63,6 +63,7 @@
               item-title="sponsor_preferred_name"
               item-value="term_uid"
               data-cy="change-reason"
+              :aria-label="dialogLabels.reason"
               :rules="[formRules.required]"
               @update:model-value="updateVersions"
             />
@@ -70,11 +71,10 @@
           <v-col v-if="action !== 'unlock'">
             <div class="label-font">
               {{
-                $t('Study.protocol_header_version') +
-                (form.reason_for_change_uid &&
+                form.reason_for_change_uid &&
                 form.reason_for_change_uid === finalProtocolReasonUid
-                  ? $t('_global.required')
-                  : $t('_global.optional'))
+                  ? $t('StudyStatusForm.protocol_header_version_required')
+                  : $t('StudyStatusForm.protocol_header_version_optional')
               }}
             </div>
             <div>
@@ -84,6 +84,7 @@
                   'tiny-native-input': true,
                   'tiny-native-input--error': majorVersionWarning,
                 }"
+                :aria-label="$t('StudyStatusForm.major_version')"
                 data-cy="major-version"
                 @input="onVersionInput"
               />
@@ -91,6 +92,7 @@
               <input
                 v-model="form.protocol_header_minor_version"
                 class="tiny-native-input"
+                :aria-label="$t('StudyStatusForm.minor_version')"
                 data-cy="minor-version"
                 :disabled="
                   form.reason_for_change_uid &&
@@ -190,7 +192,8 @@ const formRef = ref()
 const majorVersionWarning = ref(false)
 
 const form = ref({})
-const headers = [
+// The column titles of the study being changed follow the interface language; the keys stay.
+const headers = computed(() => [
   {
     title: t('Study.status'),
     key: 'current_metadata.version_metadata.study_status',
@@ -215,7 +218,7 @@ const headers = [
     title: t('Study.acronym'),
     key: 'current_metadata.identification_metadata.study_acronym',
   },
-]
+])
 const reasons = ref([])
 const finalProtocolReasonUid = ref(null)
 const otherReasonUid = ref(null)
@@ -226,19 +229,19 @@ const dialogLabels = computed(() => {
     case 'release':
       labels.title = t('StudyStatusForm.release_title')
       labels.reason = t('StudyStatusForm.release_reason')
-      labels.desc = t('_global.change_description') + t('_global.optional')
+      labels.desc = t('StudyStatusForm.change_description_optional')
       labels.descPlaceholder = t('StudyStatusForm.description_placeholder')
       break
     case 'lock':
       labels.title = t('StudyStatusForm.lock_title')
       labels.reason = t('StudyStatusForm.lock_reason')
-      labels.desc = t('_global.change_description') + t('_global.optional')
+      labels.desc = t('StudyStatusForm.change_description_optional')
       labels.descPlaceholder = t('StudyStatusForm.description_placeholder')
       break
     case 'unlock':
       labels.title = t('StudyStatusForm.unlock_title')
       labels.reason = t('StudyStatusForm.unlock_reason')
-      labels.desc = t('StudyStatusForm.other_reason') + t('_global.optional')
+      labels.desc = t('StudyStatusForm.other_reason_optional')
       labels.descPlaceholder = t('StudyStatusForm.other_reason_desc')
       break
   }

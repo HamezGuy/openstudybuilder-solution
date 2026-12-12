@@ -27,6 +27,7 @@
         data-cy="release-study"
         :disabled="!accessGuard.checkPermission($roles.STUDY_WRITE)"
         :loading="loading"
+        :aria-label="$t('Study.release')"
         @click.stop="releaseStudy"
       >
         <v-icon>mdi-share-variant</v-icon>
@@ -47,6 +48,7 @@
         data-cy="lock-study"
         :disabled="!accessGuard.checkPermission($roles.STUDY_WRITE)"
         :loading="loading"
+        :aria-label="$t('Study.lock')"
         @click.stop="lockStudy"
       >
         <v-icon>mdi-lock-outline</v-icon>
@@ -67,6 +69,7 @@
         data-cy="unlock-study"
         :disabled="!accessGuard.checkPermission($roles.STUDY_WRITE)"
         :loading="loading"
+        :aria-label="$t('Study.unlock')"
         @click.stop="unlockStudy"
       >
         <v-icon>mdi-lock-open-outline</v-icon>
@@ -116,16 +119,24 @@
     </template>
     <template #[`item.reason_for_lock`]="{ item }">
       <div>
-        <strong>{{ item.reason_for_lock_name }}</strong>
-        <template
+        <!-- The reason and the other reason are read from the server; the message joins them. -->
+        <i18n-t
           v-if="
             item.reason_for_lock_name === 'Other' &&
             item.other_reason_for_locking_releasing
           "
+          keypath="StudyStatusTable.reason_with_other"
+          tag="span"
+          scope="global"
         >
-          :
-          {{ item.other_reason_for_locking_releasing }}
-        </template>
+          <template #reason>
+            <strong>{{ item.reason_for_lock_name }}</strong>
+          </template>
+          <template #other>{{
+            item.other_reason_for_locking_releasing
+          }}</template>
+        </i18n-t>
+        <strong v-else>{{ item.reason_for_lock_name }}</strong>
       </div>
     </template>
   </NNTable>
@@ -161,7 +172,8 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const selectedStudyStatus = computed(() => studiesGeneralStore.studyStatus)
 const selectedStudyVersion = computed(() => studiesGeneralStore.studyVersion)
 
-const headers = [
+// The column titles and the row action follow the interface language; the keys stay.
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('Study.status'),
@@ -199,20 +211,20 @@ const headers = [
     title: t('_global.modified_by'),
     key: 'modified_by',
   },
-]
+])
 const loading = ref(false)
 const showStatusForm = ref(false)
 const statusAction = ref(null)
 const items = ref([])
 const total = ref(0)
-const actions = [
+const actions = computed(() => [
   {
     label: t('StudyTable.select'),
     icon: 'mdi-check-circle-outline',
     iconColor: 'primary',
     click: selectStudyVersion,
   },
-]
+])
 const latestStudy = ref({})
 const confirm = ref()
 const tableRef = ref()

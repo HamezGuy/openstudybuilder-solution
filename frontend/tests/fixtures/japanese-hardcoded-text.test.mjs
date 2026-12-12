@@ -150,6 +150,17 @@ const LIVE_LANGUAGE = [
   'components/studies/StudyPopulationForm.vue',
   'components/studies/RegistryIdentifiersSummary.vue',
   'components/studies/RegistryIdentifiersForm.vue',
+  // The panels of the Study page (core attributes, study status, study subparts, protocol versions), the forms
+  // they open (release, lock and unlock; add and edit a study subpart) and the protocol source records shown above
+  // the Study and Study Activities pages.
+  'components/studies/StudyIdentificationSummary.vue',
+  'components/studies/StudyStatusTable.vue',
+  'components/studies/StudyStatusForm.vue',
+  'components/studies/StudySubpartsTable.vue',
+  'components/studies/StudySubpartForm.vue',
+  'components/studies/StudySubpartEditForm.vue',
+  'components/studies/ProtocolVersionsTable.vue',
+  'components/studies/WorkingSourceProjection.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

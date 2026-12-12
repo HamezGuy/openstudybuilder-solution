@@ -88,7 +88,15 @@
               location="top"
             >
               <template #activator="{ props }">
-                <v-icon v-bind="props" size="small" color="error" class="ml-1">
+                <v-icon
+                  v-bind="props"
+                  size="small"
+                  color="error"
+                  class="ml-1"
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="$t('StudySubparts.invalid_subpart_acronym')"
+                >
                   mdi-alert
                 </v-icon>
               </template>
@@ -117,6 +125,7 @@
           Boolean(studiesGeneralStore.selectedStudy.study_parent_part) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('StudySubparts.add_subpart')"
         @click.stop="openForm()"
       >
         <v-icon>mdi-plus</v-icon>
@@ -135,7 +144,15 @@
         location="top"
       >
         <template #activator="{ props }">
-          <v-icon v-bind="props" size="small" color="error" class="ml-1">
+          <v-icon
+            v-bind="props"
+            size="small"
+            color="error"
+            class="ml-1"
+            role="img"
+            aria-hidden="false"
+            :aria-label="$t('StudySubparts.invalid_subpart_acronym')"
+          >
             mdi-alert
           </v-icon>
         </template>
@@ -212,7 +229,8 @@ const filteredItems = ref([])
 const paginatedItems = ref([])
 
 const total = ref(0)
-const headers = [
+// The column titles and the row actions follow the interface language; the keys stay.
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   {
     title: t('StudySubparts.study_id'),
@@ -242,14 +260,14 @@ const headers = [
     title: t('_global.modified_by'),
     key: 'version_author',
   },
-]
-const historyHeaders = [
+])
+const historyHeaders = computed(() => [
   { title: t('StudySubparts.study_id'), key: 'subpart_uid' },
   { title: t('StudySubparts.study_acronym'), key: 'study_acronym' },
   { title: t('StudySubparts.subpart_id'), key: 'subpart_id' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
-const actions = [
+])
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -271,7 +289,7 @@ const actions = [
     icon: 'mdi-history',
     click: openSubpartHistory,
   },
-]
+])
 const form = ref(false)
 const editForm = ref(false)
 const selectedSubpart = ref(null)

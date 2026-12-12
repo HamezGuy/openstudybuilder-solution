@@ -2663,8 +2663,9 @@
   },
   "StudyStatusTable": {
     "unlock_success": "試験のロックを解除しました",
-    "confirm_delete": "試験{studyId}は削除されます",
-    "delete_success": "試験を削除しました"
+    "confirm_delete": "試験「{studyId}」を削除します。",
+    "delete_success": "試験を削除しました",
+    "reason_with_other": "{reason}：{other}"
   },
   "StudyStatusForm": {
     "release_title": "試験をリリース",
@@ -2681,7 +2682,13 @@
     "unlock_reason": "試験のロックを解除する理由を指定",
     "other_reason": "ロック解除のその他の理由",
     "other_reason_desc": "ロック解除のその他の理由の説明を入力",
-    "other_reason_lock_desc": "ロックまたはリリースのその他の理由の説明を入力"
+    "other_reason_lock_desc": "ロックまたはリリースのその他の理由の説明を入力",
+    "change_description_optional": "変更内容（任意）",
+    "other_reason_optional": "ロック解除のその他の理由（任意）",
+    "protocol_header_version_required": "治験実施計画書のヘッダーバージョン（必須）",
+    "protocol_header_version_optional": "治験実施計画書のヘッダーバージョン（任意）",
+    "major_version": "メジャーバージョン",
+    "minor_version": "マイナーバージョン"
   },
   "StudyProtocolElementsView": {
     "title": "治験実施計画書の要素",
@@ -4152,11 +4159,11 @@
     "epoch": "エポック",
     "draft_links": "来院と評価のドラフトリンク",
     "links_unavailable": "スケジュールのドラフトリンクを読み込めませんでした。原資料の記載と引用は以下で確認できます。",
-    "link_original_unresolved": "原本を特定できませんでした",
-    "link_identifier_unstated": "原資料に識別子が示されていません",
-    "link_missing": "この原本に一致する記載が見つかりません",
-    "link_ambiguous": "原資料の読み取り結果が複数あります",
-    "link_linked": "この原本内でリンクされています",
+    "link_original_unresolved": "原本は未特定",
+    "link_identifier_unstated": "原資料に識別子の記載なし",
+    "link_missing": "この原本に一致する記載なし",
+    "link_ambiguous": "複数の原資料読み取り結果",
+    "link_linked": "この原本内でリンク済み",
     "title": "治験実施計画書（原資料）のスケジュール",
     "all_title": "試験の原資料レコード",
     "review_record": "レビュー中の読み取り結果",
@@ -4169,7 +4176,7 @@
     "historical_review": "このレビューのレコードは過去のものです。状態は現在の原資料の版によって決まります。",
     "family": "レコードの種類",
     "record": "試験のレコード",
-    "coverage": "引き継いだレコード{retained}件 · 取り下げられたレコード{withdrawn}件 · 受領待ちの現在の原資料レコード{missing}件",
+    "coverage": "引き継いだレコード{retained}件、取り下げられたレコード{withdrawn}件、受領待ちの現在の原資料レコード{missing}件",
     "retained": "以前の原資料の版から引き継いだレコードです。現在の版ではこのレコードは提供されていません。",
     "withdrawn": "原資料の提供元がこのレコードを取り下げました。以前の根拠を参考として表示しています。",
     "warning_count": "警告のある行{count}件",
@@ -4183,7 +4190,12 @@
     "evidence": "警告と原資料の根拠",
     "view_evidence": "原資料を表示",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "summary": "{title}（{total}件）",
+    "summary_with_warnings": "{title}（{total}件、{warnings}）",
+    "range_of_total": "{first}〜{last}件目／全{total}件",
+    "link_line": "{role}：{state}",
+    "epoch_candidates": "エポック：{epochs}（{state}）"
   },
   "DetailedFlowchart": {
     "activities": "活動",
@@ -5491,7 +5503,7 @@
     "subpart_acronym": "サブパート略称",
     "invalid_subpart_acronym": "サブパート略称は、大文字の英数字で10文字以内にする必要があります。修正してください。",
     "substudy_removed": "試験サブパートを削除しました",
-    "nested_subparts_warning": "この試験 [{subpartStudyId}] は [{parentStudyId}] のサブパート試験のため、試験サブパートを入れ子にして追加することはできません。",
+    "nested_subparts_warning": "この試験「{subpartStudyId}」は「{parentStudyId}」のサブパート試験のため、試験サブパートを入れ子にして追加することはできません。",
     "add_existing-subpart": "既存の試験を試験サブパートとして追加",
     "create_new_subpart": "試験サブパートとする新しい試験を作成",
     "selected_substudy": "選択したサブスタディ",
@@ -5512,7 +5524,7 @@
     "create_new": "試験サブパートとする新しい試験を作成",
     "select_warning": "選択した試験を別の試験のサブパートとして追加すると、選択した試験にすでに追加されている試験ID、略称、タイトル、試験登録番号はすべて上書きされます。",
     "subparts_history_title": "試験サブパートの履歴",
-    "subpart_history_title": "試験サブパート [{subpartUid}] の履歴"
+    "subpart_history_title": "試験サブパート「{subpartUid}」の履歴"
   },
   "SystemAnnouncementsView": {
     "title": "システムのお知らせ",

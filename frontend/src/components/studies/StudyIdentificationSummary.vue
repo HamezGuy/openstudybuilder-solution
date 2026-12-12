@@ -16,6 +16,7 @@
         size="small"
         color="red"
         :disabled="!accessGuard.checkPermission($roles.STUDY_WRITE)"
+        :aria-label="$t('_global.delete')"
         @click.stop="deleteStudy"
       >
         <v-icon>mdi-delete-outline</v-icon>
@@ -38,7 +39,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
@@ -57,7 +58,8 @@ const accessGuard = useAccessGuard()
 const identification = ref({})
 const loading = ref(false)
 
-const params = [
+// The row labels follow the interface language; the field names stay.
+const params = computed(() => [
   {
     label: t('Study.clinical_programme'),
     name: 'clinical_programme_name',
@@ -82,7 +84,7 @@ const params = [
     label: t('Study.study_acronym'),
     name: 'study_acronym',
   },
-]
+])
 const study = ref(null)
 const confirm = ref()
 

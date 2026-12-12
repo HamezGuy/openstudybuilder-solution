@@ -11,10 +11,18 @@
       class="pa-3 border rounded"
     >
       <summary>
-        {{ $t(scheduleOnly ? 'WorkingSourceSchedule.title' : 'WorkingSourceSchedule.all_title') }} · {{ page.total }}
-        <span v-if="page.rowsWithWarnings" class="text-warning">
-          · {{ $t('WorkingSourceSchedule.warning_count', { count: page.rowsWithWarnings }) }}
-        </span>
+        <!-- One message around the title, the number of records and the rows with warnings, all counted by the server. -->
+        <i18n-t
+          :keypath="page.rowsWithWarnings ? 'WorkingSourceSchedule.summary_with_warnings' : 'WorkingSourceSchedule.summary'"
+          tag="span"
+          scope="global"
+        >
+          <template #title>{{ $t(scheduleOnly ? 'WorkingSourceSchedule.title' : 'WorkingSourceSchedule.all_title') }}</template>
+          <template #total>{{ page.total }}</template>
+          <template #warnings>
+            <span class="text-warning">{{ $t('WorkingSourceSchedule.warning_count', { count: page.rowsWithWarnings }) }}</span>
+          </template>
+        </i18n-t>
       </summary>
       <p v-if="page.status === 'awaiting-source'" class="mt-2">
         {{ $t('WorkingSourceSchedule.awaiting') }}
@@ -49,14 +57,18 @@
                 <details v-if="placements[row.unitId]">
                   <summary>{{ $t('WorkingSourceSchedule.draft_links') }}</summary>
                   <div v-for="role in ['visit','activity']" :key="role">
-                    <strong>{{ $t('WorkingSourceSchedule.' + role) }}</strong>
-                    · {{ $t('WorkingSourceSchedule.link_' + placements[row.unitId][role].state) }}
+                    <i18n-t keypath="WorkingSourceSchedule.link_line" tag="span" scope="global">
+                      <template #role><strong>{{ $t('WorkingSourceSchedule.' + role) }}</strong></template>
+                      <template #state>{{ $t('WorkingSourceSchedule.link_' + placements[row.unitId][role].state) }}</template>
+                    </i18n-t>
                     <ul v-if="placements[row.unitId][role].candidates.length">
                       <li v-for="candidate in placements[row.unitId][role].candidates" :key="candidate.unitId">
                         {{ candidate.label || candidate.unitId }} · {{ candidate.citation.sourceLocator }}
                         <span v-if="candidate.epoch?.candidates.length">
-                          · {{ $t('WorkingSourceSchedule.epoch') }}: {{ candidate.epoch.candidates.map(epoch => epoch.label || epoch.epochId).join(' / ') }}
-                          ({{ $t('WorkingSourceSchedule.link_' + candidate.epoch.state) }})
+                          · {{ $t('WorkingSourceSchedule.epoch_candidates', {
+                            epochs: candidate.epoch.candidates.map(epoch => epoch.label || epoch.epochId).join(' / '),
+                            state: $t('WorkingSourceSchedule.link_' + candidate.epoch.state),
+                          }) }}
                         </span>
                         <span v-for="(state, field) in candidate.prerequisiteStates" :key="field"> · {{ field }} ({{ state }})</span>
                       </li>
@@ -93,10 +105,13 @@
             @click="read(Math.max(0, offset - size))"
             >{{ $t('WorkingSourceSchedule.previous') }}</v-btn
           >
-          <span
-            >{{ offset + 1 }}–{{ offset + page.items.length }} /
-            {{ page.total }}</span
-          >
+          <span>{{
+            $t('WorkingSourceSchedule.range_of_total', {
+              first: offset + 1,
+              last: offset + page.items.length,
+              total: page.total,
+            })
+          }}</span>
           <v-btn
             variant="text"
             :disabled="loading || page.nextOffset == null"

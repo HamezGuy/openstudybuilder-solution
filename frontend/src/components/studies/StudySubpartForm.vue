@@ -160,6 +160,7 @@
               <v-col cols="4">
                 <v-text-field
                   :model-value="form.study_number"
+                  :aria-label="$t('StudySubparts.derived_subpart_id')"
                   disabled
                   hide-details
                 />
@@ -172,6 +173,7 @@
               <v-col cols="4">
                 <v-text-field
                   v-model="form.study_subpart_acronym"
+                  :aria-label="$t('StudySubparts.study_subpart_acronym')"
                   :rules="[
                     formRules.required,
                     formRules.uppercaseAlphanumeric,
@@ -187,6 +189,7 @@
                 </span>
                 <v-textarea
                   v-model="form.description"
+                  :aria-label="$t('_global.description')"
                   clearable
                   auto-grow
                   rows="3"
@@ -228,21 +231,25 @@ const addStudy = studiesManageStore.addStudy
 const selectedStudy = computed(() => studiesGeneralStore.selectedStudy)
 
 const form = ref({})
-const steps = ref(getInitialSteps())
-const selectSteps = [
-  { name: 'method', title: t('StudySubparts.select_method') },
-  {
-    name: 'select',
-    title: t('StudySubparts.select_study_subpart'),
-  },
-  { name: 'define', title: t('StudySubparts.define_subpart') },
-]
-const createSteps = ref([
-  { name: 'method', title: t('StudySubparts.select_method') },
-  { name: 'create', title: t('StudySubparts.create_subpart') },
-])
 const method = ref('create')
-const headers = [
+// The steps of the chosen method, titled in the interface language; the step names stay.
+const steps = computed(() =>
+  method.value === 'select'
+    ? [
+        { name: 'method', title: t('StudySubparts.select_method') },
+        {
+          name: 'select',
+          title: t('StudySubparts.select_study_subpart'),
+        },
+        { name: 'define', title: t('StudySubparts.define_subpart') },
+      ]
+    : [
+        { name: 'method', title: t('StudySubparts.select_method') },
+        { name: 'create', title: t('StudySubparts.create_subpart') },
+      ]
+)
+// The column titles follow the interface language; the keys stay.
+const headers = computed(() => [
   { title: '', key: 'select', width: '5%' },
   {
     title: t('StudySubparts.study_id'),
@@ -260,8 +267,8 @@ const headers = [
     title: t('_global.description'),
     key: 'current_metadata.identification_metadata.description',
   },
-]
-const selectedHeaders = [
+])
+const selectedHeaders = computed(() => [
   {
     title: t('StudySubparts.study_id'),
     key: 'current_metadata.identification_metadata.study_id',
@@ -278,7 +285,7 @@ const selectedHeaders = [
     title: t('_global.description'),
     key: 'current_metadata.identification_metadata.description',
   },
-]
+])
 const studies = ref([])
 const selectedSubstudy = ref({})
 const total = ref(0)
@@ -288,7 +295,6 @@ const createFormRef = ref()
 const defineFormRef = ref()
 
 watch(method, (value) => {
-  steps.value = value === 'select' ? selectSteps : createSteps
   if (value === 'select') {
     notificationHub.add({
       msg: t('StudySubparts.select_warning'),
@@ -364,7 +370,6 @@ function close() {
   emit('close')
   notificationHub.clearErrors()
   method.value = 'create'
-  steps.value = selectSteps
   form.value = {}
   selectedSubstudy.value = {}
   formStore.reset()
@@ -407,11 +412,5 @@ function getObserver(step) {
   if (step === 3) {
     return defineFormRef.value
   }
-}
-function getInitialSteps() {
-  return [
-    { name: 'method', title: t('StudySubparts.select_method') },
-    { name: 'create', title: t('StudySubparts.create_subpart') },
-  ]
 }
 </script>

@@ -2665,7 +2665,8 @@
     "StudyStatusTable": {
         "unlock_success": "Study has been unlocked",
         "confirm_delete": "Study {studyId} will be deleted",
-        "delete_success": "Study has been deleted"
+        "delete_success": "Study has been deleted",
+        "reason_with_other": "{reason} : {other}"
     },
     "StudyStatusForm": {
         "release_title": "Release study",
@@ -2682,7 +2683,13 @@
         "unlock_reason": "Specify reason for unlocking study",
         "other_reason": "Other reason for unlocking",
         "other_reason_desc": "Write a description for other reason of unlocking",
-        "other_reason_lock_desc": "Write a description for other reason of locking or releasing"
+        "other_reason_lock_desc": "Write a description for other reason of locking or releasing",
+        "change_description_optional": "Change description (Optional)",
+        "other_reason_optional": "Other reason for unlocking (Optional)",
+        "protocol_header_version_required": "Protocol Header Version (Required)",
+        "protocol_header_version_optional": "Protocol Header Version (Optional)",
+        "major_version": "Major version",
+        "minor_version": "Minor version"
     },
     "StudyProtocolElementsView": {
         "title": "Protocol Elements",
@@ -4184,7 +4191,12 @@
         "evidence": "Warnings and source evidence",
         "view_evidence": "Show source",
         "previous": "Previous",
-        "next": "Next"
+        "next": "Next",
+        "summary": "{title} · {total}",
+        "summary_with_warnings": "{title} · {total} · {warnings}",
+        "range_of_total": "{first}–{last} / {total}",
+        "link_line": "{role} · {state}",
+        "epoch_candidates": "Epoch: {epochs} ({state})"
     },
     "DetailedFlowchart": {
         "activities": "Activities",
