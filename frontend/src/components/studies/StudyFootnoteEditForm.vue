@@ -22,7 +22,7 @@
         <v-col cols="12">
           <v-text-field
             v-if="referencedSoAGroups.length > 0"
-            v-model="referencedSoAGroups"
+            :model-value="listOf(referencedSoAGroups)"
             :label="$t('StudyFootnoteEditForm.ref_soa_groups')"
             disabled
             readonly
@@ -33,7 +33,7 @@
         <v-col cols="12">
           <v-text-field
             v-if="referencedActivities.length > 0"
-            v-model="referencedActivities"
+            :model-value="listOf(referencedActivities)"
             :label="$t('StudyFootnoteEditForm.ref_activities')"
             disabled
             readonly
@@ -44,7 +44,7 @@
         <v-col cols="12">
           <v-text-field
             v-if="referencedEpochsAndVisits.length > 0"
-            v-model="referencedEpochsAndVisits"
+            :model-value="listOf(referencedEpochsAndVisits)"
             :label="$t('StudyFootnoteEditForm.ref_epochs_visits')"
             disabled
             readonly
@@ -55,7 +55,7 @@
         <v-col cols="12">
           <v-text-field
             v-if="referencedSchedules.length > 0"
-            v-model="referencedSchedules"
+            :model-value="listOf(referencedSchedules)"
             :label="$t('StudyFootnoteEditForm.ref_schedules')"
             disabled
             readonly
@@ -153,11 +153,14 @@ export default {
   methods: {
     initForm(form) {
       this.originalForm = JSON.parse(JSON.stringify(form))
-      this.referencedActivities = []
-      this.referencedEpochsAndVisits = []
+      // The names of the linked items as read; each list is joined when drawn, with the catalog's separator.
+      const soaGroups = []
+      const activities = []
+      const epochsAndVisits = []
+      const schedules = []
       this.studyFootnote.referenced_items.forEach((item) => {
         if (['StudySoAGroup'].indexOf(item.item_type) > -1) {
-          this.referencedSoAGroups.push(item.item_name)
+          soaGroups.push(item.item_name)
         } else if (
           [
             'StudyActivity',
@@ -165,26 +168,25 @@ export default {
             'StudyActivitySubGroup',
           ].indexOf(item.item_type) > -1
         ) {
-          this.referencedActivities.push(item.item_name)
+          activities.push(item.item_name)
         } else if (['StudyVisit', 'StudyEpoch'].indexOf(item.item_type) > -1) {
-          this.referencedEpochsAndVisits.push(item.item_name)
+          epochsAndVisits.push(item.item_name)
         } else if (['StudyActivitySchedule'].indexOf(item.item_type) > -1) {
-          this.referencedSchedules.push(item.item_name)
+          schedules.push(item.item_name)
         }
       })
-      this.referencedActivities = this.removeDuplicates(
-        this.referencedActivities
-      ).join(', ')
-      this.referencedSoAGroups = this.removeDuplicates(
-        this.referencedSoAGroups
-      ).join(', ')
-      this.referencedEpochsAndVisits = this.referencedEpochsAndVisits.join(', ')
-      this.referencedSchedules = this.referencedSchedules.join(', ')
+      this.referencedActivities = this.removeDuplicates(activities)
+      this.referencedSoAGroups = this.removeDuplicates(soaGroups)
+      this.referencedEpochsAndVisits = epochsAndVisits
+      this.referencedSchedules = schedules
     },
     removeDuplicates(arr) {
       return arr.filter((item, index, self) => {
         return self.indexOf(item) === index
       })
+    },
+    listOf(names) {
+      return names.join(this.$t('StudyMetadataSummary.value_separator'))
     },
     prepareTemplatePayload(data) {
       data.type_uid = this.footnoteType.term_uid

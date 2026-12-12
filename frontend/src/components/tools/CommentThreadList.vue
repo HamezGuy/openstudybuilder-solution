@@ -27,16 +27,23 @@
           :key="index"
           :value="item.value"
           class="no-uppercase"
+          :aria-pressed="String(filterThreadsBy === item.value)"
           @click="filterThreads(item.value)"
         >
-          {{ $t(`Comments.filter_by_${item.value}`) }} ({{
-            getThreadCountByFilter(item.value)
-          }})
+          {{
+            $t(`Comments.filter_count_${item.value}`, {
+              count: getThreadCountByFilter(item.value),
+            })
+          }}
         </v-btn>
       </v-btn-toggle>
 
       <div v-show="loading" class="px-6 mb-4">
-        <v-progress-linear indeterminate color="primary" />
+        <v-progress-linear
+          :aria-label="$t('_global.loading')"
+          indeterminate
+          color="primary"
+        />
       </div>
       <v-list class="my-0 py-0">
         <v-list-item
@@ -64,6 +71,7 @@
                       ),
                     }"
                     class="mr-2 author-avatar"
+                    aria-hidden="true"
                   >
                     <span class="avatar-text text-nnTrueBlue font-weight-bold">
                       {{ getInitials(thread.author_display_name) }}
@@ -186,7 +194,11 @@
                   </v-btn>
                 </div>
                 <div v-show="loading" class="px-6 mb-4">
-                  <v-progress-linear indeterminate color="primary" />
+                  <v-progress-linear
+                    :aria-label="$t('_global.loading')"
+                    indeterminate
+                    color="primary"
+                  />
                 </div>
               </div>
             </div>
@@ -210,6 +222,7 @@
                         ),
                       }"
                       class="mr-2 author-avatar"
+                      aria-hidden="true"
                     >
                       <span
                         class="avatar-text text-nnTrueBlue font-weight-bold"
@@ -286,7 +299,11 @@
                     </v-btn>
                   </div>
                   <div v-show="loading" class="px-6 mb-4">
-                    <v-progress-linear indeterminate color="primary" />
+                    <v-progress-linear
+                      :aria-label="$t('_global.loading')"
+                      indeterminate
+                      color="primary"
+                    />
                   </div>
                 </div>
               </v-list-item>
@@ -389,9 +406,10 @@ function getAvatarColor(name) {
   return `hsl(${h}, 45%, 72%)`
 }
 
+// The mark after the date of a thread or reply that was edited.
 function isModified(modifiedAt) {
   if (modifiedAt) {
-    return ' (edited) '
+    return t('Comments.edited')
   }
 }
 

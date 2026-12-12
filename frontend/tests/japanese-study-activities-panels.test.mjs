@@ -501,6 +501,18 @@ async function startServer(t) {
     'components/studies/StudyFootnoteEditForm.vue',
     'components/tools/CommentThreadDialog.vue',
   ]
+  // The comments dialog (its own screen) stands in with what the list gives it and a button that closes it the way
+  // the dialog does.
+  const COMMENTS_STUB = `
+    import { h } from 'vue'
+    export default { name: 'CommentsStub', props: ['title', 'itemType', 'topicPath'], emits: ['close'],
+      render() {
+        return h('div', { 'data-stub': 'comments' }, [
+          h('span', { class: 'stub-title' }, this.title),
+          h('span', { class: 'stub-topic' }, this.topicPath),
+          h('button', { onClick: () => this.$emit('close') }, 'stub: close comments'),
+        ])
+      } }`
   const cacheDir = await mkdtemp(join(tmpdir(), 'osb-study-activities-test-'))
   const server = await createServer({
     configFile: false,
@@ -549,7 +561,9 @@ async function startServer(t) {
           if (id.startsWith('\0fixture:'))
             return doubles[id.slice('\0fixture:'.length)]
           if (id.startsWith('\0stub:'))
-            return 'export default { name: "Stub", render: () => null }'
+            return id.endsWith('/CommentThreadDialog.vue')
+              ? COMMENTS_STUB
+              : 'export default { name: "Stub", render: () => null }'
         },
         configureServer(s) {
           for (const [name, [, flags]] of Object.entries(pages))
@@ -1735,6 +1749,46 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
       assert.deepEqual(
         (await o.writes()).map((w) => w.name),
         ['deleteStudyActivity:StudyActivity_2']
+      )
+      assert.equal(await o.injected(), 0)
+      assert.deepEqual(o.errors, [])
+    }
+  )
+
+  await t.test(
+    'study activities list: the comments dialog opens with the activity as read and nothing fails while it closes',
+    async () => {
+      const o = await open('activities')
+      const { page } = o
+      await expect(dataTable(page).getByText('Lipids <pend>')).toBeVisible()
+      await o.settled()
+      const comments = page.locator('[data-stub="comments"]')
+      // From the comment mark of the activity, then from its row actions.
+      for (const opening of ['mark', 'menu']) {
+        if (opening === 'mark') {
+          await button(page, JA.Comments.active_comments).click()
+        } else {
+          await openActions(
+            page,
+            dataTable(page).locator('tbody tr').filter({ hasText: 'HbA1c' }),
+            JA
+          )
+          await menuItems(page)
+            .filter({ hasText: exactly(JA._global.comments) })
+            .click()
+        }
+        await expect(comments.locator('.stub-title')).toHaveText('HbA1c <lab>')
+        await expect(comments.locator('.stub-topic')).toHaveText(
+          `studies/${STUDY_UID}/study-activities/StudyActivity_1`
+        )
+        await comments.getByRole('button').click()
+        await expect(comments).toHaveCount(0)
+        await page.waitForTimeout(300)
+      }
+      // Each close reads the commented activities again.
+      assert.equal(
+        (await o.reads()).filter((name) => name === 'commentTopics').length,
+        3
       )
       assert.equal(await o.injected(), 0)
       assert.deepEqual(o.errors, [])

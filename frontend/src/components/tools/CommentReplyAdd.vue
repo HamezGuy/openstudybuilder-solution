@@ -46,7 +46,11 @@
       </v-btn>
     </div>
     <div v-show="loading" class="px-6 mb-4">
-      <v-progress-linear indeterminate color="primary" />
+      <v-progress-linear
+        :aria-label="$t('_global.loading')"
+        indeterminate
+        color="primary"
+      />
     </div>
   </div>
 </template>

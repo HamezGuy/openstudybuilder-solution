@@ -13,15 +13,30 @@
     </v-card-text>
 
     <v-card-title class="d-flex align-center">
-      {{ $t('ComplexityScore.complexity_score') }}: {{ complexityScore }}
+      {{
+        $t('ComplexityScore.complexity_score_value', {
+          score: complexityScore ?? '',
+        })
+      }}
       <v-spacer />
-      <v-btn v-if="showClose" icon variant="text" @click="$emit('close')">
+      <v-btn
+        v-if="showClose"
+        icon
+        variant="text"
+        :aria-label="$t('_global.close')"
+        @click="$emit('close')"
+      >
         <v-icon>mdi-close</v-icon>
       </v-btn>
     </v-card-title>
 
     <v-card-text>
-      <v-progress-linear v-if="loading" indeterminate color="primary" />
+      <v-progress-linear
+        v-if="loading"
+        :aria-label="$t('_global.loading')"
+        indeterminate
+        color="primary"
+      />
       <div v-else-if="details" style="width: 100%">
         <v-alert
           color="nnLightBlue200"
@@ -106,7 +121,8 @@ const assessmentItems = computed(() =>
   }))
 )
 
-const visitHeaders = [
+// The column titles are worded when drawn, so they follow a language change.
+const visitHeaders = computed(() => [
   { key: 'type', title: t('_global.type') },
   { key: 'count', title: t('_global.count'), align: 'end', width: '100px' },
   {
@@ -123,9 +139,9 @@ const visitHeaders = [
     width: '160px',
     value: (item) => toFixed2(item.count_times_burden),
   },
-]
+])
 
-const assessmentHeaders = [
+const assessmentHeaders = computed(() => [
   { key: 'type', title: t('ComplexityScore.activity_subgroup') },
   { key: 'count', title: t('_global.count'), align: 'end', width: '100px' },
   {
@@ -142,7 +158,7 @@ const assessmentHeaders = [
     width: '160px',
     value: (item) => toFixed2(item.count_times_burden),
   },
-]
+])
 
 loadDetails()
 

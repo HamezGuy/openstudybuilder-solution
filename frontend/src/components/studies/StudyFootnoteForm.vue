@@ -12,7 +12,10 @@
     @save="submit"
   >
     <template #[`step.creationMode`]="{ step }">
-      <v-radio-group v-model="creationMode">
+      <v-radio-group
+        v-model="creationMode"
+        :aria-label="$t('StudyFootnoteForm.creation_mode_label')"
+      >
         <v-radio
           data-cy="footnote-from-template"
           :label="$t('StudyFootnoteForm.template_mode')"
@@ -58,6 +61,11 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.footnote.name_plain,
+              })
+            "
             @click="unselectStudyFootnote(item)"
           />
         </template>
@@ -103,6 +111,11 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :aria-label="
+              $t('StudySelectionTable.remove_selected_item', {
+                name: item.name_plain,
+              })
+            "
             @click="unselectTemplate(item)"
           />
         </template>
@@ -221,6 +234,7 @@
       <v-form :ref="`observer_${step}`">
         <v-progress-circular
           v-if="loadingParameters"
+          :aria-label="$t('_global.loading')"
           indeterminate
           color="secondary"
         />
@@ -307,46 +321,66 @@ export default {
       loadingParameters: false,
       parameters: [],
       parameterTypes: [],
-      alternateSteps: [
-        {
-          name: 'creationMode',
-          title: this.$t('StudyFootnoteForm.creation_mode_label'),
-        },
-        {
-          name: 'selectFootnote',
-          title: this.$t('StudyFootnoteForm.select_footnote'),
-        },
-      ],
-      scratchModeSteps: [
-        {
-          name: 'creationMode',
-          title: this.$t('StudyFootnoteForm.creation_mode_label'),
-        },
-        {
-          name: 'createTemplate',
-          title: this.$t('StudyFootnoteForm.create_footnote_title'),
-        },
-        {
-          name: 'createFootnote',
-          title: this.$t('StudyFootnoteForm.step2_title'),
-        },
-      ],
       preInstanceMode: true,
-      selectionHeaders: [
+      formSelectedStudy: null,
+      selectedStudyFootnotes: [],
+      selectedTemplates: [],
+      studies: [],
+      templates: [],
+      loadingContinue: false,
+      total: 0,
+    }
+  },
+  computed: {
+    // The steps of the chosen method and the column titles are worded when drawn, so they follow a language change
+    // while the current step, the method and the selections stay.
+    steps() {
+      const method = {
+        name: 'creationMode',
+        title: this.$t('StudyFootnoteForm.creation_mode_label'),
+      }
+      if (this.creationMode === 'select') {
+        return [
+          method,
+          {
+            name: 'selectFootnote',
+            title: this.$t('StudyFootnoteForm.select_footnote'),
+          },
+        ]
+      }
+      if (this.creationMode === 'scratch') {
+        return [
+          method,
+          {
+            name: 'createTemplate',
+            title: this.$t('StudyFootnoteForm.create_footnote_title'),
+          },
+          {
+            name: 'createFootnote',
+            title: this.$t('StudyFootnoteForm.step2_title'),
+          },
+        ]
+      }
+      return [
+        method,
+        {
+          name: 'selectTemplates',
+          title: this.$t('StudyFootnoteForm.select_tpl_title'),
+        },
+      ]
+    },
+    selectionHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('_global.template'),
           key: 'name',
           class: 'text-center',
         },
-      ],
-      formSelectedStudy: null,
-      selectedStudyFootnotes: [],
-      selectedTemplates: [],
-      steps: this.getInitialSteps(),
-      studies: [],
-      templates: [],
-      tplHeaders: [
+      ]
+    },
+    tplHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('_global.order_short'),
@@ -374,8 +408,10 @@ export default {
           title: this.$t('ActivityTemplateTable.activity_name'),
           key: 'activities',
         },
-      ],
-      defaultTplFilters: [
+      ]
+    },
+    defaultTplFilters() {
+      return [
         { title: this.$t('_global.sequence_number_short'), key: 'sequence_id' },
         {
           title: this.$t('_global.indications'),
@@ -391,8 +427,10 @@ export default {
           key: 'activity.activity_subgroup.name',
         },
         { title: this.$t('StudyActivity.activity'), key: 'activity.name' },
-      ],
-      footnoteHeaders: [
+      ]
+    },
+    footnoteHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.$t('Study.study_id'), key: 'study_id', noFilter: true },
         {
@@ -400,20 +438,18 @@ export default {
           key: 'footnote.name',
           filteringName: 'footnote.name_plain',
         },
-      ],
-      selectedFootnoteHeaders: [
+      ]
+    },
+    selectedFootnoteHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.$t('Study.study_id'), key: 'study_id' },
         {
           title: this.$t('StudyFootnoteForm.study_footnote'),
           key: 'footnote.name',
         },
-      ],
-      loadingContinue: false,
-      total: 0,
-    }
-  },
-  computed: {
+      ]
+    },
     title() {
       return this.$t('StudyFootnoteForm.add_title')
     },
@@ -425,12 +461,7 @@ export default {
     creationMode(value) {
       this.preInstanceMode = true
       if (value === 'template') {
-        this.steps = this.getInitialSteps()
         this.getFootnoteTemplates()
-      } else if (value === 'select') {
-        this.steps = this.alternateSteps
-      } else {
-        this.steps = this.scratchModeSteps
       }
     },
     preInstanceMode(value) {
@@ -489,18 +520,6 @@ export default {
     },
     getObserver(step) {
       return this.$refs[`observer_${step}`]
-    },
-    getInitialSteps() {
-      return [
-        {
-          name: 'creationMode',
-          title: this.$t('StudyFootnoteForm.creation_mode_label'),
-        },
-        {
-          name: 'selectTemplates',
-          title: this.$t('StudyFootnoteForm.select_tpl_title'),
-        },
-      ]
     },
     getFootnoteTemplates(filters, options, filtersUpdated) {
       if (this.footnoteType) {

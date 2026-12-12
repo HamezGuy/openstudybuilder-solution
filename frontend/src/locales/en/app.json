@@ -5430,7 +5430,12 @@
         "dialog_info": "Post a comment if you have questions or clarifications about the {type}. Be aware that everybody can see and comment on this {type}.",
         "no_comments": "No comments yet",
         "active_comments": "There are active comments",
-        "no_active_comments": "No active comments"
+        "no_active_comments": "No active comments",
+        "filter_count_ALL": "All comments ({count})",
+        "filter_count_MINE": "My comments/replies ({count})",
+        "filter_count_ACTIVE": "Active comments ({count})",
+        "filter_count_RESOLVED": "Resolved comments ({count})",
+        "edited": "(edited)"
     },
     "OtherStudyAttributes": {
         "library": "Library",
@@ -6057,7 +6062,8 @@
         "visit_type_initial": "Initial",
         "visit_type_follow_up": "Follow-up",
         "visit_type_physical": "Physical",
-        "visit_type_virtual": "Virtual"
+        "visit_type_virtual": "Virtual",
+        "complexity_score_value": "Complexity Score: {score}"
     },
     "StudyDataCompleteness": {
         "admin_title": "Data Completeness Tags",

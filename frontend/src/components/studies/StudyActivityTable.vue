@@ -236,9 +236,10 @@
   </v-dialog>
   <v-dialog v-model="showComments" max-width="1000px">
     <CommentThreadDialog
-      :title="selectedStudyActivity.activity.name"
+      v-if="commentsActivity"
+      :title="commentsActivity.activity.name"
       :item-type="t('StudyActivityTable.study_activity')"
-      :topic-path="`studies/${studiesGeneralStore.selectedStudy.uid}/study-activities/${selectedStudyActivity.study_activity_uid}`"
+      :topic-path="`studies/${studiesGeneralStore.selectedStudy.uid}/study-activities/${commentsActivity.study_activity_uid}`"
       @close="closeCommentsDialog()"
     />
   </v-dialog>
@@ -411,6 +412,9 @@ const headers = computed(() => [
 const total = ref(0)
 const exchangeActivityMode = ref(false)
 const showComments = ref(false)
+// The study activity whose comments the dialog shows. It stays while the dialog fades out, after the list has
+// cleared its chosen activity.
+const commentsActivity = ref(null)
 const commentedActivityUids = ref([])
 
 const exportDataUrl = computed(() => {
@@ -446,6 +450,7 @@ onMounted(() => {
 
 function showCommentsForActivity(item) {
   selectedStudyActivity.value = item
+  commentsActivity.value = item
   showComments.value = true
 }
 

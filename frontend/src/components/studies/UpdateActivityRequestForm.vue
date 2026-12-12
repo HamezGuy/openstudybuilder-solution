@@ -18,17 +18,15 @@
             <span
               v-if="
                 checkIfDifferent(
-                  activity.activity.activity_groupings[0].activity_group_name,
-                  activity.latest_activity.activity_groupings[0]
+                  shown.activity.activity_groupings[0].activity_group_name,
+                  shown.latest_activity.activity_groupings[0]
                     .activity_group_name
                 )
               "
             >
               <v-chip color="red" class="crossed-out">
                 <div class="text-nnTrueBlue">
-                  {{
-                    activity.activity.activity_groupings[0].activity_group_name
-                  }}
+                  {{ shown.activity.activity_groupings[0].activity_group_name }}
                 </div>
               </v-chip>
               &#8594;
@@ -36,7 +34,7 @@
             <v-chip color="green">
               <div class="text-nnTrueBlue">
                 {{
-                  activity.latest_activity.activity_groupings[0]
+                  shown.latest_activity.activity_groupings[0]
                     .activity_group_name
                 }}
               </div>
@@ -51,9 +49,8 @@
             <span
               v-if="
                 checkIfDifferent(
-                  activity.activity.activity_groupings[0]
-                    .activity_subgroup_name,
-                  activity.latest_activity.activity_groupings[0]
+                  shown.activity.activity_groupings[0].activity_subgroup_name,
+                  shown.latest_activity.activity_groupings[0]
                     .activity_subgroup_name
                 )
               "
@@ -61,8 +58,7 @@
               <v-chip color="red" class="crossed-out">
                 <div class="text-nnTrueBlue">
                   {{
-                    activity.activity.activity_groupings[0]
-                      .activity_subgroup_name
+                    shown.activity.activity_groupings[0].activity_subgroup_name
                   }}
                 </div>
               </v-chip>
@@ -71,7 +67,7 @@
             <v-chip color="green">
               <div class="text-nnTrueBlue">
                 {{
-                  activity.latest_activity.activity_groupings[0]
+                  shown.latest_activity.activity_groupings[0]
                     .activity_subgroup_name
                 }}
               </div>
@@ -86,21 +82,21 @@
             <span
               v-if="
                 checkIfDifferent(
-                  activity.activity.name,
-                  activity.latest_activity.name
+                  shown.activity.name,
+                  shown.latest_activity.name
                 )
               "
             >
               <v-chip color="red" class="crossed-out">
                 <div class="text-nnTrueBlue">
-                  {{ activity.activity.name }}
+                  {{ shown.activity.name }}
                 </div>
               </v-chip>
               &#8594;
             </span>
             <v-chip color="green">
               <div class="text-nnTrueBlue">
-                {{ activity.latest_activity.name }}
+                {{ shown.latest_activity.name }}
               </div>
             </v-chip>
           </v-col>
@@ -112,7 +108,7 @@
     </template>
     <template #actions="">
       <v-btn
-        v-if="!props.activity.keep_old_version"
+        v-if="!shown.keep_old_version"
         color="nnGoldenSun200"
         variant="flat"
         rounded
@@ -141,7 +137,7 @@
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useI18n } from 'vue-i18n'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import study from '@/api/study'
 
 const studiesGeneralStore = useStudiesGeneralStore()
@@ -157,8 +153,18 @@ const props = defineProps({
   open: Boolean,
 })
 
+// The activity on screen. The list clears its activity as the dialog closes; the dialog keeps the last one while
+// it fades out instead of failing on a missing activity.
+const shown = ref(props.activity)
+watch(
+  () => props.activity,
+  (activity) => {
+    if (activity) shown.value = activity
+  }
+)
+
 const title = computed(() => {
-  return props.activity?.activity?.replaced_by_activity
+  return shown.value?.activity?.replaced_by_activity
     ? t('StudyActivityUpdateForms.request_accepted')
     : t('StudyActivityUpdateForms.update_to_request')
 })

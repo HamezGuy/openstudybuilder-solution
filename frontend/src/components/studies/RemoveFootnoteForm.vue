@@ -50,6 +50,8 @@ const selectedFootnotes = ref([])
 watch(
   () => props.itemUid,
   () => {
+    // The footnotes checked for one SoA item are not carried to the next one.
+    selectedFootnotes.value = []
     fetchFootnotes()
   }
 )

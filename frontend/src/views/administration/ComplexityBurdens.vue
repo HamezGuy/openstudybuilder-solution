@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import adminApi from '@/api/admin'
 import DataTableExportButton from '@/components/tools/DataTableExportButton.vue'
@@ -128,7 +128,8 @@ const burdens = ref([])
 const searchBurdens = ref('')
 const loadingActivityBurdens = ref(false)
 const loadingBurdens = ref(false)
-const tabs = [
+// The tab names and column titles are worded when drawn, so they follow a language change while the open tab stays.
+const tabs = computed(() => [
   {
     tab: 'study-complexity-scores',
     name: t('ComplexityScore.admin_study_scores_tab'),
@@ -138,8 +139,8 @@ const tabs = [
     name: t('ComplexityScore.admin_activity_burdens_tab'),
   },
   { tab: 'burdens', name: t('ComplexityScore.admin_burdens_tab') },
-]
-const headersActivityBurdens = [
+])
+const headersActivityBurdens = computed(() => [
   {
     key: 'activity_subgroup_name',
     title: t('ComplexityScore.admin_activity_burdens_name'),
@@ -153,8 +154,8 @@ const headersActivityBurdens = [
     key: 'patient_burden',
     title: t('ComplexityScore.admin_burdens_patient_burden'),
   },
-]
-const headersBurdens = [
+])
+const headersBurdens = computed(() => [
   { key: 'burden_id', title: t('ComplexityScore.admin_burdens_id') },
   { key: 'name', title: t('ComplexityScore.admin_burdens_name') },
   { key: 'description', title: t('ComplexityScore.admin_burdens_description') },
@@ -163,7 +164,7 @@ const headersBurdens = [
     key: 'patient_burden',
     title: t('ComplexityScore.admin_burdens_patient_burden'),
   },
-]
+])
 
 function fetchActivityBurdens() {
   loadingActivityBurdens.value = true

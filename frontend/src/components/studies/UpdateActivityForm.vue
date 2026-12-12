@@ -11,10 +11,7 @@
       <v-form ref="observer">
         <div
           v-if="
-            checkIfDifferent(
-              activity.activity.name,
-              activity.latest_activity.name
-            )
+            checkIfDifferent(shown.activity.name, shown.latest_activity.name)
           "
         >
           <div class="label my-2">
@@ -25,14 +22,14 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ activity.activity.name }}
+                    {{ shown.activity.name }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="green">
                 <div class="text-nnTrueBlue">
-                  {{ activity.latest_activity.name }}
+                  {{ shown.latest_activity.name }}
                 </div>
               </v-chip>
             </v-col>
@@ -44,7 +41,7 @@
               (group) =>
                 group &&
                 group.activity_group_name ===
-                  activity.study_activity_group.activity_group_name
+                  shown.study_activity_group.activity_group_name
             )
           "
         >
@@ -54,7 +51,7 @@
           <div style="display: flex">
             <v-chip color="red" class="crossed-out">
               <div class="text-nnTrueBlue">
-                {{ activity.study_activity_group.activity_group_name }}
+                {{ shown.study_activity_group.activity_group_name }}
               </div>
             </v-chip>
             <div class="ml-2 mr-8 mt-1">&#8594;</div>
@@ -79,7 +76,7 @@
             !subgroups.some(
               (subgroup) =>
                 subgroup.activity_subgroup_name ===
-                activity.study_activity_subgroup.activity_subgroup_name
+                shown.study_activity_subgroup.activity_subgroup_name
             )
           "
         >
@@ -89,7 +86,7 @@
           <div style="display: flex">
             <v-chip color="red" class="crossed-out">
               <div class="text-nnTrueBlue">
-                {{ activity.study_activity_subgroup.activity_subgroup_name }}
+                {{ shown.study_activity_subgroup.activity_subgroup_name }}
               </div>
             </v-chip>
             <div class="ml-2 mr-8 mt-1">&#8594;</div>
@@ -111,9 +108,9 @@
         <div
           v-if="
             checkIfDifferent(
-              activity.activity.status,
-              activity.latest_activity.status
-            ) && activity.latest_activity.status === statuses.RETIRED
+              shown.activity.status,
+              shown.latest_activity.status
+            ) && shown.latest_activity.status === statuses.RETIRED
           "
         >
           <div class="label my-2">{{ $t('_global.status') }}</div>
@@ -122,21 +119,21 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ activity.activity.status }}
+                    {{ shown.activity.status }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="warning">
                 <div class="text-nnTrueBlue">
-                  {{ activity.latest_activity.status }}
+                  {{ shown.latest_activity.status }}
                 </div>
               </v-chip>
             </v-col>
           </v-row>
         </div>
         <div
-          v-if="activity.latest_activity.status !== statuses.RETIRED"
+          v-if="shown.latest_activity.status !== statuses.RETIRED"
           class="label my-2"
         >
           {{ $t('StudyActivityUpdateForms.accept_change') }}
@@ -145,7 +142,7 @@
     </template>
     <template #actions="">
       <v-btn
-        v-if="!props.activity.keep_old_version"
+        v-if="!shown.keep_old_version"
         color="nnGoldenSun200"
         variant="flat"
         rounded
@@ -157,7 +154,7 @@
         {{ $t('StudyActivityUpdateForms.decline_keep') }}
       </v-btn>
       <v-btn
-        v-if="activity.latest_activity.status !== statuses.RETIRED"
+        v-if="shown.latest_activity.status !== statuses.RETIRED"
         color="nnBaseBlue"
         variant="flat"
         rounded
@@ -196,11 +193,15 @@ const props = defineProps({
 const selectedGroupings = ref({})
 const observer = ref()
 const loading = ref(false)
+// The activity on screen. The list clears its activity as the dialog closes; the dialog keeps the last one while
+// it fades out instead of failing on a missing activity.
+const shown = ref(props.activity)
 
 watch(
   () => props.activity,
   (value) => {
     if (value) {
+      shown.value = value
       selectedGroupings.value.activity_group_uid = null
       selectedGroupings.value.activity_subgroup_uid = null
       if (value.latest_activity.activity_groupings.length === 1) {
@@ -215,7 +216,7 @@ watch(
 )
 
 const groups = computed(() => {
-  return props.activity.latest_activity.activity_groupings
+  return shown.value.latest_activity.activity_groupings
     .map((grouping) => ({
       activity_group_name: grouping.activity_group_name,
       activity_group_uid: grouping.activity_group_uid,
@@ -230,7 +231,7 @@ const groups = computed(() => {
 
 const subgroups = computed(() => {
   if (selectedGroupings.value.activity_group_uid) {
-    const groupings = props.activity.latest_activity.activity_groupings.filter(
+    const groupings = shown.value.latest_activity.activity_groupings.filter(
       (grouping) =>
         grouping.activity_group_uid ===
         selectedGroupings.value.activity_group_uid
@@ -244,20 +245,20 @@ const subgroups = computed(() => {
       (group) =>
         group &&
         group.activity_group_name ===
-          props.activity.study_activity_group.activity_group_name
+          shown.value.study_activity_group.activity_group_name
     )
   ) {
-    const groupings = props.activity.latest_activity.activity_groupings.filter(
+    const groupings = shown.value.latest_activity.activity_groupings.filter(
       (grouping) =>
         grouping.activity_group_uid ===
-        props.activity.study_activity_group.activity_group_uid
+        shown.value.study_activity_group.activity_group_uid
     )
     return groupings.map((grouping) => ({
       activity_subgroup_name: grouping.activity_subgroup_name,
       activity_subgroup_uid: grouping.activity_subgroup_uid,
     }))
   }
-  return props.activity.latest_activity.activity_groupings.map((grouping) => ({
+  return shown.value.latest_activity.activity_groupings.map((grouping) => ({
     activity_subgroup_name: grouping.activity_subgroup_name,
     activity_subgroup_uid: grouping.activity_subgroup_uid,
   }))

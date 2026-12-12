@@ -5429,7 +5429,12 @@
     "dialog_info": "{type}について質問や確認事項がある場合は、コメントを投稿してください。この{type}は誰でも閲覧し、コメントできます。",
     "no_comments": "コメントはまだありません",
     "active_comments": "未解決のコメントがあります",
-    "no_active_comments": "未解決のコメントはありません"
+    "no_active_comments": "未解決のコメントはありません",
+    "filter_count_ALL": "すべてのコメント（{count}件）",
+    "filter_count_MINE": "自分のコメント／返信（{count}件）",
+    "filter_count_ACTIVE": "未解決のコメント（{count}件）",
+    "filter_count_RESOLVED": "解決済みのコメント（{count}件）",
+    "edited": "（編集済み）"
   },
   "OtherStudyAttributes": {
     "library": "ライブラリ",
@@ -6056,7 +6061,8 @@
     "visit_type_initial": "初回",
     "visit_type_follow_up": "フォローアップ",
     "visit_type_physical": "対面",
-    "visit_type_virtual": "バーチャル"
+    "visit_type_virtual": "バーチャル",
+    "complexity_score_value": "複雑性スコア：{score}"
   },
   "StudyDataCompleteness": {
     "admin_title": "データ完全性タグ",

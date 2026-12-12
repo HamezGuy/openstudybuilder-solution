@@ -9,7 +9,13 @@
           $t('Comments.dialog_title', { item: props.title })
         }}</span>
         <v-spacer />
-        <v-btn icon elevation="0" size="small" @click="close">
+        <v-btn
+          icon
+          elevation="0"
+          size="small"
+          :aria-label="$t('_global.close')"
+          @click="close"
+        >
           <v-icon>mdi-close</v-icon>
           <v-tooltip activator="parent" location="top">
             {{ $t('_global.close') }}

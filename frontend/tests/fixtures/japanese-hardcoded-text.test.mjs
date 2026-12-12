@@ -224,6 +224,20 @@ const LIVE_LANGUAGE = [
   'components/studies/StudyActivityBatchEditForm.vue',
   'components/studies/StudyActivityScheduleBatchEditForm.vue',
   'components/studies/BatchUpdateActivityForm.vue',
+  // The other dialogs of the Study Activities page: add, edit and unlink SoA footnotes, update one study activity
+  // (to a new library version or an answered request), the complexity score details (also on the complexity burdens
+  // administration page) and the comments of a study activity with the parts they draw with.
+  'components/studies/StudyFootnoteForm.vue',
+  'components/studies/StudyFootnoteEditForm.vue',
+  'components/studies/RemoveFootnoteForm.vue',
+  'components/studies/UpdateActivityForm.vue',
+  'components/studies/UpdateActivityRequestForm.vue',
+  'components/studies/StudyComplexityScoreDetails.vue',
+  'views/administration/ComplexityBurdens.vue',
+  'components/tools/CommentThreadDialog.vue',
+  'components/tools/CommentThreadList.vue',
+  'components/tools/CommentAdd.vue',
+  'components/tools/CommentReplyAdd.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
