@@ -43,6 +43,37 @@
             class="copy-table"
             data-cy="copy-properties-table"
           >
+            <template
+              #[`header.data-table-select`]="{
+                allSelected,
+                someSelected,
+                selectAll,
+              }"
+            >
+              <v-checkbox-btn
+                :model-value="allSelected"
+                :indeterminate="someSelected && !allSelected"
+                :aria-label="$t('StudyCopyForm.select_all_properties')"
+                @update:model-value="selectAll"
+              />
+            </template>
+            <template
+              #[`item.data-table-select`]="{
+                item,
+                internalItem,
+                index,
+                isSelected,
+                toggleSelect,
+              }"
+            >
+              <v-checkbox-btn
+                :model-value="isSelected([internalItem])"
+                :aria-label="
+                  $t('StudyCopyForm.select_property', { property: item.label })
+                "
+                @click.stop="toggleSelect(internalItem, index, $event)"
+              />
+            </template>
             <template #[`item.current_value`]="{ item }">
               <MetadataValueDisplay :param="item" :metadata="metadata" />
             </template>

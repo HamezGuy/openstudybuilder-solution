@@ -132,6 +132,7 @@
             <DurationField
               v-model="form.confirmed_response_minimum_duration"
               data-cy="confirmed-resp-min-dur"
+              :label="$t('StudyDefineForm.confirmed_resp_min_duration')"
               numeric-field-name="duration_value"
               unit-field-name="duration_unit_code"
               :disabled="notApplicable"

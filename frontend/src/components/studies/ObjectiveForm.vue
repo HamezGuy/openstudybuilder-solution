@@ -80,7 +80,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudySelectionTable.copy_item')"
+              data-cy="Copy item"
               icon="mdi-content-copy"
               size="small"
               variant="text"
@@ -167,7 +167,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudyObjectiveForm.copy_template')"
+              data-cy="Select template"
               color="primary"
               size="small"
               :title="$t('StudyObjectiveForm.copy_template')"
@@ -183,7 +183,7 @@
       <v-form ref="templateFormRef">
         <NNTemplateInputField
           v-model="templateForm.name"
-          :data-cy="$t('ObjectiveTemplateForm.name')"
+          data-cy="Objective template"
           :label="$t('ObjectiveTemplateForm.name')"
           :items="parameterTypes"
           :rules="[formRules.required]"
@@ -216,7 +216,7 @@
         <v-col cols="11">
           <v-select
             v-model="form.objective_level"
-            :data-cy="$t('StudyObjectiveForm.objective_level')"
+            data-cy="Objective level"
             :label="$t('StudyObjectiveForm.objective_level')"
             :items="studiesGeneralStore.objectiveLevels"
             item-title="sponsor_preferred_name"

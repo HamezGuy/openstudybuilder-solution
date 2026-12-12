@@ -21,11 +21,12 @@
         size="small"
         variant="outlined"
         color="nnBaseBlue"
+        :aria-label="$t('OtherStudyAttributes.add_edit')"
         @click="showForm = true"
       >
         <v-icon>mdi-plus</v-icon>
         <v-tooltip activator="parent" location="top">
-          Add/edit Other Study Attributes
+          {{ $t('OtherStudyAttributes.add_edit') }}
         </v-tooltip>
       </v-btn>
     </template>
@@ -66,7 +67,7 @@ import filteringParameters from '@/utils/filteringParameters'
 const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 
-const headers = [
+const headers = computed(() => [
   { title: t('OtherStudyAttributes.code'), key: 'code' },
   { title: t('OtherStudyAttributes.parameter'), key: 'parameter' },
   { title: t('OtherStudyAttributes.reference'), key: 'reference' },
@@ -90,7 +91,7 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 
 const items = ref([])
 const total = ref(0)

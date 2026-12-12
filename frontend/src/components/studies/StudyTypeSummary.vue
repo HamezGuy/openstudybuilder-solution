@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import study from '@/api/study'
 import StudyMetadataSummary from './StudyMetadataSummary.vue'
@@ -35,14 +35,15 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const metadata = ref({})
 const loading = ref(false)
 
-const params = [
+// The row labels follow the interface language; the field names stay.
+const params = computed(() => [
   {
     label: t('StudyDefineForm.studytype'),
     name: 'study_type_code',
     valuesDisplay: 'term',
   },
   {
-    label: 'Observational time perspective',
+    label: t('StudyTypeSummary.observational_time_perspective'),
     name: 'observational_time_perspective_code',
     valuesDisplay: 'term',
   },
@@ -85,7 +86,7 @@ const params = [
     name: 'post_auth_indicator',
     valuesDisplay: 'yesno',
   },
-]
+])
 
 onMounted(() => {
   fetchMetadata()

@@ -35,6 +35,7 @@
                           :disabled="
                             !!requiredAttributes[index].ts_parameter_term_uid
                           "
+                          :aria-label="$t('OtherStudyAttributes.parameter')"
                           :data-cy="`other-attr-required-parameter-${index}`"
                           @update:model-value="
                             (value) =>
@@ -54,11 +55,12 @@
                         class="boolean-radio-group"
                         inline
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-required-value-${index}`"
                       >
                         <v-radio
                           v-for="option in booleanOptions"
-                          :key="option.title"
+                          :key="String(option.value)"
                           :label="option.title"
                           :value="option.value"
                         />
@@ -119,6 +121,7 @@
                         :disabled="!!item.null_flavor_term_uid"
                         clearable
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-required-value-${index}`"
                       />
                       <v-text-field
@@ -126,6 +129,7 @@
                         v-model="item.parameter_value"
                         :disabled="!!item.null_flavor_term_uid"
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-required-value-${index}`"
                       />
                     </td>
@@ -140,6 +144,7 @@
                         :items="nullFlavorOptions"
                         clearable
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.null_flavor')"
                         :data-cy="`other-attr-required-null-flavor-${index}`"
                         @update:model-value="
                           (value) => {
@@ -228,6 +233,7 @@
                           :disabled="
                             !!optionalAttributes[index].ts_parameter_term_uid
                           "
+                          :aria-label="$t('OtherStudyAttributes.parameter')"
                           :data-cy="`other-attr-optional-parameter-${index}`"
                           @update:model-value="
                             (value) =>
@@ -245,6 +251,7 @@
                         v-model="item.parameter_value"
                         :disabled="!!item.null_flavor_term_uid"
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-optional-value-${index}`"
                       />
                       <v-radio-group
@@ -254,11 +261,12 @@
                         class="boolean-radio-group"
                         inline
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-optional-value-${index}`"
                       >
                         <v-radio
                           v-for="option in booleanOptions"
-                          :key="option.title"
+                          :key="String(option.value)"
                           :label="option.title"
                           :value="option.value"
                         />
@@ -317,6 +325,7 @@
                         :disabled="!!item.null_flavor_term_uid"
                         clearable
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.parameter_value')"
                         :data-cy="`other-attr-optional-value-${index}`"
                       />
                     </td>
@@ -331,6 +340,7 @@
                         :items="nullFlavorOptions"
                         clearable
                         hide-details
+                        :aria-label="$t('OtherStudyAttributes.null_flavor')"
                         :data-cy="`other-attr-optional-null-flavor-${index}`"
                         @update:model-value="
                           (value) => {
@@ -439,7 +449,7 @@ const booleanOptions = computed(() => [
   { title: t('_global.no'), value: false },
 ])
 
-const steps = [{ title: 'edit', name: 'edit' }]
+const steps = computed(() => [{ title: t('_global.edit'), name: 'edit' }])
 
 function getObserver(step) {
   if (step === 1) return parametersForm.value

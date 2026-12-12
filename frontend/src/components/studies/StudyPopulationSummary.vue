@@ -33,7 +33,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import study from '@/api/study'
 import StudyMetadataSummary from './StudyMetadataSummary.vue'
@@ -47,7 +47,8 @@ const metadata = ref({})
 const loading = ref(false)
 const readFailed = ref(false)
 
-const params = [
+// The row labels follow the interface language; the field names stay.
+const params = computed(() => [
   {
     label: t('StudyPopulationForm.therapeuticarea'),
     name: 'therapeutic_area_codes',
@@ -116,7 +117,7 @@ const params = [
     name: 'pediatric_postmarket_study_indicator',
     valuesDisplay: 'yesno',
   },
-]
+])
 
 fetchMetadata()
 

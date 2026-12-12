@@ -26,6 +26,7 @@
           !checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null
         "
+        :aria-label="$t('NNTableTooltips.copy_from_study')"
         @click.stop="openCopyForm"
       >
         <v-icon>mdi-content-copy</v-icon>
@@ -45,6 +46,7 @@
           disableEdit
         "
         data-cy="edit-content"
+        :aria-label="$t('NNTableTooltips.edit_content')"
         @click.stop="openForm"
       >
         <v-icon>mdi-pencil-outline</v-icon>
@@ -58,6 +60,7 @@
         size="small"
         variant="outlined"
         color="nnBaseBlue"
+        :aria-label="$t('NNTableTooltips.history')"
         @click="openHistory"
       >
         <v-icon>mdi-history</v-icon>
@@ -71,7 +74,7 @@
         :headers="headers"
         :items="computedParams"
         :loading="loading"
-        item-value="name"
+        item-value="key"
         :items-per-page="15"
         :items-per-page-options="itemsPerPageOptions"
       >
@@ -83,10 +86,10 @@
             {{
               !metadata ||
               (!metadataReady && Object.keys(metadata).length === 0)
-                ? 'Loading…'
+                ? $t('StudyMetadataSummary.loading')
                 : metadata[item.null_value_key]
-                  ? 'Not provided'
-                  : 'Not configured'
+                  ? $t('StudyMetadataSummary.not_provided')
+                  : $t('StudyMetadataSummary.not_configured')
             }}
           </span>
           <MetadataValueDisplay
@@ -237,12 +240,12 @@ const headers = computed(() => {
   return result
 })
 
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { title: t('HistoryTable.field'), key: 'field' },
   { title: t('HistoryTable.value_before'), key: 'before_value.term_uid' },
   { title: t('HistoryTable.value_after'), key: 'after_value.term_uid' },
   { title: t('_global.user'), key: 'author_username' },
-]
+])
 
 const itemsPerPageOptions = tablesConstants.ITEMS_PER_PAGE_OPTIONS
 
@@ -253,9 +256,12 @@ const displayFunctions = {
 }
 
 const computedParams = computed(() => buildTableParams(props.params))
-const historyTitle = computed(
-  () =>
-    `${props.component} ${t('HistoryTable.fields')} ${t('HistoryTable.history')} (${studiesGeneralStore.selectedStudy.uid})`
+// One message around the component code and the study UID, both as read.
+const historyTitle = computed(() =>
+  t('StudyMetadataSummary.history_title', {
+    component: props.component,
+    study: studiesGeneralStore.selectedStudy.uid,
+  })
 )
 
 function openForm() {
@@ -363,6 +369,8 @@ function durationDisplay(value) {
 }
 
 function dictionaryTermsDisplay(value) {
-  return value.map((item) => item.name).join(', ')
+  return value
+    .map((item) => item.name)
+    .join(t('StudyMetadataSummary.value_separator'))
 }
 </script>

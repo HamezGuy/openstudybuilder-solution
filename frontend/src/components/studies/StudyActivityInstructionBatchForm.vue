@@ -36,7 +36,7 @@
       <v-form :ref="`observer_${step}`">
         <v-select
           v-model="selectedStudies"
-          :data-cy="$t('StudySelectionTable.select_studies')"
+          data-cy="Select studies"
           :label="$t('StudySelectionTable.select_studies')"
           :items="studies"
           :rules="[formRules.required]"
@@ -94,7 +94,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudySelectionTable.copy_item')"
+              data-cy="Copy item"
               icon="mdi-content-copy"
               :color="getCopyButtonColor(item)"
               :disabled="isStudyActivityInstructionSelected(item)"
@@ -184,7 +184,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudyActivityInstructionBatchForm.copy_template')"
+              data-cy="Select template"
               icon="mdi-content-copy"
               color="primary"
               :title="$t('StudyActivityInstructionBatchForm.copy_template')"
@@ -199,7 +199,7 @@
       <v-form :ref="`observer_${step}`">
         <NNTemplateInputField
           v-model="templateForm.name"
-          :data-cy="$t('StudyActivityInstructionBatchForm.name')"
+          data-cy="Activity template"
           :label="$t('StudyActivityInstructionBatchForm.name')"
           :items="parameterTypes"
           :rules="[formRules.required]"

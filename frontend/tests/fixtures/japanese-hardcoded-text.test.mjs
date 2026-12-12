@@ -3,7 +3,7 @@
 // English in the Japanese interface, so the files listed here must not contain any.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { babelParse, parse, walk } from 'vue/compiler-sfc'
 
 const SRC = new URL('../../src/', import.meta.url)
@@ -131,6 +131,25 @@ const LIVE_LANGUAGE = [
   'views/studies/StudyStatus.vue',
   'views/studies/StudyTitle.vue',
   'components/studies/StudyTitleForm.vue',
+  // The panels of the Study Properties page (study type, study attributes, other study attributes), the study
+  // population and registry identifiers panels, the forms they open and the summary, copy and field parts they draw
+  // with.
+  'components/studies/StudyMetadataSummary.vue',
+  'components/tools/MetadataValueDisplay.vue',
+  'components/tools/CopyFromStudyForm.vue',
+  'components/tools/YesNoField.vue',
+  'components/tools/NotApplicableField.vue',
+  'components/tools/MultipleSelect.vue',
+  'components/studies/StudyTypeSummary.vue',
+  'components/studies/StudyDefineForm.vue',
+  'components/studies/InterventionTypeSummary.vue',
+  'components/studies/InterventionTypeForm.vue',
+  'components/studies/OtherStudyAttributesTable.vue',
+  'components/studies/OtherStudyAttributesEditForm.vue',
+  'components/studies/StudyPopulationSummary.vue',
+  'components/studies/StudyPopulationForm.vue',
+  'components/studies/RegistryIdentifiersSummary.vue',
+  'components/studies/RegistryIdentifiersForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
@@ -395,4 +414,43 @@ test('screens that reword live look up no message in data()', () => {
       file
     )
   }
+})
+
+// A Cypress hook is a stable name: one bound to a translated message or to a label drawn from one changes value
+// when the reader chooses Japanese, and the end-to-end features that select it by its English value stop finding it.
+// Returns every data-cy binding that calls a translation function or reads a label.
+function translatedHooks(source) {
+  return [...source.matchAll(/\s:data-cy="([^"]*)"/g)]
+    .map(([, binding]) => binding)
+    .filter(
+      (binding) =>
+        /(?:\$t|\$tc|\$te|\bt|\btc|\bte)\(/.test(binding) ||
+        /\.label\b/.test(binding)
+    )
+}
+
+test('the check finds a Cypress hook bound to a translated message', () => {
+  assert.deepEqual(
+    translatedHooks(
+      `<template><v-btn :data-cy="$t('A.copy')" /><v-radio :data-cy="'radio-' + option.label" />
+       <v-text-field :data-cy="cypressHook(key)" data-cy="Copy item" :data-cy="\`row-\${index}\`" /></template>`
+    ),
+    ["$t('A.copy')", "'radio-' + option.label"]
+  )
+})
+
+// Still to do: the row actions menu names each action's hook by its label, which every table words through the
+// catalog; a stable hook needs a code from each of the tables that build the actions.
+const HOOKS_TO_DO = ['components/tools/ActionsMenu.vue']
+
+test('no Cypress hook is bound to a translated message', () => {
+  const found = readdirSync(SRC, { recursive: true })
+    .map((file) => String(file).replace(/\\/g, '/'))
+    .filter((file) => file.endsWith('.vue') && !HOOKS_TO_DO.includes(file))
+    .flatMap((file) =>
+      translatedHooks(readFileSync(new URL(file, SRC), 'utf8')).map(
+        (binding) => `${file}: ${binding}`
+      )
+    )
+  assert.deepEqual(found, [])
 })

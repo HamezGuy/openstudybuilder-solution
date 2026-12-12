@@ -216,7 +216,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudyObjectiveForm.copy_template')"
+              data-cy="Select template"
               icon="mdi-content-copy"
               color="primary"
               :title="$t('StudyObjectiveForm.copy_template')"
@@ -234,7 +234,7 @@
           <v-col>
             <NNTemplateInputField
               v-model="form.name"
-              :data-cy="$t('EligibilityCriteriaForm.criteria_template')"
+              data-cy="Criteria template"
               :label="$t('EligibilityCriteriaForm.criteria_template')"
               :items="parameterTypes"
               :rules="[formRules.required]"

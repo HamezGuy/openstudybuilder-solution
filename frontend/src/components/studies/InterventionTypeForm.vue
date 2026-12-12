@@ -15,7 +15,7 @@
           <v-col cols="11">
             <v-autocomplete
               v-model="form.intervention_type_code"
-              :data-cy="$t('StudyInterventionTypeForm.intervention_type')"
+              data-cy="Intervention type"
               :label="$t('StudyInterventionTypeForm.intervention_type')"
               :items="studiesGeneralStore.interventionTypes"
               item-title="sponsor_preferred_name"
@@ -32,7 +32,7 @@
           <template #mainField="{ notApplicable }">
             <MultipleSelect
               v-model="form.trial_intent_types_codes"
-              :data-cy="$t('StudyDefineForm.studyintent')"
+              data-cy="Study intent type"
               :label="$t('StudyDefineForm.studyintent')"
               :items="studiesGeneralStore.trialIntentTypes"
               item-title="sponsor_preferred_name"
@@ -48,7 +48,7 @@
           <v-col cols="11">
             <v-autocomplete
               v-model="form.control_type_code"
-              :data-cy="$t('StudyInterventionTypeForm.control_type')"
+              data-cy="Control type"
               :label="$t('StudyInterventionTypeForm.control_type')"
               :items="studiesGeneralStore.controlTypes"
               item-title="sponsor_preferred_name"
@@ -62,7 +62,7 @@
           <v-col cols="11">
             <v-autocomplete
               v-model="form.intervention_model_code"
-              :data-cy="$t('StudyInterventionTypeForm.intervention_model')"
+              data-cy="Intervention model"
               :label="$t('StudyInterventionTypeForm.intervention_model')"
               :items="studiesGeneralStore.interventionModels"
               item-title="sponsor_preferred_name"
@@ -76,14 +76,14 @@
           <v-col cols="5">
             <YesNoField
               v-model="form.is_trial_randomised"
-              :data-cy="$t('StudyInterventionTypeForm.randomised')"
+              data-cy="Study is randomised"
               :label="$t('StudyInterventionTypeForm.randomised')"
             />
           </v-col>
           <v-col cols="5">
             <YesNoField
               v-model="form.add_on_to_existing_treatments"
-              :data-cy="$t('StudyInterventionTypeForm.added_to_et')"
+              data-cy="Add-on to existing treatments"
               :label="$t('StudyInterventionTypeForm.added_to_et')"
             />
           </v-col>
@@ -92,7 +92,7 @@
           <v-col cols="11">
             <v-autocomplete
               v-model="form.trial_blinding_schema_code"
-              :data-cy="$t('StudyInterventionTypeForm.blinding_schema')"
+              data-cy="Study blinding schema"
               :label="$t('StudyInterventionTypeForm.blinding_schema')"
               :items="studiesGeneralStore.trialBlindingSchemas"
               item-title="sponsor_preferred_name"
@@ -109,7 +109,7 @@
           <template #mainField="{ notApplicable }">
             <v-text-field
               v-model="form.stratification_factor"
-              :data-cy="$t('StudyInterventionTypeForm.strfactor')"
+              data-cy="Stratification factor"
               :label="$t('StudyInterventionTypeForm.strfactor')"
               :disabled="notApplicable"
               clearable
@@ -124,6 +124,7 @@
             <DurationField
               v-model="form.planned_study_length"
               data-cy="planned-study-length"
+              :label="$t('StudyInterventionTypeForm.planned_st_length')"
               numeric-field-name="duration_value"
               unit-field-name="duration_unit_code"
               :max="1000"

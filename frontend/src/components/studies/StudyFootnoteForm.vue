@@ -81,7 +81,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudySelectionTable.copy_item')"
+              data-cy="Copy item"
               icon="mdi-content-copy"
               :color="getCopyButtonColor(item)"
               :disabled="isStudyFootnoteSelected(item)"
@@ -194,7 +194,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudyFootnoteForm.copy_template')"
+              data-cy="Select template"
               icon="mdi-content-copy"
               color="primary"
               :title="$t('StudyFootnoteForm.copy_template')"
@@ -209,7 +209,7 @@
       <v-form :ref="`observer_${step}`">
         <NNTemplateInputField
           v-model="templateForm.name"
-          :data-cy="$t('FootnoteTemplateForm.name')"
+          data-cy="Template text"
           :label="$t('FootnoteTemplateForm.name')"
           :items="parameterTypes"
           :rules="[formRules.required]"

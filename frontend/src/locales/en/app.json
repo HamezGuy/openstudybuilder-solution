@@ -2244,11 +2244,17 @@
         "title": "Study Type"
     },
     "StudyTypeSummary": {
-        "info_column": "Study type information"
+        "info_column": "Study type information",
+        "observational_time_perspective": "Observational time perspective"
     },
     "StudyMetadataSummary": {
         "selected_values": "Selected values",
-        "reason_for_missing": "Reason for missing"
+        "reason_for_missing": "Reason for missing",
+        "loading": "Loading…",
+        "not_provided": "Not provided",
+        "not_configured": "Not configured",
+        "history_title": "{component} fields history ({study})",
+        "value_separator": ", "
     },
     "StudyCompoundsView": {
         "title": "Study Compounds"
@@ -4339,7 +4345,9 @@
         "copy_success": "Properties copied successfully",
         "property": "Property",
         "current_value": "Current value",
-        "value_to_copy": "Selected study value"
+        "value_to_copy": "Selected study value",
+        "select_all_properties": "Select all properties",
+        "select_property": "Select {property}"
     },
     "StudyActivityInstructionBatchForm": {
         "add_title": "Add instruction text",
@@ -5363,7 +5371,8 @@
         "edit_success": "Other Study Attributes updated",
         "years": "Years",
         "months": "Months",
-        "days": "Days"
+        "days": "Days",
+        "add_edit": "Add/edit Other Study Attributes"
     },
     "TrialSummaryParameters": {
         "title": "Trial Summary Parameters",

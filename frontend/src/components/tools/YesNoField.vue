@@ -6,7 +6,7 @@
           v-for="booleanValue in booleanValues"
           ref="radio"
           :key="booleanValue.id"
-          :data-cy="'radio-' + booleanValue.label"
+          :data-cy="booleanValue.cypressHook"
           class="fixed-width"
           :label="booleanValue.label"
           :value="booleanValue.value"
@@ -28,10 +28,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
-const booleanValues = [
-  { id: 1, label: t('_global.yes'), value: true },
-  { id: 2, label: t('_global.no'), value: false },
-]
+// The labels follow the interface language; the Cypress hooks stay radio-Yes and radio-No in every language.
+const booleanValues = computed(() => [
+  { id: 1, label: t('_global.yes'), value: true, cypressHook: 'radio-Yes' },
+  { id: 2, label: t('_global.no'), value: false, cypressHook: 'radio-No' },
+])
 const radioKey = ref(0)
 
 const value = computed({

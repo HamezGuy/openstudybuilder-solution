@@ -75,7 +75,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudySelectionTable.copy_item')"
+              data-cy="Copy item"
               icon="mdi-content-copy"
               size="small"
               :color="getCopyButtonColor(item)"
@@ -142,7 +142,7 @@
           </template>
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudyEndpointForm.copy_objective')"
+              data-cy="Select study objective"
               icon="mdi-content-copy"
               size="small"
               color="primary"

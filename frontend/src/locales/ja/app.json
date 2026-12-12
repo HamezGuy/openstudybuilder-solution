@@ -2243,11 +2243,17 @@
     "title": "試験の種類"
   },
   "StudyTypeSummary": {
-    "info_column": "試験の種類の情報"
+    "info_column": "試験の種類の情報",
+    "observational_time_perspective": "観察研究の時間的視点"
   },
   "StudyMetadataSummary": {
     "selected_values": "選択した値",
-    "reason_for_missing": "欠測理由"
+    "reason_for_missing": "欠測理由",
+    "loading": "読み込み中…",
+    "not_provided": "未提供",
+    "not_configured": "未設定",
+    "history_title": "{component}の項目の履歴（{study}）",
+    "value_separator": "、"
   },
   "StudyCompoundsView": {
     "title": "試験化合物"
@@ -4338,7 +4344,9 @@
     "copy_success": "特性をコピーしました",
     "property": "特性",
     "current_value": "現在の値",
-    "value_to_copy": "選択した試験の値"
+    "value_to_copy": "選択した試験の値",
+    "select_all_properties": "すべての特性を選択",
+    "select_property": "{property}を選択"
   },
   "StudyActivityInstructionBatchForm": {
     "add_title": "指示テキストを追加",
@@ -5362,7 +5370,8 @@
     "edit_success": "その他の試験属性を更新しました",
     "years": "年",
     "months": "か月",
-    "days": "日"
+    "days": "日",
+    "add_edit": "その他の試験属性を追加・編集"
   },
   "TrialSummaryParameters": {
     "title": "試験概要パラメーター",

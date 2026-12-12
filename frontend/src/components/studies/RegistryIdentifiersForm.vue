@@ -23,7 +23,7 @@
                 <v-text-field
                   :id="identifier"
                   v-model="form[identifier]"
-                  :data-cy="$t(`RegistryIdentifiersForm.${identifier}`)"
+                  :data-cy="cypressHook(identifier)"
                   :label="$t(`RegistryIdentifiersForm.${identifier}`)"
                   clearable
                   :disabled="notApplicable"
@@ -86,6 +86,11 @@ study
   })
 
 studiesGeneralStore.fetchNullValues()
+
+// The Cypress hook of an identifier field is its English label in every interface language.
+function cypressHook(identifier) {
+  return i18n.t(`RegistryIdentifiersForm.${identifier}`, {}, { locale: 'en' })
+}
 
 function getIdentifierNullValueKey(identifier) {
   return `${identifier}_null_value_code`

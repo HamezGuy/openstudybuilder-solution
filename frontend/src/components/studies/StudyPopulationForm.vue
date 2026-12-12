@@ -13,7 +13,7 @@
           <v-col cols="11">
             <MultipleSelect
               v-model="form.therapeutic_area_codes"
-              :data-cy="$t('StudyPopulationForm.therapeuticarea')"
+              data-cy="Therapeutic area"
               :label="$t('StudyPopulationForm.therapeuticarea')"
               :items="studiesGeneralStore.snomedTerms"
               item-title="name"
@@ -31,7 +31,7 @@
           <template #mainField="{ notApplicable }">
             <MultipleSelect
               v-model="form.disease_condition_or_indication_codes"
-              :data-cy="$t('StudyPopulationForm.disease_condition')"
+              data-cy="Study disease, condition or indication"
               :label="$t('StudyPopulationForm.disease_condition')"
               :disabled="notApplicable"
               :items="studiesGeneralStore.snomedTerms"
@@ -52,6 +52,7 @@
             <DurationField
               v-model="form.stable_disease_minimum_duration"
               data-cy="stable-disease-min-duration"
+              :label="$t('StudyPopulationForm.stable_disease_min_duration')"
               class="unit-select"
               :disabled="notApplicable"
               :max="undefined"
@@ -62,7 +63,7 @@
           <v-col cols="11">
             <MultipleSelect
               v-model="form.diagnosis_group_codes"
-              :data-cy="$t('StudyPopulationForm.diagnosis_group')"
+              data-cy="Diagnosis group"
               :label="$t('StudyPopulationForm.diagnosis_group')"
               :items="studiesGeneralStore.snomedTerms"
               item-value="term_uid"
@@ -78,7 +79,7 @@
           <template #mainField="{ notApplicable }">
             <v-text-field
               v-model="form.relapse_criteria"
-              :data-cy="$t('StudyPopulationForm.relapse_criteria')"
+              data-cy="Relapse criteria"
               :label="$t('StudyPopulationForm.relapse_criteria')"
               class="pt-0 my-0"
               :disabled="notApplicable"
@@ -89,7 +90,7 @@
           <v-col cols="4">
             <v-text-field
               v-model="form.number_of_expected_subjects"
-              :data-cy="$t('StudyPopulationForm.number_of_expected_subjects')"
+              data-cy="Planned enrollment (protocol target)"
               :label="$t('StudyPopulationForm.number_of_expected_subjects')"
               :hint="$t('StudyPopulationForm.number_of_expected_subjects_hint')"
               class="pt-0 my-0"
@@ -101,14 +102,14 @@
           <v-col cols="4">
             <YesNoField
               v-model="form.healthy_subject_indicator"
-              :data-cy="$t('StudyPopulationForm.healthy_subjects')"
+              data-cy="Healthy subject indicator"
               :label="$t('StudyPopulationForm.healthy_subjects')"
             />
           </v-col>
           <v-col cols="5">
             <YesNoField
               v-model="form.rare_disease_indicator"
-              :data-cy="$t('StudyPopulationForm.rare_disease_indicator')"
+              data-cy="Rare disease indicator"
               :label="$t('StudyPopulationForm.rare_disease_indicator')"
             />
           </v-col>
@@ -117,7 +118,7 @@
           <v-col cols="11">
             <v-select
               v-model="form.sex_of_participants_code"
-              :data-cy="$t('StudyPopulationForm.sex_of_study_participants')"
+              data-cy="Sex of study participants"
               :label="$t('StudyPopulationForm.sex_of_study_participants')"
               :items="studiesGeneralStore.sexOfParticipants"
               item-value="term_uid"
@@ -146,6 +147,7 @@
                 <DurationField
                   v-model="form.planned_minimum_age_of_subjects"
                   data-cy="planned-minimum-age"
+                  :label="$t('StudyPopulationForm.planned_min_age')"
                   numeric-field-name="duration_value"
                   unit-field-name="duration_unit_code"
                   :hint="$t('StudyPopulationForm.planned_min_age')"
@@ -155,6 +157,7 @@
                 <DurationField
                   v-model="form.planned_maximum_age_of_subjects"
                   data-cy="planned-maximum-age"
+                  :label="$t('StudyPopulationForm.planned_max_age')"
                   numeric-field-name="duration_value"
                   unit-field-name="duration_unit_code"
                   :disabled="notApplicable"
@@ -168,16 +171,14 @@
           <v-col cols="4">
             <YesNoField
               v-model="form.pediatric_study_indicator"
-              :data-cy="$t('StudyPopulationForm.pediatric_study_indicator')"
+              data-cy="Paediatric study indicator"
               :label="$t('StudyPopulationForm.pediatric_study_indicator')"
             />
           </v-col>
           <v-col cols="7">
             <YesNoField
               v-model="form.pediatric_investigation_plan_indicator"
-              :data-cy="
-                $t('StudyPopulationForm.pediatric_investigation_plan_indicator')
-              "
+              data-cy="Paediatric investigation plan indicator"
               :label="
                 $t('StudyPopulationForm.pediatric_investigation_plan_indicator')
               "
@@ -188,9 +189,7 @@
           <v-col cols="9">
             <YesNoField
               v-model="form.pediatric_postmarket_study_indicator"
-              :data-cy="
-                $t('StudyPopulationForm.pediatric_postmarket_study_indicator')
-              "
+              data-cy="Paediatric post-market study indicator"
               :label="
                 $t('StudyPopulationForm.pediatric_postmarket_study_indicator')
               "

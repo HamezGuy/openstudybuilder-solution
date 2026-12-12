@@ -10,7 +10,7 @@
         color="nnBaseBlue"
         class="align-self-start"
         data-cy="not-applicable-checkbox"
-        :label="naLabel"
+        :label="naLabel || $t('_global.not_applicable')"
         hide-details
         :disabled="disabled"
         @update:model-value="props.cleanFunction"
@@ -21,7 +21,6 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { i18n } from '@/plugins/i18n'
 
 const props = defineProps({
   label: {
@@ -32,9 +31,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Empty: the checkbox reads "Not applicable" in the interface language of the moment.
   naLabel: {
     type: String,
-    default: () => i18n.t('_global.not_applicable'),
+    default: '',
   },
   cleanFunction: {
     type: Function,

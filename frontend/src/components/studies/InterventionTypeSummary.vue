@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import study from '@/api/study'
 import InterventionTypeForm from './InterventionTypeForm.vue'
@@ -35,7 +35,8 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const metadata = ref({})
 const loading = ref(false)
 
-const params = [
+// The row labels follow the interface language; the field names stay.
+const params = computed(() => [
   {
     label: t('StudyInterventionTypeForm.intervention_type'),
     name: 'intervention_type_code',
@@ -80,7 +81,7 @@ const params = [
     name: 'planned_study_length',
     valuesDisplay: 'duration',
   },
-]
+])
 
 onMounted(() => {
   fetchMetadata()

@@ -230,7 +230,7 @@
         >
           <template #[`item.actions`]="{ item }">
             <v-btn
-              :data-cy="$t('StudySelectionTable.copy_item')"
+              data-cy="Copy item"
               icon="mdi-content-copy"
               size="small"
               variant="text"

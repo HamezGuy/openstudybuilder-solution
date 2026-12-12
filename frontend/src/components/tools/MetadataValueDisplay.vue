@@ -9,7 +9,9 @@
       :key="`${param.name}-${term.term_uid}`"
     >
       <CTTermDisplay :term="term" />
-      <span v-if="index !== metadata[param.name].length - 1">, </span>
+      <span v-if="index !== metadata[param.name].length - 1">{{
+        $t('StudyMetadataSummary.value_separator')
+      }}</span>
     </template>
   </template>
   <span v-else>{{ displayValue }}</span>
@@ -41,8 +43,11 @@ function durationDisplay(value) {
   return `${value.duration_value} ${value.duration_unit_code.name}`
 }
 
+// The names as read, separated as the interface language separates a list (", " in English, "、" in Japanese).
 function dictionaryTermsDisplay(value) {
-  return value.map((item) => item.name).join(', ')
+  return value
+    .map((item) => item.name)
+    .join(t('StudyMetadataSummary.value_separator'))
 }
 
 const displayFunctions = {
