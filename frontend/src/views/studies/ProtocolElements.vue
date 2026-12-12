@@ -1,7 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('StudyProtocolElementsView.title') }} ({{ studyId }})
+      {{
+        $t('StudyProtocolElementsView.title_with_study', {
+          study: studyId ?? '',
+        })
+      }}
       <HelpButton :help-text="$t('_help.ProtocolElementsTable.general')" />
       <v-spacer />
       <v-btn
@@ -13,6 +17,7 @@
         color="nnBaseBlue"
         :disabled="lockSettings"
         :loading="soaContentLoadingStore.loading"
+        :aria-label="$t('ProtocolFlowchart.soa_settings')"
         @click="openSoaSettings"
       >
         <v-icon left>mdi-cog-outline</v-icon>
@@ -137,7 +142,12 @@ export default {
       updateDesign: 0,
       updateInterventions: 0,
       showSoaSettings: false,
-      tabs: [
+    }
+  },
+  computed: {
+    // Worded when drawn, so the tab names follow a language change.
+    tabs() {
+      return [
         { tab: 'tab-0', name: this.$t('Sidebar.study.protocol_title') },
         {
           tab: 'tab-1',
@@ -154,10 +164,8 @@ export default {
           name: this.$t('Sidebar.study.study_interventions_and_therapy'),
         },
         { tab: 'tab-6', name: this.$t('Sidebar.study.study_activities') },
-      ],
-    }
-  },
-  computed: {
+      ]
+    },
     lockSettings() {
       if (
         !this.checkPermission(this.$roles.STUDY_WRITE) ||

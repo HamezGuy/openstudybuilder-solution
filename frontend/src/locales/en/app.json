@@ -1694,7 +1694,8 @@
     },
     "StudyCriteriaTable": {
         "general": "General",
-        "study_criteria": "Study Criteria"
+        "study_criteria": "Study Criteria",
+        "title_with_study": "Study Criteria ({study})"
     },
     "EndpointTable": {
         "delete_success": "Endpoint has been deleted",
@@ -1853,7 +1854,8 @@
         "none": "NONE"
     },
     "StudyProperties": {
-        "study_type": "Study Type"
+        "study_type": "Study Type",
+        "title_with_study": "Study Properties ({study})"
     },
     "StudyStructure": {
         "study_arms": "Study Arms",
@@ -2212,11 +2214,15 @@
     "StudyInterventionTypeView": {
         "title": "Study Intervention Type"
     },
+    "StudyInterventionsView": {
+        "title_with_study": "Study Interventions ({study})"
+    },
     "StudyInterventionTypeSummary": {
         "intervention_type_info": "Study intervention type information"
     },
     "StudyRegistryIdentifiersView": {
-        "title": "Registry Identifiers"
+        "title": "Registry Identifiers",
+        "title_with_study": "Registry Identifiers ({study})"
     },
     "StudyRegistryIdentifiersSummary": {
         "study_id": "Study ID",
@@ -2226,7 +2232,8 @@
     "StudyPopulationView": {
         "title": "Study Population",
         "show_all": "Show all criteria",
-        "hide_all": "Hide criteria details"
+        "hide_all": "Hide criteria details",
+        "title_with_study": "Study Population ({study})"
     },
     "StudyPopulationSummary": {
         "info_column": "Study population information",
@@ -2580,7 +2587,8 @@
     "StudyTitleView": {
         "title": "Study Title",
         "short_title": "Study Short Title",
-        "edit_title": "Edit study title"
+        "edit_title": "Edit study title",
+        "title_with_study": "Study Title ({study})"
     },
     "StudyTitleForm": {
         "title": "Define study title",
@@ -2594,14 +2602,16 @@
         "title_hint": "The Title must include the name of the study intervention(s) under clinical investigation, the condition being studied, the participants included and the primary purpose, and should not be longer than 600 characters, including spaces. Two studies must not have identical titles.",
         "update_success": "Study title updated",
         "copy_title": "Use this study's title as a template",
-        "short_title_hint": "The short title is used for the front page of the protocol, for participant information/informed consent forms (PI/IC) and protocol synopsis in lay language (PSLL), if applicable. The short title should be in lay language and be a maximum of 300 characters. For guidance on lay language titles please refer to the User Guide on Lay Language Titles in the PI/IC toolbox on Sharepoint."
+        "short_title_hint": "The short title is used for the front page of the protocol, for participant information/informed consent forms (PI/IC) and protocol synopsis in lay language (PSLL), if applicable. The short title should be in lay language and be a maximum of 300 characters. For guidance on lay language titles please refer to the User Guide on Lay Language Titles in the PI/IC toolbox on Sharepoint.",
+        "title_with_study": "Define study title ({study})"
     },
     "StudyStatusView": {
         "title": "Study",
         "tab1_title": "Study Core Attributes",
         "tab2_title": "Study Status",
         "tab3_title": "Study Subparts",
-        "tab4_title": "Protocol Version"
+        "tab4_title": "Protocol Version",
+        "title_with_study": "Study ({study})"
     },
     "StudyDataStandardVersionsView": {
         "title": "Data Standard Versions",
@@ -2678,7 +2688,8 @@
         "download": "Download",
         "loading": "Loading...",
         "downloading": "Downloading...",
-        "protocol_soa": "Protocol SoA"
+        "protocol_soa": "Protocol SoA",
+        "title_with_study": "Protocol Elements ({study})"
     },
     "CtrOdmXmlVue": {
         "title": "CTR ODM XML",
@@ -3555,7 +3566,8 @@
         "no_visit_available": "No visit in this epoch",
         "manually_defined_visit": "Manually defined visit",
         "visit_number_uniqueness_warning": "Enter unique visit names and visit numbers. Ensure that the newly created manually defined visit is placed in the correct chronological order, reflecting the defined visit names and numbers.",
-        "visit_window_alert": "The <strong> visit window unit  </strong> (days/weeks) you choose for the <strong> first visit </strong> will apply to all subsequent visits and <strong> can't </strong> be changed later without <strong> deleting all visits. </strong> This means that if you want to change the unit, you'll need to <strong> remove all the subsequent visits </strong> while keeping the first one, update the unit, and then <strong> set up the remaining visits again. </strong>"
+        "visit_window_alert": "The <strong> visit window unit  </strong> (days/weeks) you choose for the <strong> first visit </strong> will apply to all subsequent visits and <strong> can't </strong> be changed later without <strong> deleting all visits. </strong> This means that if you want to change the unit, you'll need to <strong> remove all the subsequent visits </strong> while keeping the first one, update the unit, and then <strong> set up the remaining visits again. </strong>",
+        "existing_visit_timing": "{visit} - {timing}"
     },
     "StudyVisitDuplicate": {
         "time_value": "Timing",
@@ -3924,7 +3936,8 @@
         "title": "Study Activities",
         "study_flowchart": "Study SoA",
         "tab1_title": "Schedule of Activities",
-        "tab2_title": "Study Activities"
+        "tab2_title": "Study Activities",
+        "title_with_study": "Study Activities ({study})"
     },
     "ProtocolFlowchart": {
         "protocol": "Protocol SoA",
@@ -4042,7 +4055,8 @@
         "instances_actions": "Study Activity Instances - State/Actions and Reviewed checkbox",
         "instances_ellipsis": "Study Activity Instances - Ellipsis icon (three dots)",
         "instances_exclamation": "Study Activity Instances - All, Red, and Yellow exclamation mark icons",
-        "instances_updates": "Study Activity Instances - Review Activity instance updates"
+        "instances_updates": "Study Activity Instances - Review Activity instance updates",
+        "title_with_study": "Study Data Specifications ({study})"
     },
     "StudyActivityInstances": {
         "instance": "Instance",
@@ -4255,7 +4269,8 @@
     "StudyPurposeView": {
         "study_objectives": "Study Objectives",
         "study_endpoints": "Study Endpoints",
-        "study_estimands": "Study Estimands"
+        "study_estimands": "Study Estimands",
+        "title_with_study": "Study Purpose ({study})"
     },
     "StudyActivityBatchEditForm": {
         "title": "Batch edit study activities",
@@ -4890,7 +4905,9 @@
         "range_visits": "Range ({visits})",
         "range_selection_only_consecutive": "Only visits that are consecutive can be grouped in a range group.",
         "list_visits": "List ({visits})",
-        "selected_visits": "Visits selected ({number}):"
+        "selected_visits": "Visits selected ({number}):",
+        "visit_range": "{first}-{last}",
+        "visit_list_separator": ", "
     },
     "SelectOrAddStudyTable": {
         "tab1_title": "Study list",

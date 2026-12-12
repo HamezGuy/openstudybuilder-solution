@@ -1,7 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('StudyPopulationView.title') }} ({{ studiesGeneralStore.studyId }})
+      {{
+        $t('StudyPopulationView.title_with_study', {
+          study: studiesGeneralStore.studyId ?? '',
+        })
+      }}
       <HelpButton :help-text="$t('_help.StudyPopulationTable.general')" />
     </div>
     <StudyPopulationSummary />

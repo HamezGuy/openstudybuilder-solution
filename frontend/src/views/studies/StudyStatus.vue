@@ -1,7 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('StudyStatusView.title') }} ({{ studiesGeneralStore.studyId }})
+      {{
+        $t('StudyStatusView.title_with_study', {
+          study: studiesGeneralStore.studyId ?? '',
+        })
+      }}
       <HelpButton width="800px">
         <div class="text-headline-small">
           {{ $t('_help.StudyStatus.core_attributes') }}
@@ -108,7 +112,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HelpButton from '@/components/tools/HelpButton.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
@@ -123,7 +127,7 @@ import { sanitizeHTML } from '@/utils/sanitize'
 const studiesGeneralStore = useStudiesGeneralStore()
 const { t } = useI18n()
 
-const tabs = ref([
+const tabs = computed(() => [
   { tab: 'core_attributes', name: t('StudyStatusView.tab1_title') },
   { tab: 'study_status', name: t('StudyStatusView.tab2_title') },
   { tab: 'subparts', name: t('StudyStatusView.tab3_title') },

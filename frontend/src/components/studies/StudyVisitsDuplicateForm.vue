@@ -54,6 +54,7 @@
               <template #activator="{ props }">
                 <v-progress-circular
                   v-bind="props"
+                  :aria-label="$t('StudyVisitForm.duplicate_in_progress')"
                   indeterminate
                   size="22"
                   width="2"
@@ -68,7 +69,14 @@
               :text="$t('StudyVisitForm.duplicate_saved')"
             >
               <template #activator="{ props }">
-                <v-icon v-bind="props" color="success" class="mb-3">
+                <v-icon
+                  v-bind="props"
+                  color="success"
+                  class="mb-3"
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="$t('StudyVisitForm.duplicate_saved')"
+                >
                   mdi-check-circle
                 </v-icon>
               </template>
@@ -81,7 +89,18 @@
               "
             >
               <template #activator="{ props }">
-                <v-icon v-bind="props" color="error" class="mb-3">
+                <v-icon
+                  v-bind="props"
+                  color="error"
+                  class="mb-3"
+                  role="img"
+                  aria-hidden="false"
+                  :aria-label="
+                    $t('StudyVisitForm.duplicate_error', {
+                      message: visit.message,
+                    })
+                  "
+                >
                   mdi-alert-circle
                 </v-icon>
               </template>
@@ -95,6 +114,7 @@
             size="small"
             :disabled="form.visits.length === 1"
             :title="$t('_global.remove')"
+            :aria-label="$t('_global.remove')"
             @click="removeVisit(index)"
           />
           <v-tooltip
@@ -132,7 +152,7 @@
 </template>
 
 <script setup>
-import { inject, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import epochs from '@/api/studyEpochs'
@@ -170,7 +190,10 @@ const form = ref({
 const formRef = ref()
 const observer = ref()
 const disableSaving = ref(false)
-const cancelLabel = ref(t('_global.cancel'))
+// Once the copies are saved the dialog can only be closed; worded when drawn, so it follows a language change.
+const cancelLabel = computed(() =>
+  disableSaving.value ? t('_global.close') : t('_global.cancel')
+)
 
 const helpItems = [
   'StudyVisitDuplicate.time_value',
@@ -258,7 +281,6 @@ async function submit() {
         continue
       }
     }
-    cancelLabel.value = t('_global.close')
     disableSaving.value = true
   } finally {
     formRef.value.working = false
@@ -280,7 +302,6 @@ function close() {
   notificationHub.clearErrors()
   form.value = { visits: [createVisit()] }
   disableSaving.value = false
-  cancelLabel.value = t('_global.cancel')
   observer.value.reset()
   emit('close')
 }

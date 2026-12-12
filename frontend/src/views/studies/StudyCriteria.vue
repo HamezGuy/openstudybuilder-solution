@@ -1,9 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('Sidebar.study.study_criteria') }} ({{
-        studiesGeneralStore.studyId
-      }})
+      {{
+        $t('StudyCriteriaTable.title_with_study', {
+          study: studiesGeneralStore.studyId ?? '',
+        })
+      }}
       <HelpButtonWithPanels :items="helpItems" />
     </div>
     <v-tabs v-model="tab" bg-color="white">

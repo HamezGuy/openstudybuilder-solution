@@ -110,6 +110,27 @@ const LIVE_LANGUAGE = [
   'components/tools/DurationField.vue',
   'components/studies/CohortsStepper.vue',
   'components/studies/BranchEditForm.vue',
+  // The forms the study visits, disease milestones and schedule open: the visit wizard and its source timing,
+  // duplicating a visit, the disease milestone dialog and grouping visits with its template dialog.
+  'components/studies/StudyVisitForm.vue',
+  'components/studies/StudyVisitUntimedTiming.vue',
+  'components/studies/StudyVisitsDuplicateForm.vue',
+  'components/studies/DiseaseMilestoneForm.vue',
+  'components/studies/CollapsibleVisitDisplaySelectForm.vue',
+  'components/studies/CollapsibleVisitGroupForm.vue',
+  // The study page frames whose title carries the study ID, and the study title page with its form.
+  'views/studies/ActivitiesPage.vue',
+  'views/studies/InterventionsPage.vue',
+  'views/studies/PopulationPage.vue',
+  'views/studies/ProtocolElements.vue',
+  'views/studies/RegistryIdentifiers.vue',
+  'views/studies/StudyCriteria.vue',
+  'views/studies/StudyDataSpecifications.vue',
+  'views/studies/StudyProperties.vue',
+  'views/studies/StudyPurpose.vue',
+  'views/studies/StudyStatus.vue',
+  'views/studies/StudyTitle.vue',
+  'components/studies/StudyTitleForm.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

@@ -1693,7 +1693,8 @@
   },
   "StudyCriteriaTable": {
     "general": "全般",
-    "study_criteria": "試験の基準"
+    "study_criteria": "試験の基準",
+    "title_with_study": "試験の基準（{study}）"
   },
   "EndpointTable": {
     "delete_success": "評価項目を削除しました",
@@ -1852,7 +1853,8 @@
     "none": "NONE"
   },
   "StudyProperties": {
-    "study_type": "試験の種類"
+    "study_type": "試験の種類",
+    "title_with_study": "試験の特性（{study}）"
   },
   "StudyStructure": {
     "study_arms": "試験群",
@@ -2211,11 +2213,15 @@
   "StudyInterventionTypeView": {
     "title": "試験の介入の種類"
   },
+  "StudyInterventionsView": {
+    "title_with_study": "試験の介入（{study}）"
+  },
   "StudyInterventionTypeSummary": {
     "intervention_type_info": "試験の介入の種類に関する情報"
   },
   "StudyRegistryIdentifiersView": {
-    "title": "試験登録番号"
+    "title": "試験登録番号",
+    "title_with_study": "試験登録番号（{study}）"
   },
   "StudyRegistryIdentifiersSummary": {
     "study_id": "試験ID",
@@ -2225,7 +2231,8 @@
   "StudyPopulationView": {
     "title": "試験対象集団",
     "show_all": "すべての基準を表示",
-    "hide_all": "基準の詳細を非表示"
+    "hide_all": "基準の詳細を非表示",
+    "title_with_study": "試験対象集団（{study}）"
   },
   "StudyPopulationSummary": {
     "info_column": "試験対象集団の情報",
@@ -2579,7 +2586,8 @@
   "StudyTitleView": {
     "title": "試験タイトル",
     "short_title": "試験の短縮タイトル",
-    "edit_title": "試験タイトルを編集"
+    "edit_title": "試験タイトルを編集",
+    "title_with_study": "試験タイトル（{study}）"
   },
   "StudyTitleForm": {
     "title": "試験タイトルを定義",
@@ -2593,14 +2601,16 @@
     "title_hint": "タイトルには、臨床で検討する試験介入の名称、対象とする疾患・状態、組み入れる参加者、および主要な目的を含める必要があります。長さはスペースを含めて600文字以内としてください。2つの試験に同一のタイトルを付けることはできません。",
     "update_success": "試験タイトルを更新しました",
     "copy_title": "この試験のタイトルをテンプレートとして使用",
-    "short_title_hint": "短縮タイトルは、治験実施計画書の表紙、参加者向けの説明文書・同意文書（PI/IC）、および該当する場合は一般向けの治験実施計画書の概要（PSLL）に使用されます。短縮タイトルは一般の人にわかりやすい言葉で、300文字以内としてください。一般向けタイトルの指針については、SharePointのPI/ICツールボックスにある「User Guide on Lay Language Titles」を参照してください。"
+    "short_title_hint": "短縮タイトルは、治験実施計画書の表紙、参加者向けの説明文書・同意文書（PI/IC）、および該当する場合は一般向けの治験実施計画書の概要（PSLL）に使用されます。短縮タイトルは一般の人にわかりやすい言葉で、300文字以内としてください。一般向けタイトルの指針については、SharePointのPI/ICツールボックスにある「User Guide on Lay Language Titles」を参照してください。",
+    "title_with_study": "試験タイトルを定義（{study}）"
   },
   "StudyStatusView": {
     "title": "試験",
     "tab1_title": "試験の基本属性",
     "tab2_title": "試験の状態",
     "tab3_title": "試験のサブパート",
-    "tab4_title": "治験実施計画書のバージョン"
+    "tab4_title": "治験実施計画書のバージョン",
+    "title_with_study": "試験（{study}）"
   },
   "StudyDataStandardVersionsView": {
     "title": "データ標準のバージョン",
@@ -2677,7 +2687,8 @@
     "download": "ダウンロード",
     "loading": "読み込み中…",
     "downloading": "ダウンロード中…",
-    "protocol_soa": "治験実施計画書のSoA"
+    "protocol_soa": "治験実施計画書のSoA",
+    "title_with_study": "治験実施計画書の要素（{study}）"
   },
   "CtrOdmXmlVue": {
     "title": "CTR ODM XML",
@@ -3554,7 +3565,8 @@
     "no_visit_available": "このエポックには来院がありません",
     "manually_defined_visit": "手動定義の来院",
     "visit_number_uniqueness_warning": "一意の来院名と来院番号を入力してください。新しく作成する手動定義の来院が、定義済みの来院名と来院番号を反映した正しい時系列順に配置されていることを確認してください。",
-    "visit_window_alert": "<strong>最初の来院</strong>で選択した<strong>来院許容期間の単位</strong>（日／週）は以降のすべての来院に適用され、<strong>すべての来院を削除</strong>しない限り、後から<strong>変更できません</strong>。単位を変更するには、最初の来院を残して<strong>以降の来院をすべて削除</strong>し、単位を更新してから<strong>残りの来院を再度設定</strong>する必要があります。"
+    "visit_window_alert": "<strong>最初の来院</strong>で選択した<strong>来院許容期間の単位</strong>（日／週）は以降のすべての来院に適用され、<strong>すべての来院を削除</strong>しない限り、後から<strong>変更できません</strong>。単位を変更するには、最初の来院を残して<strong>以降の来院をすべて削除</strong>し、単位を更新してから<strong>残りの来院を再度設定</strong>する必要があります。",
+    "existing_visit_timing": "{visit}：{timing}"
   },
   "StudyVisitDuplicate": {
     "time_value": "タイミング",
@@ -3923,7 +3935,8 @@
     "title": "試験活動",
     "study_flowchart": "試験のSoA",
     "tab1_title": "活動スケジュール",
-    "tab2_title": "試験活動"
+    "tab2_title": "試験活動",
+    "title_with_study": "試験活動（{study}）"
   },
   "ProtocolFlowchart": {
     "protocol": "治験実施計画書のSoA",
@@ -4041,7 +4054,8 @@
     "instances_actions": "試験活動インスタンス：「状態／操作」と「レビュー済み」チェックボックス",
     "instances_ellipsis": "試験活動インスタンス：3点アイコン",
     "instances_exclamation": "試験活動インスタンス：「すべて」と赤・黄色の感嘆符アイコン",
-    "instances_updates": "試験活動インスタンス：活動インスタンスの更新をレビュー"
+    "instances_updates": "試験活動インスタンス：活動インスタンスの更新をレビュー",
+    "title_with_study": "試験のデータ仕様（{study}）"
   },
   "StudyActivityInstances": {
     "instance": "インスタンス",
@@ -4254,7 +4268,8 @@
   "StudyPurposeView": {
     "study_objectives": "試験の目的",
     "study_endpoints": "試験の評価項目",
-    "study_estimands": "試験の推定対象"
+    "study_estimands": "試験の推定対象",
+    "title_with_study": "試験目的（{study}）"
   },
   "StudyActivityBatchEditForm": {
     "title": "試験活動を一括編集",
@@ -4889,7 +4904,9 @@
     "range_visits": "範囲（{visits}）",
     "range_selection_only_consecutive": "範囲グループにまとめられるのは連続した来院のみです。",
     "list_visits": "列挙（{visits}）",
-    "selected_visits": "選択した来院（{number}）："
+    "selected_visits": "選択した来院（{number}）：",
+    "visit_range": "{first}〜{last}",
+    "visit_list_separator": "、"
   },
   "SelectOrAddStudyTable": {
     "tab1_title": "試験一覧",

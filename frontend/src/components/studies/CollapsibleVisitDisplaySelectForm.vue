@@ -40,6 +40,7 @@
             <v-radio-group
               v-model="format"
               hide-details
+              :aria-label="$t('CollapsibleVisitGroupForm.format_question')"
               :rules="[formRules.required]"
             >
               <v-radio
@@ -49,20 +50,12 @@
                   )
                 "
                 :disabled="!props.areConsecutiveVisitsSelected"
-                :label="
-                  $t('CollapsibleVisitGroupForm.range_visits', {
-                    visits: `${visits[0].text}-${visits[visits.length - 1].text}`,
-                  })
-                "
+                :label="rangeLabel"
                 value="range"
               >
                 <template #label>
                   <div class="chkText">
-                    {{
-                      $t('CollapsibleVisitGroupForm.range_visits', {
-                        visits: `${visits[0].text}-${visits[visits.length - 1].text}`,
-                      })
-                    }}
+                    {{ rangeLabel }}
                   </div>
                 </template>
               </v-radio>
@@ -79,11 +72,7 @@
               <v-radio value="list">
                 <template #label>
                   <div class="chkText">
-                    {{
-                      $t('CollapsibleVisitGroupForm.list_visits', {
-                        visits: `${visits.map((obj) => obj.text).join(', ')}`,
-                      })
-                    }}
+                    {{ listLabel }}
                   </div>
                 </template>
               </v-radio>
@@ -125,9 +114,11 @@ import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import studyEpochs from '@/api/studyEpochs'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import CollapsibleVisitGroupForm from './CollapsibleVisitGroupForm.vue'
-import { watch, inject, ref } from 'vue'
+import { computed, watch, inject, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const formRules = inject('formRules')
+const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 const emit = defineEmits(['close', 'created'])
 
@@ -148,6 +139,24 @@ const observer = ref()
 const format = ref('range')
 const showCollapsibleGroupForm = ref(false)
 const checkVisits = ref(true)
+
+// The two ways to show the group, worded in the interface language around the visit names as read: a range
+// from the first to the last visit, or the list of every visit.
+const rangeLabel = computed(() =>
+  t('CollapsibleVisitGroupForm.range_visits', {
+    visits: t('CollapsibleVisitGroupForm.visit_range', {
+      first: props.visits[0]?.text,
+      last: props.visits[props.visits.length - 1]?.text,
+    }),
+  })
+)
+const listLabel = computed(() =>
+  t('CollapsibleVisitGroupForm.list_visits', {
+    visits: props.visits
+      .map((visit) => visit.text)
+      .join(t('CollapsibleVisitGroupForm.visit_list_separator')),
+  })
+)
 
 function collapsibleVisitGroupCreated() {
   showCollapsibleGroupForm.value = false

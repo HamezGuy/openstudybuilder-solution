@@ -1,7 +1,7 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('Sidebar.study.purpose') }} ({{ studyId }})
+      {{ $t('StudyPurposeView.title_with_study', { study: studyId ?? '' }) }}
       <HelpButtonWithPanels
         :help-text="$t('_help.StudyPurposeView.general')"
         :items="helpItems"
@@ -60,15 +60,20 @@ export default {
         'StudyPurposeView.study_endpoints',
         'StudyPurposeView.study_estimands',
       ],
-      tabs: [
+    }
+  },
+  computed: {
+    // Worded when drawn, so the tab names follow a language change.
+    tabs() {
+      return [
         {
           tab: 'objectives',
           name: this.$t('StudyPurposeView.study_objectives'),
         },
         { tab: 'endpoints', name: this.$t('StudyPurposeView.study_endpoints') },
         // { tab: 'estimands', name: this.$t('StudyPurposeView.study_estimands') },
-      ],
-    }
+      ]
+    },
   },
   watch: {
     tab(newValue) {

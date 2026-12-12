@@ -1,7 +1,7 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('StudyTitleView.title') }} ({{ studyId }})
+      {{ $t('StudyTitleView.title_with_study', { study: studyId ?? '' }) }}
       <HelpButtonWithPanels
         :help-text="$t('_help.StudyTitleView.general')"
         :items="helpItems"
@@ -13,7 +13,8 @@
         size="small"
         variant="outlined"
         color="nnBaseBlue"
-        :data-cy="$t('StudyTitleView.edit_title')"
+        data-cy="Edit study title"
+        :aria-label="$t('StudyTitleView.edit_title')"
         :disabled="
           !checkPermission($roles.STUDY_WRITE) ||
           studiesGeneralStore.selectedStudyVersion !== null ||

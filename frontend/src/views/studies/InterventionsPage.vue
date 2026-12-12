@@ -1,9 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('Sidebar.study.study_interventions') }} ({{
-        studiesGeneralStore.studyId
-      }})
+      {{
+        $t('StudyInterventionsView.title_with_study', {
+          study: studiesGeneralStore.studyId ?? '',
+        })
+      }}
       <HelpButton :help-text="$t('_help.StudyInterventionsTable.general')" />
     </div>
     <NavigationTabs :tabs="tabs">
@@ -37,6 +39,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompoundDosingTable from '@/components/studies/CompoundDosingTable.vue'
 import CompoundTable from '@/components/studies/CompoundTable.vue'
@@ -49,7 +52,7 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 
-const tabs = [
+const tabs = computed(() => [
   {
     tab: 'overview',
     name: t('Sidebar.study.study_intervention_overview'),
@@ -63,5 +66,5 @@ const tabs = [
     tab: 'other_interventions',
     name: t('Sidebar.study.other_interventions'),
   },
-]
+])
 </script>

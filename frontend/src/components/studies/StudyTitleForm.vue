@@ -2,7 +2,11 @@
   <v-card elevation="0" class="nn-grey">
     <v-card-title class="d-flex align-center">
       <div class="page-title">
-        {{ $t('StudyTitleForm.title') }} ({{ studiesGeneralStore.studyId }})
+        {{
+          $t('StudyTitleForm.title_with_study', {
+            study: studiesGeneralStore.studyId ?? '',
+          })
+        }}
       </div>
     </v-card-title>
     <v-card-text ref="container" class="mb-12 pb-12">
@@ -21,6 +25,7 @@
             <v-textarea
               v-model="form.study_title"
               data-cy="study-title"
+              :aria-label="$t('StudyTitleForm.title_label')"
               :maxlength="maxTitleLength"
               :hint="$t('StudyTitleForm.title_hint')"
               persistent-hint
@@ -43,6 +48,7 @@
             <v-textarea
               v-model="form.study_short_title"
               data-cy="short-study-title"
+              :aria-label="$t('StudyTitleForm.short_title')"
               :maxlength="shortTitleMaxLength"
               :hint="$t('StudyTitleForm.short_title_hint')"
               persistent-hint
@@ -125,6 +131,7 @@ import _isEqual from 'lodash/isEqual'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useI18n } from 'vue-i18n'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const props = defineProps({
   description: {
@@ -142,6 +149,9 @@ const { t } = useI18n()
 
 const observer = ref()
 const confirm = ref()
+// Not inside a shared dialog frame: re-word a validation message already on
+// screen after a language change.
+useValidationLanguage(() => observer.value)
 
 const form = ref({})
 const maxTitleLength = 600

@@ -1,7 +1,11 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('ActivitiesView.title') }} ({{ studiesGeneralStore.studyId }})
+      {{
+        $t('ActivitiesView.title_with_study', {
+          study: studiesGeneralStore.studyId ?? '',
+        })
+      }}
       <HelpButtonWithPanels :title="$t('_global.help')" :items="helpItems" />
       <v-spacer />
       <v-btn
@@ -11,6 +15,7 @@
         color="nnBaseBlue"
         :disabled="lockSettings"
         :loading="soaContentLoadingStore.loading"
+        :aria-label="$t('ProtocolFlowchart.soa_settings')"
         @click="openSoaSettings"
       >
         <v-icon left>mdi-cog-outline</v-icon>
@@ -73,7 +78,7 @@ const roles = inject('roles')
 const loadingSoaContent = computed(() => soaContentLoadingStore.loading)
 const updateFlowchart = ref(0)
 const settingsFormKey = ref(0)
-const tabs = ref([
+const tabs = computed(() => [
   {
     tab: 'soa',
     name: t('ActivitiesView.tab1_title'),

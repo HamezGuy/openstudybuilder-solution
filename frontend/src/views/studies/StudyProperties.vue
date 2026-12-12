@@ -1,7 +1,7 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('Sidebar.study.study_properties') }} ({{ studyId }})
+      {{ $t('StudyProperties.title_with_study', { study: studyId ?? '' }) }}
       <HelpButtonWithPanels
         :help-text="$t('_help.StudyProperties.general')"
         :items="helpItems"
@@ -47,14 +47,14 @@ const { t } = useI18n()
 const studiesGeneralStore = useStudiesGeneralStore()
 
 const helpItems = ['StudyProperties.study_type']
-const tabs = [
+const tabs = computed(() => [
   { tab: 'type', name: t('Sidebar.study.study_type') },
   { tab: 'attributes', name: t('Sidebar.study.study_attributes') },
   {
     tab: 'other_study_attributes',
     name: t('Sidebar.study.other_study_attributes'),
   },
-]
+])
 
 const studyId = computed(() => studiesGeneralStore.studyId)
 </script>

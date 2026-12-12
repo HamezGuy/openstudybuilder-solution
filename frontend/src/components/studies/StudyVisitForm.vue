@@ -19,6 +19,7 @@
             <v-radio-group
               v-if="!loading"
               v-model="form.visit_class"
+              :aria-label="$t('StudyVisitForm.visit_class')"
               :rules="[formRules.required]"
             >
               <v-radio
@@ -80,6 +81,7 @@
                   v-model="form.visit_subclass"
                   inline
                   hide-details
+                  :aria-label="$t('StudyVisitForm.visit_sub_class')"
                 >
                   <v-radio
                     :label="$t('StudyVisitForm.single_visit')"
@@ -512,14 +514,12 @@
               <v-card class="data-iterator">
                 <v-list>
                   <v-list-item v-for="item in items" :key="item.uid" cols="12">
-                    {{ item.raw.visit_name }} -
-                    <template v-if="isUntimedVisit(item.raw)">{{
-                      untimedTimingText(item.raw, t, studyVisits)
-                    }}</template
-                    ><template
-                      v-else-if="['day', 'days'].includes(form.time_unit?.name)"
-                      >{{ item.raw.study_day_label }}</template
-                    ><template v-else>{{ item.raw.study_week_label }}</template>
+                    {{
+                      $t('StudyVisitForm.existing_visit_timing', {
+                        visit: item.raw.visit_name,
+                        timing: existingVisitTiming(item.raw),
+                      })
+                    }}
                   </v-list-item>
                 </v-list>
               </v-card>
@@ -606,7 +606,8 @@ const helpItems = ref([
 ])
 const globalAnchorVisit = ref(null)
 const periods = ref([])
-const steps = ref([
+// Worded when drawn, so the step titles follow a language change while the current step stays.
+const steps = computed(() => [
   { name: 'visitType', title: t('StudyVisitForm.vtype_step_label') },
   { name: 'epoch', title: t('StudyVisitForm.epoch_step_label') },
   {
@@ -625,7 +626,8 @@ const studyVisits = ref([])
 const epochsData = ref([])
 const frequencies = ref([])
 
-const visitClasses = [
+// The visit classes in the interface language; the value chosen and sent is the class code.
+const visitClasses = computed(() => [
   {
     label: t('StudyVisitForm.scheduled_visit'),
     value: visitConstants.CLASS_SINGLE_VISIT,
@@ -646,7 +648,18 @@ const visitClasses = [
     label: t('StudyVisitForm.manually_defined_visit'),
     value: visitConstants.CLASS_MANUALLY_DEFINED_VISIT,
   },
-]
+])
+// The timing shown beside an existing visit of the chosen epoch: the source rule worded in the interface
+// language for a manually dated visit, otherwise the study day or week label as read.
+function existingVisitTiming(visit) {
+  if (isUntimedVisit(visit))
+    return untimedTimingText(visit, t, studyVisits.value)
+  return (
+    (['day', 'days'].includes(form.value.time_unit?.name)
+      ? visit.study_day_label
+      : visit.study_week_label) ?? ''
+  )
+}
 const milestoneAvailable = computed(() => {
   if (
     form.value.visit_type.term_uid &&
