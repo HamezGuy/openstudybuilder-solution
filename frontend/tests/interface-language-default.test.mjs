@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -192,6 +193,16 @@ test('the interface starts in English unless the reader chose Japanese', async (
   }
   const english = 'My Preferences'
   const japanese = '個人設定'
+  // A side menu entry is worded when it is drawn: the Study Data Suppliers entry follows the chosen language.
+  const catalog = (language) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../src/locales/${language}/app.json`, import.meta.url),
+        'utf8'
+      )
+    )
+  const suppliersEntry = (loaded) =>
+    loaded.store.findMenuItemPath('Studies', 'StudyDataSuppliers')[1]?.title
 
   await t.test(
     'a browser preferring Japanese, with nothing chosen and no hand-off, reads English',
@@ -231,6 +242,7 @@ test('the interface starts in English unless the reader chose Japanese', async (
       const { page } = browser(['en-US', 'en'])
       const first = await load(account)
       assert.equal(first.i18n.locale.value, 'en')
+      assert.equal(suppliersEntry(first), 'Study Data Suppliers')
       // As My Preferences saves: write the account's choice, then apply what was saved.
       const saved = await first.preferencesApi.updateUserPreferences({
         language: 'ja',
@@ -240,6 +252,14 @@ test('the interface starts in English unless the reader chose Japanese', async (
       await settled()
       assert.equal(page.documentElement.lang, 'ja')
       assert.equal(first.i18n.t('UserPreferencesView.title'), japanese)
+      assert.equal(
+        suppliersEntry(first),
+        catalog('ja').Sidebar.study.data_suppliers
+      )
+      assert.equal(
+        catalog('en').Sidebar.study.data_suppliers,
+        'Study Data Suppliers'
+      )
 
       // Reload, in a browser that still prefers English: the stored choice wins.
       const reload = browser(['en-US', 'en'])

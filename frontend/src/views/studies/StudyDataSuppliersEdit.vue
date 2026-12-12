@@ -23,10 +23,16 @@
         class="mb-6"
       >
         <div class="supplier-type-section pa-4">
-          <div class="text-headline-small mb-4">
-            {{ $t('StudyDataSuppliers.data_supplier_type') }}
-            <strong>{{ typeName }}</strong>
-          </div>
+          <i18n-t
+            keypath="StudyDataSuppliers.data_supplier_type_value"
+            tag="div"
+            scope="global"
+            class="text-headline-small mb-4"
+          >
+            <template #type>
+              <strong>{{ typeName }}</strong>
+            </template>
+          </i18n-t>
 
           <!-- Existing suppliers -->
           <div
@@ -44,6 +50,11 @@
               item-value="uid"
               class="flex-grow-1 mr-4"
               hide-details
+              :aria-label="
+                $t('StudyDataSuppliers.data_supplier_of_type', {
+                  type: typeName,
+                })
+              "
             />
             <v-select
               v-model="supplier.blinded"
@@ -75,6 +86,11 @@
               variant="outlined"
               color="nnBaseBlue"
               rounded
+              :aria-label="
+                $t('StudyDataSuppliers.add_supplier_of_type', {
+                  type: typeName,
+                })
+              "
               @click="addSupplier(typeName)"
             >
               <v-icon>mdi-plus</v-icon>
@@ -166,11 +182,12 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const dataSupplierStore = useStudyDataSuppliersStore()
 const featureFlagsStore = useFeatureFlagsStore()
 
-const blindedOptions = [
+// The blinded choices are worded each time they are drawn; the values sent stay null, true and false.
+const blindedOptions = computed(() => [
   { title: t('_global.tbd'), value: null },
   { title: t('_global.yes'), value: true },
   { title: t('_global.no'), value: false },
-]
+])
 
 const canCreateFromStudy = computed(() => {
   return (
@@ -430,8 +447,9 @@ const handleContinue = async () => {
       params: { study_id: studiesGeneralStore.studyUid },
     })
   } catch (error) {
+    // The refusal is reported by the application's notifications; the error is kept as caught.
     console.error('Error saving study data suppliers:', error)
-    saveError.value = error.message || 'Failed to save changes'
+    saveError.value = error
   } finally {
     saving.value = false
   }

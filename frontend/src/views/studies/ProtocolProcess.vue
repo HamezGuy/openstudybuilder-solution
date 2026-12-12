@@ -21,7 +21,7 @@
                   color="primary"
                   :class="step.padding ? step.padding : 'pa-6'"
                   style="max-width: 150px"
-                  :data-cy="step.title"
+                  :data-cy="step.cy"
                   v-bind="props"
                 >
                   {{ step.title }}
@@ -42,7 +42,7 @@
               color="primary"
               :class="step.padding ? step.padding : 'pa-6'"
               style="max-width: 150px"
-              :data-cy="step.title"
+              :data-cy="step.cy"
               @click="step.click"
             >
               {{ step.title }}
@@ -52,7 +52,7 @@
               color="primary"
               :class="step.padding ? step.padding : 'pa-6'"
               style="max-width: 150px"
-              :data-cy="step.title"
+              :data-cy="step.cy"
               @click="navigate(step.to)"
             >
               {{ step.title }}
@@ -117,7 +117,7 @@ import generalUtils from '@/utils/generalUtils'
 import { useAppStore } from '@/stores/app'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useAccessGuard } from '@/composables/accessGuard'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -130,18 +130,23 @@ const route = useRoute()
 
 const confirmRef = ref()
 const studyUid = generalUtils.extractStudyUidFromLocalStorage()
-const protocol = ref([
+// The process map, worded each time it is drawn so it follows a language change. Each step's Cypress hook (cy) is
+// its English name, as the end-to-end features select it, in every language.
+const protocol = computed(() => [
   {
     title: t('ProtocolProcessView.select_study'),
+    cy: 'Select study',
     click: showForm,
-    separatorText: 'OR',
+    separatorText: t('_global.or'),
   },
   {
     title: t('ProtocolProcessView.add_new_study'),
+    cy: 'Add New Study',
     to: { name: 'SelectOrAddStudy' },
   },
   {
     title: t('ProtocolProcessView.study_structure'),
+    cy: 'Study Structure',
     items: [
       {
         title: t('ProtocolProcessView.study_arms'),
@@ -182,6 +187,7 @@ const protocol = ref([
   },
   {
     title: t('ProtocolProcessView.study_purpose'),
+    cy: 'Study Purpose',
     items: [
       {
         title: t('ProtocolProcessView.study_title'),
@@ -205,6 +211,7 @@ const protocol = ref([
   },
   {
     title: t('ProtocolProcessView.study_population'),
+    cy: 'Study Population',
     items: [
       {
         title: t('ProtocolProcessView.study_population'),
@@ -256,6 +263,7 @@ const protocol = ref([
   },
   {
     title: t('ProtocolProcessView.schedules'),
+    cy: 'Study Activities',
     items: [
       {
         title: t('ProtocolProcessView.activity_list'),

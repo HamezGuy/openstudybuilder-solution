@@ -19,7 +19,7 @@
       v-for="header in defaultHeaders"
       #[`item.${header.key}`]="{ item }"
     >
-      {{ analysisMetadataValue(item, header.key) }}
+      {{ analysisMetadataValue(item, header.key, gapText) }}
     </template>
     <template v-for="(_, slot) of $slots" #[slot]="scope">
       <slot :name="slot" v-bind="scope" />
@@ -86,6 +86,12 @@ export default {
     },
   },
   methods: {
+    // A cell without a value, worded in the reader's language when it is drawn.
+    gapText(gap) {
+      return gap === 'not_fixed'
+        ? this.$t('AnalysisMetadataTable.value_not_fixed')
+        : this.$t('AnalysisMetadataTable.value_not_configured')
+    },
     fetchData(filters, options, filtersUpdated) {
       const params = filteringParameters.prepareParameters(
         options,

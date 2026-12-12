@@ -58,7 +58,11 @@
         <!-- Overview Tab -->
         <v-window-item value="overview">
           <div v-if="loading" class="text-center pa-4">
-            <v-progress-circular indeterminate color="primary" />
+            <v-progress-circular
+              indeterminate
+              color="primary"
+              :aria-label="$t('_global.loading')"
+            />
           </div>
           <div v-else class="pa-6">
             <!-- Info alert -->
@@ -70,17 +74,23 @@
             />
             <!-- Group suppliers by type -->
             <div
-              v-for="(suppliers, typeName) in groupedSuppliers"
-              :key="typeName"
+              v-for="group in groupedSuppliers"
+              :key="group.key"
               class="mb-6"
             >
               <div class="supplier-type-section pa-4">
-                <div class="text-headline-small mb-4">
-                  {{ $t('StudyDataSuppliers.data_supplier_type') }}
-                  <strong>{{ typeName }}</strong>
-                </div>
+                <i18n-t
+                  keypath="StudyDataSuppliers.data_supplier_type_value"
+                  tag="div"
+                  scope="global"
+                  class="text-headline-small mb-4"
+                >
+                  <template #type>
+                    <strong>{{ typeLabel(group) }}</strong>
+                  </template>
+                </i18n-t>
                 <div
-                  v-if="suppliers.length === 0"
+                  v-if="group.suppliers.length === 0"
                   class="pa-4 bg-grey-lighten-3 rounded"
                 >
                   <div class="text-body-large">
@@ -89,27 +99,35 @@
                 </div>
                 <div v-else>
                   <div
-                    v-for="supplier in suppliers"
+                    v-for="supplier in group.suppliers"
                     :key="supplier.study_data_supplier_uid"
                     class="mb-3 pa-4 bg-grey-lighten-3 rounded"
                   >
-                    <div class="text-body-large">
-                      {{ $t('StudyDataSuppliers.data_supplier_label') }}
-                      <strong>{{ supplier.name }}</strong>
-                    </div>
-                    <div
+                    <i18n-t
+                      keypath="StudyDataSuppliers.data_supplier_value"
+                      tag="div"
+                      scope="global"
+                      class="text-body-large"
+                    >
+                      <template #name>
+                        <strong>{{ supplier.name }}</strong>
+                      </template>
+                    </i18n-t>
+                    <i18n-t
                       v-if="supplier.blinded !== null"
+                      keypath="StudyDataSuppliers.blinded_value"
+                      tag="div"
+                      scope="global"
                       class="text-body-medium mt-1"
                     >
-                      {{ $t('StudyDataSuppliers.blinded_field') }}:
-                      <strong>
-                        {{
+                      <template #value>
+                        <strong>{{
                           supplier.blinded
                             ? $t('_global.yes')
                             : $t('_global.no')
-                        }}
-                      </strong>
-                    </div>
+                        }}</strong>
+                      </template>
+                    </i18n-t>
                   </div>
                 </div>
               </div>
@@ -189,6 +207,7 @@
                         icon="mdi-dots-vertical"
                         variant="text"
                         size="small"
+                        :aria-label="$t('_global.actions')"
                         v-bind="props"
                       />
                     </template>
@@ -267,7 +286,9 @@
                   v-model="formData.study_data_supplier_order"
                   :label="$t('_global.order')"
                   type="number"
-                  :rules="[(v) => !!v || 'Order is required']"
+                  :rules="[
+                    (v) => !!v || $t('StudyDataSuppliers.order_required'),
+                  ]"
                 />
               </v-col>
             </v-row>
@@ -300,7 +321,11 @@
         </v-card-title>
         <v-card-text>
           <div v-if="auditTrailLoading" class="text-center pa-4">
-            <v-progress-circular indeterminate color="primary" />
+            <v-progress-circular
+              indeterminate
+              color="primary"
+              :aria-label="$t('_global.loading')"
+            />
           </div>
           <v-table v-else>
             <thead>
@@ -363,6 +388,7 @@
 import { ref, computed, onMounted, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useStudyDataSuppliersStore } from '@/stores/studies-data-suppliers'
 import SelectDataSupplier from '@/components/ui/SelectDataSupplier.vue'
@@ -375,7 +401,7 @@ import study from '@/api/study'
 import filteringParameters from '@/utils/filteringParameters'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const notificationHub = inject('notificationHub')
 const studiesGeneralStore = useStudiesGeneralStore()
 const dataSupplierStore = useStudyDataSuppliersStore()
@@ -391,6 +417,8 @@ const showReorderMode = ref(false)
 const dialog = ref(false)
 const valid = ref(false)
 const form = ref(null)
+// A validation message already shown in the edit dialog follows a language change.
+useValidationLanguage(() => form.value)
 const auditDialog = ref(false)
 const auditTrailLoading = ref(false)
 const auditTrail = ref([])
@@ -405,11 +433,13 @@ const helpItems = ref([
   'StudyDataSuppliers.list_tab',
 ])
 
-const blindedOptions = [
+// Choices, column titles and history columns are worded each time they are drawn, so they follow a language
+// change; the values sent stay codes (null, true, false) and the columns stay keyed.
+const blindedOptions = computed(() => [
   { title: t('_global.tbd'), value: null },
   { title: t('_global.yes'), value: true },
   { title: t('_global.no'), value: false },
-]
+])
 
 const formData = ref({
   study_data_supplier_uid: null,
@@ -419,7 +449,7 @@ const formData = ref({
   blinded: null,
 })
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', sortable: false, width: '80px' },
   {
     title: '#',
@@ -462,9 +492,9 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date', sortable: true },
   { title: t('_global.modified_by'), key: 'author_username', sortable: true },
-]
+])
 
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { title: t('StudyDataSuppliers.history_change_type'), key: 'change_type' },
   {
     title: t('StudyDataSuppliers.history_order'),
@@ -481,37 +511,48 @@ const historyHeaders = [
     title: t('StudyDataSuppliers.history_modified_by'),
     key: 'author_username',
   },
-]
+])
 
-// Group suppliers by their data_supplier_type.term_name
+// The group of suppliers whose type was not read is keyed by a code, not by a name; its name is worded when it is
+// drawn.
+const UNKNOWN_TYPE = Symbol('unknown type')
+
+// Group suppliers by their data_supplier_type.term_name (as read)
 // Show all types from the codelist, including types with no suppliers
 const groupedSuppliers = computed(() => {
-  const groups = {}
+  const groups = new Map()
+  const groupFor = (key, name) => {
+    if (!groups.has(key)) groups.set(key, { key, name, suppliers: [] })
+    return groups.get(key)
+  }
 
   // Initialize groups for ALL types from the codelist
   dataSupplierTypes.value.forEach((type) => {
     const typeName = type.sponsor_preferred_name || type.term_name
-    groups[typeName] = []
+    groupFor(typeName, typeName)
   })
 
   // Add suppliers to their respective groups
   dataSuppliers.value.forEach((supplier) => {
-    const typeName = supplier.study_data_supplier_type?.term_name || 'Unknown'
-    if (!groups[typeName]) {
-      groups[typeName] = []
-    }
-    groups[typeName].push(supplier)
+    const typeName = supplier.study_data_supplier_type?.term_name
+    const group = typeName
+      ? groupFor(typeName, typeName)
+      : groupFor(UNKNOWN_TYPE, null)
+    group.suppliers.push(supplier)
   })
 
   // Sort each group by study_data_supplier_order
-  Object.keys(groups).forEach((typeName) => {
-    groups[typeName].sort(
+  for (const group of groups.values()) {
+    group.suppliers.sort(
       (a, b) => a.study_data_supplier_order - b.study_data_supplier_order
     )
-  })
+  }
 
-  return groups
+  return [...groups.values()]
 })
+
+// A type's name as read, or "Unknown" in the reader's language for suppliers whose type was not read.
+const typeLabel = (group) => group.name ?? t('StudyDataSuppliers.unknown_type')
 
 const fetchDataSupplierTypes = async () => {
   try {
@@ -646,10 +687,11 @@ const openAuditTrail = async (item) => {
   }
 }
 
+// A date in the reader's language: "Dec 1, 2026" in English as before, "2026年12月1日" in Japanese.
 const formatDate = (dateString) => {
   if (!dateString) return '-'
   const date = new Date(dateString)
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(locale.value === 'ja' ? 'ja-JP' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

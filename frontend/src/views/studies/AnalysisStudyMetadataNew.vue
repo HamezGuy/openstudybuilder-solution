@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AnalysisMetadataTable from '@/components/studies/AnalysisMetadataTable.vue'
 import HelpButton from '@/components/tools/HelpButton.vue'
@@ -68,7 +69,8 @@ import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 import { sanitizeHTML } from '@/utils/sanitize'
 
 const { t } = useI18n()
-const mdEndpntHeaders = [
+// Column and tab titles are worded each time they are drawn, so they follow a language change.
+const mdEndpntHeaders = computed(() => [
   { title: t('AnalysisMetadataTable.study_id'), key: 'STUDYID_OBJ' },
   { title: t('AnalysisMetadataTable.objective_level'), key: 'OBJTVLVL' },
   { title: t('AnalysisMetadataTable.objective'), key: 'OBJTV' },
@@ -91,27 +93,36 @@ const mdEndpntHeaders = [
     title: t('AnalysisMetadataTable.related_activity_instances'),
     key: 'RACTINST',
   },
-]
+])
 
-const mdVisitHeaders = [
+const mdVisitHeaders = computed(() => [
   { title: t('AnalysisMetadataTable.study_id'), key: 'STUDYID' },
   { title: t('AnalysisMetadataTable.visit_type_name'), key: 'VISTPCD' },
   { title: t('AnalysisMetadataTable.visit_num'), key: 'AVISITN' },
   { title: t('AnalysisMetadataTable.visit_name'), key: 'AVISIT' },
-  { title: 'Protocol visit description', key: 'VISIT_DESCRIPTION' },
+  {
+    title: t('AnalysisMetadataTable.protocol_visit_description'),
+    key: 'VISIT_DESCRIPTION',
+  },
   { title: t('AnalysisMetadataTable.visit_short_label'), key: 'VISLABEL' },
   { title: t('AnalysisMetadataTable.day_name'), key: 'AVISIT1' },
   { title: t('AnalysisMetadataTable.day_value'), key: 'AVISIT1N' },
   { title: t('AnalysisMetadataTable.week_name'), key: 'AVISIT2' },
   { title: t('AnalysisMetadataTable.week_value'), key: 'AVISIT2N' },
-]
-const mdFlowHeaders = [
+])
+const mdFlowHeaders = computed(() => [
   { title: t('AnalysisMetadataTable.study_id'), key: 'STUDYID_FLOWCHART' },
-  { title: 'Source activity', key: 'SOURCE_ACTIVITY_NAME' },
+  {
+    title: t('AnalysisMetadataTable.source_activity'),
+    key: 'SOURCE_ACTIVITY_NAME',
+  },
   { title: t('AnalysisMetadataTable.visit_num'), key: 'AVISITN' },
   { title: t('AnalysisMetadataTable.param_code'), key: 'PARAMCD' },
   { title: t('AnalysisMetadataTable.visit_name'), key: 'AVISIT' },
-  { title: 'Protocol visit description', key: 'VISIT_DESCRIPTION' },
+  {
+    title: t('AnalysisMetadataTable.protocol_visit_description'),
+    key: 'VISIT_DESCRIPTION',
+  },
   { title: t('AnalysisMetadataTable.param'), key: 'PARAM' },
   { title: t('AnalysisMetadataTable.paramn'), key: 'PARAMN' },
   { title: t('AnalysisMetadataTable.analysis_tpn'), key: 'ATPTN' },
@@ -120,11 +131,11 @@ const mdFlowHeaders = [
   { title: t('AnalysisMetadataTable.baseline_type'), key: 'BASETYPE' },
   { title: t('AnalysisMetadataTable.baseline_record_flag'), key: 'ABLFL' },
   { title: t('AnalysisMetadataTable.assessment_type'), key: 'ASSMTYPE' },
-]
+])
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'mdvisit', name: t('AnalysisStudyMetadata.mdvisit') },
   { tab: 'mdendpnt', name: t('AnalysisStudyMetadata.mdendpnt') },
   { tab: 'mdflow', name: t('AnalysisStudyMetadata.mdflow') },
-]
+])
 </script>

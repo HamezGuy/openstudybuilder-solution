@@ -1412,7 +1412,17 @@
         "history_modified": "Modified",
         "history_modified_by": "Modified by",
         "duplicate_error": "Data supplier '{name}' is already added to this study",
-        "blinded_field": "Blinded"
+        "blinded_field": "Blinded",
+        "data_supplier_type_value": "Data supplier type: {type}",
+        "data_supplier_value": "Data supplier: {name}",
+        "blinded_value": "Blinded: {value}",
+        "unknown_type": "Unknown",
+        "order_required": "Order is required",
+        "data_supplier_required": "Data Supplier is required",
+        "data_supplier_type_field": "Data Supplier Type",
+        "data_supplier_type_required": "Data Supplier Type is required",
+        "data_supplier_of_type": "Data supplier ({type})",
+        "add_supplier_of_type": "Add data supplier ({type})"
     },
     "HomeView": {
         "title": "Welcome to the OpenStudyBuilder {env} application",
@@ -5038,7 +5048,11 @@
         "topic_code": "Topic code",
         "baseline_type": "Baseline type",
         "baseline_record_flag": "Baseline record flag",
-        "assessment_type": "Assessment type"
+        "assessment_type": "Assessment type",
+        "protocol_visit_description": "Protocol visit description",
+        "source_activity": "Source activity",
+        "value_not_configured": "Not configured",
+        "value_not_fixed": "Not fixed"
     },
     "ActivitiesTable": {
         "inactivate_activities_success": "Activity inactivated",
@@ -5679,7 +5693,9 @@
         "intent_type": "Study Intent Type",
         "study_randomised": "Study is randomised",
         "arm_title": "Arm Title",
-        "outcome_measure": "Outcome Measure"
+        "outcome_measure": "Outcome Measure",
+        "intervention_type_value": "Intervention Type: {value}",
+        "download_file_name": "Clinical Transparency {study}"
     },
     "StudyStructuresOverview": {
         "title": "Study Structures",
@@ -5965,7 +5981,8 @@
             "ui_base_url": "UI base URL",
             "supplier_type": "Default Supplier Type",
             "origin_source": "Origin Source",
-            "origin_type": "Origin Type"
+            "origin_type": "Origin Type",
+            "edit_data_supplier_named": "Edit Data Supplier - {name}"
         }
     },
     "ActivityInstanceClassTable": {

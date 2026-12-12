@@ -53,7 +53,7 @@
               v-model="dataSupplier.order"
               :label="t('DataSupplierView.DataSupplierForm.order')"
               :placeholder="
-                t('DataSupplierView.DataSupplierForm.order_placeholder')
+                t('_help.DataSupplierView.DataSupplierForm.order_placeholder')
               "
               :hint="t('_help.DataSupplierView.DataSupplierForm.order_hint')"
               persistent-hint
@@ -162,11 +162,12 @@ const dataSupplierTypes = ref([])
 const dataSupplierOriginSources = ref([])
 const dataSupplierOriginTypes = ref([])
 
+// The edited supplier's name, as typed, in one message with the title.
 const title = computed(() => {
   return isEdit()
-    ? t('DataSupplierView.DataSupplierForm.edit_data_supplier') +
-        ' - ' +
-        dataSupplier.value.name
+    ? t('DataSupplierView.DataSupplierForm.edit_data_supplier_named', {
+        name: dataSupplier.value.name,
+      })
     : t('DataSupplierView.DataSupplierForm.add_data_supplier')
 })
 

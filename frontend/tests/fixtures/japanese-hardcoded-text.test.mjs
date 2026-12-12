@@ -238,6 +238,20 @@ const LIVE_LANGUAGE = [
   'components/tools/CommentThreadList.vue',
   'components/tools/CommentAdd.vue',
   'components/tools/CommentReplyAdd.vue',
+  // The study disclosure (clinical transparency) page, the analysis study metadata page with its listing table and
+  // empty-cell wording, the study data suppliers pages (overview, list, edit dialog, edit page), the supplier
+  // fields and the data supplier dialog they open, and the protocol process map.
+  'views/studies/StudyDisclosure.vue',
+  'components/studies/StudyDisclosureTable.vue',
+  'views/studies/AnalysisStudyMetadataNew.vue',
+  'components/studies/AnalysisMetadataTable.vue',
+  'utils/analysisMetadata.js',
+  'views/studies/StudyDataSuppliers.vue',
+  'views/studies/StudyDataSuppliersEdit.vue',
+  'components/ui/SelectDataSupplier.vue',
+  'components/ui/SelectDataSupplierType.vue',
+  'components/library/DataSupplierForm.vue',
+  'views/studies/ProtocolProcess.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

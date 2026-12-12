@@ -1,11 +1,29 @@
 const fixedTimeFields = new Set(['AVISIT1', 'AVISIT1N', 'AVISIT2', 'AVISIT2N'])
 
-export function analysisMetadataValue(item, key) {
+// What a cell without a value says, by code: an untimed visit's day and week are not fixed, anything else is not
+// configured. The screen words the code through its catalog (AnalysisMetadataTable.value_not_fixed and
+// .value_not_configured); without a wording the English below is used, as before.
+export const ANALYSIS_METADATA_GAP_ENGLISH = {
+  not_fixed: 'Not fixed',
+  not_configured: 'Not configured',
+}
+
+// The code for a missing value of the given column, or null when the cell has a value (0 and false are values).
+export function analysisMetadataGap(item, key) {
   const value = item[key]
-  if (value !== null && value !== undefined && value !== '') return value
+  if (value !== null && value !== undefined && value !== '') return null
   return item.TIMING_MODE === 'UNTIMED' && fixedTimeFields.has(key)
-    ? 'Not fixed'
-    : 'Not configured'
+    ? 'not_fixed'
+    : 'not_configured'
+}
+
+export function analysisMetadataValue(
+  item,
+  key,
+  word = (gap) => ANALYSIS_METADATA_GAP_ENGLISH[gap]
+) {
+  const gap = analysisMetadataGap(item, key)
+  return gap ? word(gap) : item[key]
 }
 
 export function analysisMetadataRowKey(type, item) {

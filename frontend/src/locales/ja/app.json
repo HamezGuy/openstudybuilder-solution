@@ -1411,7 +1411,17 @@
     "history_modified": "更新日時",
     "history_modified_by": "更新者",
     "duplicate_error": "データ提供者「{name}」はすでにこの試験に追加されています",
-    "blinded_field": "盲検化"
+    "blinded_field": "盲検化",
+    "data_supplier_type_value": "データ提供者の種類：{type}",
+    "data_supplier_value": "データ提供者：{name}",
+    "blinded_value": "盲検化：{value}",
+    "unknown_type": "不明",
+    "order_required": "順序は必須です。",
+    "data_supplier_required": "データ提供者は必須です。",
+    "data_supplier_type_field": "データ提供者の種類",
+    "data_supplier_type_required": "データ提供者の種類は必須です。",
+    "data_supplier_of_type": "データ提供者（{type}）",
+    "add_supplier_of_type": "データ提供者を追加（{type}）"
   },
   "HomeView": {
     "title": "OpenStudyBuilder {env}アプリケーションへようこそ",
@@ -5037,7 +5047,11 @@
     "topic_code": "トピックコード",
     "baseline_type": "ベースラインの種類",
     "baseline_record_flag": "ベースラインレコードフラグ",
-    "assessment_type": "評価の種類"
+    "assessment_type": "評価の種類",
+    "protocol_visit_description": "治験実施計画書の来院の説明",
+    "source_activity": "ソース活動",
+    "value_not_configured": "未設定",
+    "value_not_fixed": "未確定"
   },
   "ActivitiesTable": {
     "inactivate_activities_success": "活動を無効にしました",
@@ -5678,7 +5692,9 @@
     "intent_type": "試験の意図の種類",
     "study_randomised": "無作為化の有無",
     "arm_title": "試験群のタイトル",
-    "outcome_measure": "アウトカム指標"
+    "outcome_measure": "アウトカム指標",
+    "intervention_type_value": "介入の種類：{value}",
+    "download_file_name": "臨床試験情報の開示 {study}"
   },
   "StudyStructuresOverview": {
     "title": "試験構造",
@@ -5964,7 +5980,8 @@
       "ui_base_url": "UIのベースURL",
       "supplier_type": "既定のデータ提供者の種類",
       "origin_source": "由来の提供元",
-      "origin_type": "由来の種類"
+      "origin_type": "由来の種類",
+      "edit_data_supplier_named": "データ提供者を編集：{name}"
     }
   },
   "ActivityInstanceClassTable": {

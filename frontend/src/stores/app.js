@@ -455,10 +455,7 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
-                title: i18n.t(
-                  'Sidebar.study.data_suppliers',
-                  'Study Data Suppliers'
-                ),
+                title: computed(() => i18n.t('Sidebar.study.data_suppliers')),
                 url: {
                   name: 'StudyDataSuppliers',
                   params: { study_id: studyId },

@@ -89,10 +89,12 @@ export default {
   },
 
   /*
-   ** Display a list of items separated by a comma
+   ** Display a list of items separated by a comma (", " in English, "、" in Japanese)
    */
   itemList(value) {
-    return Array.isArray(value) ? value.join(', ') : (value ?? '—')
+    return Array.isArray(value)
+      ? value.join(i18n.t('StudyMetadataSummary.value_separator'))
+      : (value ?? '—')
   },
 }
 

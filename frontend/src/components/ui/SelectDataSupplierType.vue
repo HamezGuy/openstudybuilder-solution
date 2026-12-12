@@ -1,11 +1,15 @@
 <template>
   <v-autocomplete
     v-model="selectedValue"
-    :label="label"
+    :label="label ?? $t('StudyDataSuppliers.data_supplier_type_field')"
     :items="dataSupplierTypes"
     item-title="sponsor_preferred_name_sentence_case"
     item-value="term_uid"
-    :rules="required ? [(v) => !!v || 'Data Supplier Type is required'] : []"
+    :rules="
+      required
+        ? [(v) => !!v || $t('StudyDataSuppliers.data_supplier_type_required')]
+        : []
+    "
     :disabled="disabled"
     clearable
     :loading="loading"
@@ -22,9 +26,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Without a label the field reads "Data Supplier Type" in the reader's language.
   label: {
     type: String,
-    default: 'Data Supplier Type',
+    default: null,
   },
   required: {
     type: Boolean,
