@@ -1492,7 +1492,8 @@
     "new_version_default_description": "New version"
   },
   "CTTermDisplay": {
-    "conflict_title": "この統制用語には、データ標準のバージョンで選択された統制用語パッケージの発効日時点の確定バージョンがありません。"
+    "conflict_title": "この統制用語には、データ標準のバージョンで選択された統制用語パッケージの発効日時点の確定バージョンがありません。",
+    "term_unavailable": "用語名なし（{uid}）"
   },
   "TimeframeTemplateTable": {
     "title": "評価時期テンプレート",
@@ -1861,7 +1862,8 @@
     "study_elements": "試験要素",
     "study_visits": "試験来院",
     "design_matrix": "デザインマトリックス",
-    "edit_visit_tableview": "試験来院の表形式での編集"
+    "edit_visit_tableview": "試験来院の表形式での編集",
+    "title_with_study": "試験構造（{study}）"
   },
   "StudyStructureOverview": {
     "arms": "試験群",

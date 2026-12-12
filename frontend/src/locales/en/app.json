@@ -1493,7 +1493,8 @@
         "new_version_default_description": "New version"
     },
     "CTTermDisplay": {
-        "conflict_title": "This Controlled Terminology Term doesn't contain a FINAL version on the Effective Date of the CTPackage selected by the Data Standard Versions"
+        "conflict_title": "This Controlled Terminology Term doesn't contain a FINAL version on the Effective Date of the CTPackage selected by the Data Standard Versions",
+        "term_unavailable": "Term unavailable ({uid})"
     },
     "TimeframeTemplateTable": {
         "title": "Time frame templates",
@@ -1862,7 +1863,8 @@
         "study_elements": "Study Elements",
         "study_visits": "Study Visits",
         "design_matrix": "Design Matrix",
-        "edit_visit_tableview": "Tabular Study Visits edit"
+        "edit_visit_tableview": "Tabular Study Visits edit",
+        "title_with_study": "Study Structure ({study})"
     },
     "StudyStructureOverview": {
         "arms": "Arms",

@@ -43,6 +43,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyBranchArms.add_branch')"
           @click.stop="addBranchArm"
         >
           <v-icon>mdi-plus</v-icon>
@@ -61,6 +62,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyBranchArms.cohorts_stepper')"
           @click.stop="showCohortsStepper = true"
           @close="showCohortsStepper = false"
         >
@@ -216,7 +218,7 @@ const [parent, branchArms] = useDragAndDrop([], {
   },
 })
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   { title: t('StudyBranchArms.name'), key: 'name' },
@@ -245,8 +247,8 @@ const headers = [
   { title: t('StudyBranchArms.code'), key: 'code' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
-const actions = [
+])
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -270,7 +272,7 @@ const actions = [
     icon: 'mdi-history',
     click: openBranchHistory,
   },
-]
+])
 const total = ref(0)
 const arms = ref([])
 const showBranchArmsForm = ref(false)

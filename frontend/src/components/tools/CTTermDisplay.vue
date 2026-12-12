@@ -1,6 +1,6 @@
 <template>
   <span :class="{ 'text-error': term?.date_conflict }" :title="title">
-    {{ termDisplayName(term) }}
+    {{ termDisplayName(term, t) }}
   </span>
 </template>
 

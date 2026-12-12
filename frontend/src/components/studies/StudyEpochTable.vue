@@ -118,6 +118,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyEpochForm.add_title')"
           @click="createEpoch()"
         >
           <v-icon>mdi-plus</v-icon>
@@ -188,7 +189,7 @@ const [parent, studyEpochs] = useDragAndDrop([], {
   },
 })
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -214,7 +215,7 @@ const actions = [
     icon: 'mdi-history',
     click: openEpochHistory,
   },
-]
+])
 // Lag time only carries data migrated from MMA.
 const lagTimeFields = ['ae_lag_time', 'hypo_lag_time', 'ce_lag_time']
 const showLagTime = computed(() =>

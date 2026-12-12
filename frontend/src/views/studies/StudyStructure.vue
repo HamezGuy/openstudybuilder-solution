@@ -1,7 +1,7 @@
 <template>
   <div class="px-4">
     <div class="page-title d-flex align-center">
-      {{ $t('Sidebar.study.study_structure') }} ({{ studyId }})
+      {{ $t('StudyStructure.title_with_study', { study: studyId ?? '' }) }}
       <HelpButtonWithPanels
         :help-text="$t('_help.StudyStructure.general')"
         :items="helpItems"
@@ -64,53 +64,64 @@ function panel(loader) {
   })
 }
 
-const tabs = [
-  {
-    tab: 'overview',
-    name: t('_global.overview'),
-    panel: panel(() => import('@/components/studies/StudyStructureOverview.vue')),
-  },
-  {
-    tab: 'arms',
-    name: t('Sidebar.study.study_arms'),
-    panel: panel(() => import('@/components/studies/StudyArmsTable.vue')),
-  },
+// The panels are made once, so a language change rewords the tab names without loading or remounting a panel.
+const panels = {
+  overview: panel(
+    () => import('@/components/studies/StudyStructureOverview.vue')
+  ),
+  arms: panel(() => import('@/components/studies/StudyArmsTable.vue')),
+  branches: panel(() => import('@/components/studies/StudyBranchesTable.vue')),
+  cohorts: panel(() => import('@/components/studies/StudyCohortsTable.vue')),
+  epochs: panel(() => import('@/components/studies/StudyEpochTable.vue')),
+  elements: panel(() => import('@/components/studies/StudyElementsTable.vue')),
+  visits: panel(() => import('@/components/studies/StudyVisitTable.vue')),
+  design_matrix: panel(
+    () => import('@/components/studies/DesignMatrixTable.vue')
+  ),
+  disease_milestones: panel(
+    () => import('@/components/studies/DiseaseMilestoneTable.vue')
+  ),
+}
+
+const tabs = computed(() => [
+  { tab: 'overview', name: t('_global.overview'), panel: panels.overview },
+  { tab: 'arms', name: t('Sidebar.study.study_arms'), panel: panels.arms },
   {
     tab: 'branches',
     name: t('Sidebar.study.study_branches'),
-    panel: panel(() => import('@/components/studies/StudyBranchesTable.vue')),
+    panel: panels.branches,
   },
   {
     tab: 'cohorts',
     name: t('Sidebar.study.study_cohorts'),
-    panel: panel(() => import('@/components/studies/StudyCohortsTable.vue')),
+    panel: panels.cohorts,
   },
   {
     tab: 'epochs',
     name: t('Sidebar.study.study_epochs'),
-    panel: panel(() => import('@/components/studies/StudyEpochTable.vue')),
+    panel: panels.epochs,
   },
   {
     tab: 'elements',
     name: t('Sidebar.study.study_elements'),
-    panel: panel(() => import('@/components/studies/StudyElementsTable.vue')),
+    panel: panels.elements,
   },
   {
     tab: 'visits',
     name: t('Sidebar.study.study_visits'),
-    panel: panel(() => import('@/components/studies/StudyVisitTable.vue')),
+    panel: panels.visits,
   },
   {
     tab: 'design_matrix',
     name: t('Sidebar.study.design_matrix'),
-    panel: panel(() => import('@/components/studies/DesignMatrixTable.vue')),
+    panel: panels.design_matrix,
   },
   {
     tab: 'disease_milestones',
     name: t('Sidebar.study.disease_milestones'),
-    panel: panel(() => import('@/components/studies/DiseaseMilestoneTable.vue')),
+    panel: panels.disease_milestones,
   },
-]
+])
 
 const onTabChanged = (value) => {
   if (value !== undefined) {

@@ -200,7 +200,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/api/study'
 import filteringParameters from '@/utils/filteringParameters'
 import StudyTable from '@/components/studies/StudyTable.vue'
@@ -227,7 +227,8 @@ const studiesLoading = ref(true)
 // { message } read from the server, shown as read, or { key } of the interface message that follows the language.
 const loadError = ref(null)
 
-const headers = [
+// The filter bar's column labels follow the interface language; the keys stay.
+const headers = computed(() => [
   {
     title: t('StudyTable.clinical_programme'),
     key: 'clinical_programme_name',
@@ -292,16 +293,16 @@ const headers = [
     title: t('_global.modified_by'),
     key: 'version_author',
   },
-]
+])
 
 const activeStudiesTable = ref()
 const deletedStudiesTable = ref()
 const navigationTabs = ref()
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'active', name: t('SelectOrAddStudyTable.tab1_title') },
   { tab: 'deleted', name: t('SelectOrAddStudyTable.tab2_title') },
-]
+])
 
 watch(searchString, () => {
   filterTable()

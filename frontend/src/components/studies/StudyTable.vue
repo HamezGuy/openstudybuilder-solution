@@ -30,6 +30,7 @@
           variant="outlined"
           color="nnBaseBlue"
           :disabled="!accessGuard.checkPermission($roles.STUDY_WRITE)"
+          :aria-label="$t('StudyForm.add_title')"
           @click.stop="showCreationForm = true"
         >
           <v-icon>mdi-plus</v-icon>
@@ -43,6 +44,7 @@
           size="small"
           variant="outlined"
           color="nnBaseBlue"
+          :aria-label="$t('NNTableTooltips.filters')"
           @click="emit('enableFiltering')"
         >
           <v-icon>mdi-filter-outline</v-icon>
@@ -202,7 +204,7 @@ const router = useRouter()
 
 const selectedStudyUid = computed(() => studiesGeneralStore.selectedStudyUid)
 
-const headers = [
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -278,7 +280,7 @@ const headers = [
     title: t('_global.modified_by'),
     key: 'version_author',
   },
-]
+])
 
 const showCreationForm = ref(false)
 const showForm = ref(false)

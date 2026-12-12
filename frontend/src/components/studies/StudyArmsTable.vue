@@ -222,7 +222,7 @@ async function configureArms(item) {
   }
 }
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   {
@@ -254,8 +254,8 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
-const actions = [
+])
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -284,7 +284,7 @@ const actions = [
     icon: 'mdi-history',
     click: openArmHistory,
   },
-]
+])
 const total = ref(0)
 const showArmsForm = ref(false)
 const editOriginOnly = ref(false)

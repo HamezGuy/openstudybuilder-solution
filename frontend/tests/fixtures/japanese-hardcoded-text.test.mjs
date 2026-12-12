@@ -70,6 +70,21 @@ const LIVE_LANGUAGE = [
   'components/library/TermsSelectionForm.vue',
   'components/library/ActivityInstanceLinkingForm.vue',
   'components/library/ActivityInstancePickerDialog.vue',
+  // The study list, the study structure page with its arms, branches, cohorts, epochs and elements tables, and the
+  // section tabs, row-actions menu and term displays they draw with.
+  'views/studies/SelectOrAddStudy.vue',
+  'components/studies/StudyTable.vue',
+  'views/studies/StudyStructure.vue',
+  'components/studies/StudyStructurePanelError.vue',
+  'components/studies/StudyArmsTable.vue',
+  'components/studies/StudyBranchesTable.vue',
+  'components/studies/StudyCohortsTable.vue',
+  'components/studies/StudyEpochTable.vue',
+  'components/studies/StudyElementsTable.vue',
+  'components/tools/NavigationTabs.vue',
+  'components/tools/ActionsMenu.vue',
+  'components/tools/CTTermDisplay.vue',
+  'components/tools/CTCodelistTermDisplay.vue',
 ]
 
 // Finished screens and the modules that supply their labels.
@@ -77,7 +92,6 @@ const FINISHED = [
   'views/studies/EdcExport.vue',
   'components/studies/EdcLegacyComparison.vue',
   'utils/edcReleaseReview.js',
-  'views/studies/SelectOrAddStudy.vue',
   'components/tools/FilterAutocomplete.vue',
   'components/library/TermTable.vue',
   'components/studies/StudyStructureOverview.vue',

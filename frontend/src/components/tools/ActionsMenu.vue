@@ -7,6 +7,7 @@
         icon="mdi-dots-vertical"
         variant="plain"
         :size="size"
+        :aria-label="$t('_global.actions')"
         v-bind="props"
         style="height: auto; z-index: 100; min-width: 0; width: 24px"
         class="pb-3 ml-n2"

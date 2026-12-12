@@ -121,6 +121,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyElements.add_element')"
           @click.stop="showForm = true"
         >
           <v-icon>mdi-plus</v-icon>
@@ -189,7 +190,7 @@ const [parent, studyElements] = useDragAndDrop([], {
   },
 })
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -211,8 +212,8 @@ const actions = [
     icon: 'mdi-history',
     click: openElementHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   {
@@ -231,7 +232,7 @@ const headers = [
   { title: t('_global.description'), key: 'description' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const showForm = ref(false)
 const sortDesc = ref(false)
 const activeElement = ref({})

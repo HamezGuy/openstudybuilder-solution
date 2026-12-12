@@ -44,6 +44,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyCohorts.add_study_cohort')"
           @click.stop="showForm()"
         >
           <v-icon>mdi-plus</v-icon>
@@ -62,6 +63,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
+          :aria-label="$t('StudyCohorts.cohorts_stepper')"
           @click.stop="showCohortsStepper = true"
           @close="showCohortsStepper = false"
         >
@@ -201,7 +203,7 @@ const [parent, cohorts] = useDragAndDrop([], {
   },
 })
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   { title: t('StudyCohorts.cohort_name'), key: 'name' },
@@ -225,8 +227,8 @@ const headers = [
   { title: t('_global.description'), key: 'description' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
-const actions = [
+])
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -248,7 +250,7 @@ const actions = [
     icon: 'mdi-history',
     click: openCohortHistory,
   },
-]
+])
 const total = ref(0)
 const form = ref(false)
 const arms = ref([])
