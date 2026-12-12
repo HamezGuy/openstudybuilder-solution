@@ -134,7 +134,9 @@ def _merge_translations(target, projection):
         return
     current = deepcopy(target.get("translations", {}))
     if not isinstance(current, dict) or not isinstance(current.get("ja", {}), dict):
-        raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:malformed source translations")
+        raise EdcExportError(
+            "EDC_NATIVE_TRANSLATION_INVALID:malformed source translations"
+        )
     current["ja"] = {**current.get("ja", {}), **projection["translations"]["ja"]}
     target["translations"] = current
 
@@ -156,7 +158,10 @@ def _apply_choice_text(options, terms):
             continue
         code = term["submission_value"]
         matches = [option for option in options if option.get("value") == code]
-        if len(matches) != 1 or sum(t.get("submission_value") == code for t in terms) != 1:
+        if (
+            len(matches) != 1
+            or sum(t.get("submission_value") == code for t in terms) != 1
+        ):
             raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:ambiguous option code")
         _merge_translations(matches[0], projection)
 
@@ -228,7 +233,14 @@ def _native_study_projection(study: dict[str, Any]) -> dict[str, Any]:
         result["allocation"] = "Randomized" if randomized else "Non-Randomized"
     masking = _term_name(intervention.get("trial_blinding_schema_code"))
     put("masking", masking.replace(" ", "-") if masking == "Open Label" else masking)
-    put("control", _term_name(intervention.get("control_type_code")))
+    put(
+        "control",
+        (
+            _term_names(intervention["control_type_codes"])
+            if "control_type_codes" in intervention
+            else _term_name(intervention.get("control_type_code"))
+        ),
+    )
     put("assignment", _term_name(intervention.get("intervention_model_code")))
     put("purpose", _term_names(intervention.get("trial_intent_types_codes")))
 
@@ -342,7 +354,13 @@ class EdcExportService:
             if not isinstance(exchange, dict) or exchange.get("formatVersion") != "2.0":
                 raise EdcExportError("EDC_SOURCE_SNAPSHOT_EXCHANGE_REQUIRED")
             self.source_bundle_meta = deepcopy(exchange)
-            self._source_snapshot_metadata = deepcopy({key: value for key, value in snapshot.items() if key != "studyExchange"})
+            self._source_snapshot_metadata = deepcopy(
+                {
+                    key: value
+                    for key, value in snapshot.items()
+                    if key != "studyExchange"
+                }
+            )
         else:
             self.source_bundle_meta = snapshot
 
@@ -467,10 +485,15 @@ class EdcExportService:
             **self._selected_version_kwargs(),
         )
 
-        study_dict = jsonable_encoder(study, by_alias=True) if hasattr(study, "model_dump") else dict(study)
+        study_dict = (
+            jsonable_encoder(study, by_alias=True)
+            if hasattr(study, "model_dump")
+            else dict(study)
+        )
         self._native_study_as_of = getattr(
             getattr(getattr(study, "current_metadata", None), "version_metadata", None),
-            "version_timestamp", None,
+            "version_timestamp",
+            None,
         )
         self._retain_native("study", study_dict)
 
@@ -501,42 +524,91 @@ class EdcExportService:
         source_meta = deepcopy(self.source_bundle_meta)
         portable_source = source_execution(source_meta)
         source_forms = deepcopy(portable_source.get("forms") or {})
-        exported_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        exported_at = (
+            datetime.now(timezone.utc)
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z")
+        )
         execution = {
-            "extensions": deepcopy(portable_source.get("extensions", {})) if source_meta.get("formatVersion") == "2.0" else {},
+            "extensions": (
+                deepcopy(portable_source.get("extensions", {}))
+                if source_meta.get("formatVersion") == "2.0"
+                else {}
+            ),
             "visits": self._restore_source_visits(visits),
             "visitFormAssignments": self._restore_source_assignments(assignments),
-            "forms": {**source_forms, "formatVersion": EDC_TEMPLATE_FORMAT_VERSION,
-                      "exportedAt": source_forms.get("exportedAt", exported_at),
-                      "exportedBy": source_forms.get("exportedBy", "openstudybuilder-edc-export"), "forms": forms},
+            "forms": {
+                **source_forms,
+                "formatVersion": EDC_TEMPLATE_FORMAT_VERSION,
+                "exportedAt": source_forms.get("exportedAt", exported_at),
+                "exportedBy": source_forms.get(
+                    "exportedBy", "openstudybuilder-edc-export"
+                ),
+                "forms": forms,
+            },
             **self._restore_source_group_classes(arms),
         }
         for key in ("externalForms", "studyTasks", "sites", "deviationSpec"):
             if key in portable_source:
                 execution[key] = deepcopy(portable_source[key])
-        if source_meta.get("formatVersion") != "2.0" and "_deviationSpec" in source_meta:
+        if (
+            source_meta.get("formatVersion") != "2.0"
+            and "_deviationSpec" in source_meta
+        ):
             execution["deviationSpec"] = deepcopy(source_meta["_deviationSpec"])
         disclosure = authority_disclosure(authority_mode, bool(source_meta))
-        source_extensions = source_meta.get("extensions", {}) if source_meta.get("formatVersion") == "2.0" else source_meta
+        source_extensions = (
+            source_meta.get("extensions", {})
+            if source_meta.get("formatVersion") == "2.0"
+            else source_meta
+        )
         if "_mappingAuthority" in source_extensions:
-            disclosure["sourceAuthority"] = deepcopy(source_extensions["_mappingAuthority"])
+            disclosure["sourceAuthority"] = deepcopy(
+                source_extensions["_mappingAuthority"]
+            )
         if self._uses_semantic_source():
-            disclosure["sourceTruthSystem"] = "canonical-study-exchange" if source_meta.get("formatVersion") == "2.0" else "ClinicalSemanticLayer"
+            disclosure["sourceTruthSystem"] = (
+                "canonical-study-exchange"
+                if source_meta.get("formatVersion") == "2.0"
+                else "ClinicalSemanticLayer"
+            )
             source_summary = source_meta.get("study", {})
             if source_meta.get("formatVersion") == "2.0":
-                source_summary = {"name": source_meta["definition"]["document"].get("study", {}).get("name"),
-                                  "uniqueIdentifier": source_meta["definition"]["execution"]["identification"]["nativeIdentifier"]}
+                source_summary = {
+                    "name": source_meta["definition"]["document"]
+                    .get("study", {})
+                    .get("name"),
+                    "uniqueIdentifier": source_meta["definition"]["execution"][
+                        "identification"
+                    ]["nativeIdentifier"],
+                }
             for key, value in _native_study_projection(study_dict).items():
                 if key in source_summary:
-                    self._semantic_difference(f"study.{key}", source_summary[key], value)
+                    self._semantic_difference(
+                        f"study.{key}", source_summary[key], value
+                    )
         disclosure["nativeDifferencesRequireSemanticReconciliation"] = bool(source_meta)
-        self.census.append({"kind": "mapping_authority", "ref": study_uid,
-                            "detail": "V2 draft preview: native observations and source custody grant no release or deployment authority."})
-        native = {"formatVersion": "1.0", "studyUid": study_uid, "scope": "exported-study-records",
-                  "records": self._native_records, "associations": self._native_associations,
-                  "sourceSnapshotMetadata": self._source_snapshot_metadata,
-                  "studyProjection": _native_study_projection(study_dict),
-                  "unresolved": [deepcopy(row) for row in self.census if row["kind"] == "unresolved_native_reference"]}
+        self.census.append(
+            {
+                "kind": "mapping_authority",
+                "ref": study_uid,
+                "detail": "V2 draft preview: native observations and source custody grant no release or deployment authority.",
+            }
+        )
+        native = {
+            "formatVersion": "1.0",
+            "studyUid": study_uid,
+            "scope": "exported-study-records",
+            "records": self._native_records,
+            "associations": self._native_associations,
+            "sourceSnapshotMetadata": self._source_snapshot_metadata,
+            "studyProjection": _native_study_projection(study_dict),
+            "unresolved": [
+                deepcopy(row)
+                for row in self.census
+                if row["kind"] == "unresolved_native_reference"
+            ],
+        }
         document = None
         mapping_report = None
         if source_meta.get("formatVersion") != "2.0":
@@ -555,10 +627,17 @@ class EdcExportService:
             # does not replace or approve the canonical definition.
             native["usdmMappingRecords"] = deepcopy(mapped["nativeRecords"])
         try:
-            return build_study_exchange(study_uid=study_uid, document=document, execution=execution, native=native,
-                                        source_bundle=source_meta, exported_at=exported_at, disclosure=disclosure,
-                                        census={"rows": self.census, "counts": self._export_census_counts()},
-                                        mapping_report=mapping_report)
+            return build_study_exchange(
+                study_uid=study_uid,
+                document=document,
+                execution=execution,
+                native=native,
+                source_bundle=source_meta,
+                exported_at=exported_at,
+                disclosure=disclosure,
+                census={"rows": self.census, "counts": self._export_census_counts()},
+                mapping_report=mapping_report,
+            )
         except (StudyExchangeError, KeyError, TypeError, ValueError) as error:
             raise EdcExportError(str(error)) from error
 
@@ -610,7 +689,9 @@ class EdcExportService:
 
     def _restore_source_visits(self, current: list[dict[str, Any]]):
         source = source_execution(self.source_bundle_meta).get("visits") or []
-        if self._uses_semantic_source() and "visits" in source_execution(self.source_bundle_meta):
+        if self._uses_semantic_source() and "visits" in source_execution(
+            self.source_bundle_meta
+        ):
             native_by_ref = {self._ref(row.get("refKey")): row for row in current}
             for row in source:
                 native = native_by_ref.get(self._ref(row.get("refKey")))
@@ -668,10 +749,11 @@ class EdcExportService:
         return restored
 
     def _restore_source_assignments(self, current: list[dict[str, Any]]):
-        source = source_execution(self.source_bundle_meta).get("visitFormAssignments") or []
-        if (
-            self._uses_semantic_source()
-            and "visitFormAssignments" in source_execution(self.source_bundle_meta)
+        source = (
+            source_execution(self.source_bundle_meta).get("visitFormAssignments") or []
+        )
+        if self._uses_semantic_source() and "visitFormAssignments" in source_execution(
+            self.source_bundle_meta
         ):
             native_by_ref: dict[tuple, list[dict]] = {}
             for native in current:
@@ -730,10 +812,11 @@ class EdcExportService:
         return restored
 
     def _restore_source_group_classes(self, arms: list[dict[str, Any]]):
-        source = source_execution(self.source_bundle_meta).get("studyGroupClasses") or []
-        if (
-            self._uses_semantic_source()
-            and "studyGroupClasses" in source_execution(self.source_bundle_meta)
+        source = (
+            source_execution(self.source_bundle_meta).get("studyGroupClasses") or []
+        )
+        if self._uses_semantic_source() and "studyGroupClasses" in source_execution(
+            self.source_bundle_meta
         ):
             return {"studyGroupClasses": deepcopy(source)}
         if not source:
@@ -763,7 +846,8 @@ class EdcExportService:
                     if "translations" in row or "translations" in native:
                         self._semantic_difference(
                             f"fields/{source_form.get('refKey')}/{row.get('refKey')}/translations",
-                            row.get("translations"), native.get("translations"),
+                            row.get("translations"),
+                            native.get("translations"),
                         )
                     for key in (
                         "name",
@@ -812,9 +896,15 @@ class EdcExportService:
                 for current_option in field["options"]:
                     if "ja" not in current_option.get("translations", {}):
                         continue
-                    matching = [row for row in merged["options"] if row.get("value") == current_option.get("value")]
+                    matching = [
+                        row
+                        for row in merged["options"]
+                        if row.get("value") == current_option.get("value")
+                    ]
                     if len(matching) != 1:
-                        raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:unmatched option")
+                        raise EdcExportError(
+                            "EDC_NATIVE_TRANSLATION_INVALID:unmatched option"
+                        )
                     _merge_translations(matching[0], current_option)
             # Current OSB state wins for fields it does model and users can edit.
             for key in (
@@ -849,7 +939,14 @@ class EdcExportService:
         used: set[str] = set()
         ordered = sorted(
             (v.model_dump() if hasattr(v, "model_dump") else dict(v) for v in items),
-            key=lambda v: (v.get("visit_number") or 0),
+            key=lambda v: (
+                (
+                    v["order"]
+                    if v.get("order") is not None
+                    else v.get("visit_number") or 0
+                ),
+                v.get("unique_visit_number") or 0,
+            ),
         )
         for i, v in enumerate(ordered, start=1):
             self._retain_native("visit", v)
@@ -870,10 +967,15 @@ class EdcExportService:
                 "refKey": ref,
                 "name": v.get("visit_name") or ref,
                 "ordinal": i,
-                "type": "unscheduled" if (
-                    "UNSCHEDULED" in visit_class
-                    or getattr(v.get("timing_mode"), "value", v.get("timing_mode")) == "UNTIMED"
-                ) else "scheduled",
+                "type": (
+                    "unscheduled"
+                    if (
+                        "UNSCHEDULED" in visit_class
+                        or getattr(v.get("timing_mode"), "value", v.get("timing_mode"))
+                        == "UNTIMED"
+                    )
+                    else "scheduled"
+                ),
             }
             epoch = v.get("study_epoch") or {}
             epoch_name = epoch.get("sponsor_preferred_name")
@@ -885,16 +987,22 @@ class EdcExportService:
             )
 
             def issue(code, field, message):
-                self.census.append({
-                    "kind": "unresolved_native_reference", "ref": f"visit/{v['uid']}/{field}",
-                    "code": code, "detail": message,
-                })
+                self.census.append(
+                    {
+                        "kind": "unresolved_native_reference",
+                        "ref": f"visit/{v['uid']}/{field}",
+                        "code": code,
+                        "detail": message,
+                    }
+                )
 
             reader = getattr(self, "native_visit_unit_reader", read_visit_units)
             timing, evidence = project_visit_timing(
-                v, issue=issue,
+                v,
+                issue=issue,
                 read_units=lambda: reader(
-                    v, study_uid=study_uid,
+                    v,
+                    study_uid=study_uid,
                     study_value_version=getattr(self, "_study_value_version", None),
                     as_of=getattr(self, "_native_study_as_of", None),
                 ),
@@ -902,10 +1010,13 @@ class EdcExportService:
             if evidence is not None:
                 if (
                     evidence.get("studyUid") != study_uid
-                    or evidence.get("studyValueVersion") != getattr(self, "_study_value_version", None)
+                    or evidence.get("studyValueVersion")
+                    != getattr(self, "_study_value_version", None)
                     or evidence.get("visitUid") != v["uid"]
-                    or (getattr(self, "_native_study_as_of", None) is not None
-                        and evidence.get("asOf") != self._native_study_as_of.isoformat())
+                    or (
+                        getattr(self, "_native_study_as_of", None) is not None
+                        and evidence.get("asOf") != self._native_study_as_of.isoformat()
+                    )
                 ):
                     raise EdcExportError("OSB_VISIT_UNIT_SOURCE_SCOPE_MISMATCH")
                 self._retain_native("visitUnitDefinition", evidence, uid=v["uid"])
@@ -926,9 +1037,11 @@ class EdcExportService:
                 NativeOdmCandidateError,
                 read_study_odm_candidates,
             )
+
             try:
                 candidates = read_study_odm_candidates(
-                    study_uid, getattr(self, "_study_value_version", None),
+                    study_uid,
+                    getattr(self, "_study_value_version", None),
                     form_reader=self.form_service.get_by_uid,
                     group_reader=self.item_group_service.get_by_uid,
                     item_reader=self.item_service.get_by_uid,
@@ -937,19 +1050,28 @@ class EdcExportService:
                 raise EdcExportError(str(error)) from error
             self._native_form_candidates = candidates["candidates"]
             self._retain_native(
-                "nativeOdmCandidateClosure", candidates, uid=study_uid,
-                scope={"studyUid": study_uid,
-                       "studyValueVersion": getattr(self, "_study_value_version", None),
-                       "usage": "draft-candidates-only"},
+                "nativeOdmCandidateClosure",
+                candidates,
+                uid=study_uid,
+                scope={
+                    "studyUid": study_uid,
+                    "studyValueVersion": getattr(self, "_study_value_version", None),
+                    "usage": "draft-candidates-only",
+                },
             )
             for candidate in self._native_form_candidates:
-                self.census.append({
-                    "kind": "unresolved_native_reference", "ref": candidate["refKey"],
-                    "detail": "Exact native form version is a draft candidate. Review its version and assign visits explicitly in the clinical build specification.",
-                    "nativeUid": candidate["nativeUid"], "nativeVersion": candidate["nativeVersion"],
-                    "nativeOid": candidate["nativeOid"], "sourceSha256": candidate["sourceSha256"],
-                    "requiredReview": ["form-version", "visit-assignment"],
-                })
+                self.census.append(
+                    {
+                        "kind": "unresolved_native_reference",
+                        "ref": candidate["refKey"],
+                        "detail": "Exact native form version is a draft candidate. Review its version and assign visits explicitly in the clinical build specification.",
+                        "nativeUid": candidate["nativeUid"],
+                        "nativeVersion": candidate["nativeVersion"],
+                        "nativeOid": candidate["nativeOid"],
+                        "sourceSha256": candidate["sourceSha256"],
+                        "requiredReview": ["form-version", "visit-assignment"],
+                    }
+                )
         events_result = self.study_event_service.get_all_odms(page_size=0)
         events = (
             events_result.items if hasattr(events_result, "items") else events_result
@@ -1119,7 +1241,7 @@ class EdcExportService:
                         )
                     bundle_meta_chunk_total = total
                     bundle_meta_chunks[index] = chunk
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     self.census.append(
                         {
                             "kind": "bundle_meta_unparseable",
@@ -1133,7 +1255,7 @@ class EdcExportService:
                 if isinstance(parsed_meta, dict):
                     self._set_source_snapshot(parsed_meta)
                     break
-            except (TypeError, ValueError, OSError):
+            except TypeError, ValueError, OSError:
                 self.census.append(
                     {
                         "kind": "bundle_meta_unparseable",
@@ -1162,7 +1284,7 @@ class EdcExportService:
                     )
                     if isinstance(parsed_meta, dict):
                         self._set_source_snapshot(parsed_meta)
-                except (TypeError, ValueError, OSError):
+                except TypeError, ValueError, OSError:
                     self.census.append(
                         {
                             "kind": "bundle_meta_unparseable",
@@ -1178,8 +1300,12 @@ class EdcExportService:
         candidate_uids = {uid for uid, _ in native_candidates}
         # The complete exact reads replace any current-library row with this
         # UID. Keep every reachable version as its own review candidate.
-        all_forms = [form for form in all_forms if form.get("uid") not in candidate_uids]
-        all_forms.extend(deepcopy(candidate["form"]) for candidate in native_candidates.values())
+        all_forms = [
+            form for form in all_forms if form.get("uid") not in candidate_uids
+        ]
+        all_forms.extend(
+            deepcopy(candidate["form"]) for candidate in native_candidates.values()
+        )
 
         def _in_scope(form):
             if (form.get("uid"), form.get("version")) in native_candidates:
@@ -1211,7 +1337,7 @@ class EdcExportService:
                     parsed_source = _carrier_json(raw_source)
                     if isinstance(parsed_source, dict):
                         source_form = parsed_source
-                except (TypeError, ValueError, OSError):
+                except TypeError, ValueError, OSError:
                     self.census.append(
                         {
                             "kind": "source_form_unparseable",
@@ -1220,8 +1346,9 @@ class EdcExportService:
                         }
                     )
             base = _sanitize_ref(
-                candidate["refKey"] if candidate is not None else
-                source_form.get("refKey") or form.get("oid") or form.get("name")
+                candidate["refKey"]
+                if candidate is not None
+                else source_form.get("refKey") or form.get("oid") or form.get("name")
             )
             ref = base
             n = 2
@@ -1245,39 +1372,85 @@ class EdcExportService:
             fields = []
             for gi, group_ref in enumerate(form.get("item_groups", []) or [], start=1):
                 group_uid = group_ref.get("uid")
-                candidate_group = candidate["groups"][gi - 1] if candidate is not None else None
-                group = (candidate_group["record"] if candidate_group is not None else
-                         self.item_group_service.get_by_uid(
-                             group_uid, **({"version": group_ref["version"]} if group_ref.get("version") else {})
-                         ))
+                candidate_group = (
+                    candidate["groups"][gi - 1] if candidate is not None else None
+                )
+                group = (
+                    candidate_group["record"]
+                    if candidate_group is not None
+                    else self.item_group_service.get_by_uid(
+                        group_uid,
+                        **(
+                            {"version": group_ref["version"]}
+                            if group_ref.get("version")
+                            else {}
+                        ),
+                    )
+                )
                 group = (
                     group.model_dump() if hasattr(group, "model_dump") else dict(group)
                 )
                 self._retain_native("itemGroup", group)
-                section_id = (candidate_identity(group.get("uid"), group.get("version"), kind="GROUP")
-                              if candidate is not None else _sanitize_ref(group.get("oid") or group.get("name")))
+                section_id = (
+                    candidate_identity(
+                        group.get("uid"), group.get("version"), kind="GROUP"
+                    )
+                    if candidate is not None
+                    else _sanitize_ref(group.get("oid") or group.get("name"))
+                )
                 description = _english_text(group, "Description")
                 instructions = _english_text(group, "osb:CompletionInstructions")
                 sections.append(
                     {
                         "id": section_id,
                         "name": group.get("name"),
-                        "order": group_ref["order_number"] if group_ref.get("order_number") is not None else gi,
-                        **({"description": description} if description is not None else {}),
-                        **({"instructions": instructions} if instructions is not None else {}),
-                        **({"repeating": bool(strtobool(group["repeating"]))} if group.get("repeating") is not None else {}),
+                        "order": (
+                            group_ref["order_number"]
+                            if group_ref.get("order_number") is not None
+                            else gi
+                        ),
+                        **(
+                            {"description": description}
+                            if description is not None
+                            else {}
+                        ),
+                        **(
+                            {"instructions": instructions}
+                            if instructions is not None
+                            else {}
+                        ),
+                        **(
+                            {"repeating": bool(strtobool(group["repeating"]))}
+                            if group.get("repeating") is not None
+                            else {}
+                        ),
                     }
                 )
                 if candidate is None:
-                    self._restore_vendor_extensions(group, sections[-1], f"{ref}/{section_id}")
-                _apply_native_text(sections[-1], group, {
-                    "Description": "description", "osb:CompletionInstructions": "instructions",
-                })
+                    self._restore_vendor_extensions(
+                        group, sections[-1], f"{ref}/{section_id}"
+                    )
+                _apply_native_text(
+                    sections[-1],
+                    group,
+                    {
+                        "Description": "description",
+                        "osb:CompletionInstructions": "instructions",
+                    },
+                )
                 for ii, item_ref in enumerate(group.get("items", []) or [], start=1):
-                    item = (candidate_group["items"][ii - 1]["record"] if candidate_group is not None else
-                            self.item_service.get_by_uid(
-                                item_ref.get("uid"), **({"version": item_ref["version"]} if item_ref.get("version") else {})
-                            ))
+                    item = (
+                        candidate_group["items"][ii - 1]["record"]
+                        if candidate_group is not None
+                        else self.item_service.get_by_uid(
+                            item_ref.get("uid"),
+                            **(
+                                {"version": item_ref["version"]}
+                                if item_ref.get("version")
+                                else {}
+                            ),
+                        )
+                    )
                     item = (
                         item.model_dump() if hasattr(item, "model_dump") else dict(item)
                     )
@@ -1310,7 +1483,11 @@ class EdcExportService:
                     {
                         "refKey": ref,
                         "name": form.get("name"),
-                        **({"repeating": bool(strtobool(form["repeating"]))} if form.get("repeating") is not None else {}),
+                        **(
+                            {"repeating": bool(strtobool(form["repeating"]))}
+                            if form.get("repeating") is not None
+                            else {}
+                        ),
                         **(
                             {"description": _english_text(form, "Description")}
                             if _english_text(form, "Description") is not None
@@ -1329,19 +1506,34 @@ class EdcExportService:
                     for section in sections:
                         if "ja" not in section.get("translations", {}):
                             continue
-                        matches = [row for row in forms[-1].get("sections", [])
-                                   if row.get("id") == section["id"]]
+                        matches = [
+                            row
+                            for row in forms[-1].get("sections", [])
+                            if row.get("id") == section["id"]
+                        ]
                         if len(matches) != 1:
-                            raise EdcExportError("EDC_NATIVE_TRANSLATION_INVALID:unmatched section")
+                            raise EdcExportError(
+                                "EDC_NATIVE_TRANSLATION_INVALID:unmatched section"
+                            )
                         _merge_translations(matches[0], section)
             if candidate is not None:
                 forms[-1]["_nativeCandidate"] = {
-                    key: deepcopy(candidate[key]) for key in (
-                        "nativeUid", "nativeVersion", "nativeOid", "studyUid", "studyValueVersion",
-                        "status", "sourceSha256", "requiresFormVersionReview", "requiresVisitAssignmentReview",
+                    key: deepcopy(candidate[key])
+                    for key in (
+                        "nativeUid",
+                        "nativeVersion",
+                        "nativeOid",
+                        "studyUid",
+                        "studyValueVersion",
+                        "status",
+                        "sourceSha256",
+                        "requiresFormVersionReview",
+                        "requiresVisitAssignmentReview",
                     )
                 }
-        source_forms = (source_execution(self.source_bundle_meta).get("forms") or {}).get("forms")
+        source_forms = (
+            source_execution(self.source_bundle_meta).get("forms") or {}
+        ).get("forms")
         if self._uses_semantic_source() and isinstance(source_forms, list):
             # A native form can be blocked by an unmapped child. Its entire
             # semantic definition must remain visible in the preview bundle.
@@ -1360,7 +1552,17 @@ class EdcExportService:
             forms = deepcopy(source_forms)
         return forms, ref_by_uid, ref_by_oid
 
-    def _field(self, form_ref, section_name, item, item_ref, order, *, native_candidate=False, section_ref=None):
+    def _field(
+        self,
+        form_ref,
+        section_name,
+        item,
+        item_ref,
+        order,
+        *,
+        native_candidate=False,
+        section_ref=None,
+    ):
         self._retain_native("item", item)
         # OpenStudyBuilder 2.10 reads an item's datatype as its CODMDT term;
         # EDC field typing uses the term's ODM datatype string.
@@ -1370,10 +1572,13 @@ class EdcExportService:
         stamped_type = None if native_candidate else _vendor_attr(item, "fieldType")
         field_ref = _sanitize_ref(
             (None if native_candidate else _vendor_attr(item, "refKey"))
-            or item.get("oid") or item.get("name")
+            or item.get("oid")
+            or item.get("name")
         )
         if native_candidate:
-            field_ref = candidate_identity(item.get("uid"), item.get("version"), kind="ITEM", parent=section_ref)
+            field_ref = candidate_identity(
+                item.get("uid"), item.get("version"), kind="ITEM", parent=section_ref
+            )
         # The source UI historically stamped scalar SYSBP/DIABP questions with
         # its composite `blood_pressure` widget type. OSB now owns each as a
         # separate numeric ODM ItemDef (`float`). Restoring the stale widget stamp
@@ -1381,8 +1586,7 @@ class EdcExportService:
         # ODM datatype for these exact scalar identities and disclose the override.
         if (
             stamped_type == "blood_pressure"
-            and str(odm_datatype or "").lower()
-            in {"float", "double", "decimal"}
+            and str(odm_datatype or "").lower() in {"float", "double", "decimal"}
             and field_ref in {"SYSBP", "DIABP"}
         ):
             self.census.append(
@@ -1417,7 +1621,7 @@ class EdcExportService:
                 candidate = _carrier_json(source_json)
                 if isinstance(candidate, dict):
                     source_field = candidate
-            except (TypeError, ValueError, OSError):
+            except TypeError, ValueError, OSError:
                 self.census.append(
                     {
                         "kind": "source_field_unparseable",
@@ -1440,7 +1644,11 @@ class EdcExportService:
             field.pop("order", None)
         else:
             field["order"] = current_order
-        prompt = item.get("prompt") if item.get("prompt") is not None else _english_text(item, "Question")
+        prompt = (
+            item.get("prompt")
+            if item.get("prompt") is not None
+            else _english_text(item, "Question")
+        )
         if prompt is not None:
             field["label"] = prompt
         mandatory = item_ref.get("mandatory")
@@ -1473,20 +1681,40 @@ class EdcExportService:
             field["unit"] = unit_names[0]
         elif len(unit_names) > 1:
             if not native_candidate and not self._uses_semantic_source():
-                raise EdcExportError(f"EDC_NATIVE_UNIT_CHOICE_UNREPRESENTABLE:{form_ref}/{field_ref}")
-            self.census.append({"kind": "unresolved_native_reference", "ref": f"{form_ref}/{field_ref}/unit",
-                                "detail": "Multiple native units require an explicit reviewed choice; every native alternative is retained.",
-                                "nativeValues": deepcopy(units)})
+                raise EdcExportError(
+                    f"EDC_NATIVE_UNIT_CHOICE_UNREPRESENTABLE:{form_ref}/{field_ref}"
+                )
+            self.census.append(
+                {
+                    "kind": "unresolved_native_reference",
+                    "ref": f"{form_ref}/{field_ref}/unit",
+                    "detail": "Multiple native units require an explicit reviewed choice; every native alternative is retained.",
+                    "nativeValues": deepcopy(units),
+                }
+            )
         terms = item.get("terms") or []
         if terms and "options" not in source_field:
-            codes = [str(term["submission_value"]) for term in terms
-                     if term.get("submission_value") is not None and str(term["submission_value"]).strip()]
+            codes = [
+                str(term["submission_value"])
+                for term in terms
+                if term.get("submission_value") is not None
+                and str(term["submission_value"]).strip()
+            ]
             if len(codes) != len(terms) or len(set(codes)) != len(terms):
-                raise EdcExportError(f"EDC_NATIVE_OPTION_CODE_INVALID:{form_ref}/{field_ref}")
+                raise EdcExportError(
+                    f"EDC_NATIVE_OPTION_CODE_INVALID:{form_ref}/{field_ref}"
+                )
             field["options"] = [
                 {
-                    "label": t["display_text"] if t.get("display_text") is not None
-                    else t["name"] if t.get("name") is not None else str(t.get("uid")),
+                    "label": (
+                        t["display_text"]
+                        if t.get("display_text") is not None
+                        else (
+                            t["name"]
+                            if t.get("name") is not None
+                            else str(t.get("uid"))
+                        )
+                    ),
                     "value": str(t["submission_value"]),
                     "order": t["order"] if t.get("order") is not None else ti + 1,
                 }
@@ -1496,23 +1724,39 @@ class EdcExportService:
         # rules, SDTM annotation parts) from the ext blob, when stamped.
         if not native_candidate:
             self._restore_vendor_extensions(item, field, f"{form_ref}/{field_ref}")
-        _apply_native_text(field, item, {
-            "Question": "label", "Description": "description", "osb:CompletionInstructions": "helpText",
-        })
+        _apply_native_text(
+            field,
+            item,
+            {
+                "Question": "label",
+                "Description": "description",
+                "osb:CompletionInstructions": "helpText",
+            },
+        )
         if field.get("translations", {}).get("ja"):
-            if "description" in field["translations"]["ja"] and field.get("description") is None:
+            if (
+                "description" in field["translations"]["ja"]
+                and field.get("description") is None
+            ):
                 description = _english_text(item, "Description")
                 if description is not None:
                     field["description"] = description
             # Capture uses Description for its label when there is no separate
             # question. Keep both captions on the same source slot in that case.
             japanese = field["translations"]["ja"]
-            if not field.get("label") and japanese.get("description") and not japanese.get("label"):
+            if (
+                not field.get("label")
+                and japanese.get("description")
+                and not japanese.get("label")
+            ):
                 original = _english_text(item, "Description")
                 if original:
                     field["label"] = original
                     japanese["label"] = japanese["description"]
-            if "helpText" in field["translations"]["ja"] and field.get("helpText") is None:
+            if (
+                "helpText" in field["translations"]["ja"]
+                and field.get("helpText") is None
+            ):
                 instructions = _english_text(item, "osb:CompletionInstructions")
                 if instructions is not None:
                     field["helpText"] = instructions
@@ -1527,7 +1771,7 @@ class EdcExportService:
                 ext = json.loads(ext_json)
                 if not isinstance(ext, dict):
                     raise ValueError("Extensions must be a JSON object")
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 ext = {}
                 self.census.append(
                     {
@@ -1542,7 +1786,7 @@ class EdcExportService:
                 if isinstance(value, str) and value.startswith("json:"):
                     try:
                         value = json.loads(value[len("json:") :])
-                    except (TypeError, ValueError):
+                    except TypeError, ValueError:
                         self.census.append(
                             {
                                 "kind": "ext_value_unparseable",
@@ -1553,7 +1797,7 @@ class EdcExportService:
                 elif isinstance(value, str) and value[:1] in ("[", "{"):
                     try:
                         value = json.loads(value)
-                    except (TypeError, ValueError):
+                    except TypeError, ValueError:
                         self.census.append(
                             {
                                 "kind": "ext_value_unparseable",
@@ -1636,29 +1880,46 @@ class EdcExportService:
         not acquire authority or native changes through this metadata.
         """
         records = getattr(self, "_native_records", [])
-        events = [row["record"] for row in records if row["kind"] == "studyArmLifecycleEvent"]
-        events.sort(key=lambda row: (
-            datetime.fromisoformat(row["effective_date"]),
-            datetime.fromisoformat(row["recorded_at"]),
-            row["uid"],
-        ))
+        events = [
+            row["record"] for row in records if row["kind"] == "studyArmLifecycleEvent"
+        ]
+        events.sort(
+            key=lambda row: (
+                datetime.fromisoformat(row["effective_date"]),
+                datetime.fromisoformat(row["recorded_at"]),
+                row["uid"],
+            )
+        )
         seen = set()
         for event in events:
             if event["uid"] in seen:
                 raise EdcExportError("OSB_ARM_LIFECYCLE_EVENT_AMBIGUOUS")
             seen.add(event["uid"])
-            target_kind = {"arm": "studyArm", "branch_arm": "studyBranchArm"}.get(event["target_kind"])
-            selected = [row for row in records
-                        if row["kind"] == target_kind and row["uid"] == event["target_uid"]]
+            target_kind = {"arm": "studyArm", "branch_arm": "studyBranchArm"}.get(
+                event["target_kind"]
+            )
+            selected = [
+                row
+                for row in records
+                if row["kind"] == target_kind and row["uid"] == event["target_uid"]
+            ]
             if len(selected) != 1:
                 raise EdcExportError("OSB_ARM_LIFECYCLE_TARGET_UNRESOLVED")
             if event["target_kind"] == "branch_arm":
                 continue
-            groups = [group for group_class in group_classes for group in group_class.get("groups", [])
-                      if group.get("refKey") == event["target_uid"]]
+            groups = [
+                group
+                for group_class in group_classes
+                for group in group_class.get("groups", [])
+                if group.get("refKey") == event["target_uid"]
+            ]
             if len(groups) != 1:
                 raise EdcExportError("OSB_ARM_LIFECYCLE_GROUP_UNRESOLVED")
-            lifecycle = groups[0].setdefault("extensions", {}).setdefault("osbArmLifecycle", {"events": []})
+            lifecycle = (
+                groups[0]
+                .setdefault("extensions", {})
+                .setdefault("osbArmLifecycle", {"events": []})
+            )
             lifecycle["events"].append(deepcopy(event))
 
     def _group_classes(self, study_uid):
@@ -1705,7 +1966,9 @@ class EdcExportService:
     # ------------------------------------------------------------------
 
     def send_to_edc(
-        self, study_uid: str, dry_run: bool = True,
+        self,
+        study_uid: str,
+        dry_run: bool = True,
         study_value_version: str | None = None,
     ) -> dict[str, Any]:
         """Push the bundle to the EDC's import-study-bundle with the M2M
@@ -1751,8 +2014,11 @@ class EdcExportService:
 
         bundle = self.build_bundle(
             study_uid,
-            **({"study_value_version": study_value_version}
-               if study_value_version is not None else {}),
+            **(
+                {"study_value_version": study_value_version}
+                if study_value_version is not None
+                else {}
+            ),
         )
         # Reconciliation and authority remain scoped inside the V2 extensions.
         report = bundle.get("extensions", {}).get("_osbExport", {})

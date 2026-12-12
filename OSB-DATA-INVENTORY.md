@@ -255,7 +255,7 @@ Page: *Studies › Define Study › Study Properties* (`StudyProperties.vue`) wi
 | Intervention type | `intervention_type_code` (+ `intervention_type_null_value_code`) | select | CDISC codelist C99078 *Intervention Type* (Behavioral, Biological Agent, Dietary Supplement, Gene Therapy, Medical Device, Pharmacologic Substance, Physical Medical Procedure …) | The kind of product or procedure investigated. Required when the study type is Interventional. |
 | Study intent type | `trial_intent_types_codes` (+ `trial_intent_types_null_value_code` in the API, `trial_intent_type_null_value_code` in the field configuration) | multi-select | CDISC codelist C66736 *Trial Intent Type* (Treatment, Prevention, Diagnosis …) | The planned purpose(s) of the therapy, device or agent under study. |
 | Added on to existing treatments | `add_on_to_existing_treatments` (+ null flavour) | boolean | TS parameter ADDON (`C49703_ADDON`) | Whether a therapeutic product is added to the existing regimen. |
-| Control type | `control_type_code` (+ null flavour) | select | CDISC codelist C66785 *Control Type* (Active, Dose Response, Placebo, None …) | Comparator against which the study treatment is evaluated. |
+| Control type | `control_type_codes` (+ null flavour) | multi-select | CDISC codelist C66785 *Control Type* (Active, Dose Response, Placebo, None …) | Comparator against which the study treatment is evaluated. |
 | Intervention model | `intervention_model_code` (+ null flavour) | select | CDISC codelist C99076 *Intervention Model* (Single Group, Parallel, Crossover, Factorial, Group Sequential) | General design of the strategy for assigning interventions to participants. |
 | Randomised | `is_trial_randomised` (+ null flavour) | boolean | TS parameter RANDOM (`C25196_RANDOM`) | Whether participants are assigned to groups by randomisation. |
 | Stratification factor | `stratification_factor` (+ null flavour) | text | free text | Factors used during randomisation to balance arms; one row per factor. |
@@ -1085,7 +1085,7 @@ Source: `studybuilder-import/datafiles/configuration/study_fields_configuration.
 | `intervention_type_null_value_code` | text |  |  |  |
 | `add_on_to_existing_treatments` | bool | `add_on_to_existing_treatments_null_value_code` | C49703_ADDON |  |
 | `add_on_to_existing_treatments_null_value_code` | text |  |  |  |
-| `control_type_code` | text | `control_type_null_value_code` | C66785 |  |
+| `control_type_codes` | list | `control_type_null_value_code` | C66785 |  |
 | `control_type_null_value_code` | text |  |  |  |
 | `intervention_model_code` | text | `intervention_model_null_value_code` | C99076 |  |
 | `intervention_model_null_value_code` | text |  |  |  |

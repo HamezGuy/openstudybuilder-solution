@@ -67,11 +67,10 @@ class ExceptionTracebackMiddleware:
 
         try:
             await self.app(scope, receive, send)
-            return
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - final ASGI error boundary
             safe = safe_error(exc)
             self.add_traceback_attributes(exc, safe["rejectionId"])
-            log.error(
+            log.error(  # noqa: TRY400 - never log raw exceptions or request data
                 "%s %s failed errorCode=%s rejectionId=%s frames=%s",
                 scope.get("method"),
                 scope.get("path"),
@@ -88,7 +87,6 @@ class ExceptionTracebackMiddleware:
             )
 
             await response(scope, receive, send)
-            return
 
     @staticmethod
     def add_traceback_attributes(exception, rejection_id: str):

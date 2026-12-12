@@ -71,11 +71,7 @@ def get_study(
     ] = None,
 ) -> dict[str, Any]:
     usdm_service = USDMService()
-    ddf_study_wrapper = usdm_service.get_by_uid(
-        study_uid, study_value_version=study_value_version
-    )
-
-    return ddf_study_wrapper
+    return usdm_service.get_by_uid(study_uid, study_value_version=study_value_version)
 
 
 @router.get(

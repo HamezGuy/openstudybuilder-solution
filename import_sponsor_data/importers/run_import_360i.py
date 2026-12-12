@@ -125,7 +125,7 @@ NATIVE_TERM_ALIASES = {
         "iv": "Phase 4",
         "phase iv": "Phase 4",
     },
-    "control_type_code": {
+    "control_type_codes": {
         "placebo": "Placebo",
         "active": "Active",
         "active comparator": "Active",
@@ -755,6 +755,11 @@ class Import360i(BaseImporter):
     @staticmethod
     def _at(value, path):
         for key in path:
+            if isinstance(value, list):
+                value = [
+                    item.get(key) if isinstance(item, dict) else None for item in value
+                ]
+                continue
             if not isinstance(value, dict):
                 return None
             value = value.get(key)
@@ -793,10 +798,21 @@ class Import360i(BaseImporter):
             if error:
                 self.census.stop("study_native_metadata", target_field, error)
                 return
-            patch_sections.setdefault(section_name, {})[target_field] = term
-            expected.append(
-                ((section_name, target_field, "term_uid"), term["term_uid"])
-            )
+            value, identity = term, term["term_uid"]
+            if target_field == "control_type_codes":
+                # OSB 2.12 accepts a list. The legacy source states one control
+                # and cannot reconcile a study with multiple selected controls.
+                current = self._at(current_metadata, (section_name, target_field))
+                if isinstance(current, list) and len(current) > 1:
+                    self.census.stop(
+                        "study_native_metadata",
+                        target_field,
+                        "A single source control cannot replace multiple OSB controls",
+                    )
+                    return
+                value, identity = [term], [term["term_uid"]]
+            patch_sections.setdefault(section_name, {})[target_field] = value
+            expected.append(((section_name, target_field, "term_uid"), identity))
 
         high = native.get("highLevelStudyDesign") or {}
         population = native.get("studyPopulation") or {}
@@ -833,7 +849,7 @@ class Import360i(BaseImporter):
         )
         add_term(
             "study_intervention",
-            "control_type_code",
+            "control_type_codes",
             intervention.get("controlType"),
             CODELIST_CONTROL_TYPE,
         )

@@ -17,7 +17,6 @@ from clinical_mdr_api.models.syntax_templates.criteria_template import (
 )
 from clinical_mdr_api.models.utils import sanitize_html, sanitize_template_html
 from clinical_mdr_api.utils import convert_to_plain, extract_parameters, strip_html
-from common.exceptions import ValidationException
 
 
 def literal_html(source):
@@ -78,7 +77,7 @@ def test_decimal_and_hex_literals_are_canonicalized(encoded):
     sanitized = sanitize_template_html(encoded)
     assert sanitized == "&#91;literal&#93;"
     assert sanitize_template_html(sanitized) == sanitized
-    assert extract_parameters(sanitized) == []
+    assert extract_parameters(sanitized, lambda _: True) == []
     assert convert_to_plain(sanitized) == "[literal]"
 
 
@@ -102,12 +101,14 @@ def test_raw_parameter_dsl_is_still_validated_and_instantiated(prefix):
     ]
     expected = "Sample and [NA]" if not prefix else "[literal] then sample and [NA]"
     assert instantiate(template.name, values).expanded_plain_template_value == expected
-    with pytest.raises(ValidationException, match="Unknown parameter name"):
-        TemplateVO.from_input_values_2(
-            name, parameter_name_exists_callback=lambda _: False
-        )
-    with pytest.raises(ValidationException, match="syntax incorrect"):
-        TemplateVO.from_input_values_2("[nested[raw]]", lambda _: True)
+    # In 2.12 unregistered names remain literal, including outer brackets.
+    unknown = TemplateVO.from_input_values_2(
+        name, parameter_name_exists_callback=lambda _: False
+    )
+    assert unknown.parameter_names == []
+    assert instantiate(unknown.name).expanded_plain_template_value == (strip_html(name))
+    nested = TemplateVO.from_input_values_2("[nested[raw]]", lambda _: True)
+    assert nested.parameter_names == ["raw"]
 
 
 @pytest.mark.parametrize(
@@ -125,17 +126,17 @@ def test_only_declared_template_name_fields_opt_in(stem, class_prefix):
     module = importlib.import_module(
         f"clinical_mdr_api.models.syntax_templates.{stem}_template"
     )
-    for suffix in ["PreValidateInput", "CreateInput", "EditInput"]:
+    for suffix in ["CreateInput", "EditInput"]:
         model = getattr(module, class_prefix + "Template" + suffix)
         for name, field in model.model_fields.items():
             opted = (field.json_schema_extra or {}).get(
                 "preserve_literal_brackets", False
             )
             assert opted == (name == "name")
-    prevalidate = getattr(module, class_prefix + "TemplatePreValidateInput")
-    value = prevalidate(name="&#91;literal&#93;")
+        assert "preserve_literal_brackets" not in str(model.model_json_schema())
+    edit_input = getattr(module, class_prefix + "TemplateEditInput")
+    value = edit_input(name="&#91;literal&#93;", change_description="roundtrip")
     assert value.name == "&#91;literal&#93;"
-    assert "preserve_literal_brackets" not in str(prevalidate.model_json_schema())
 
 
 def test_sanitizer_still_removes_unsafe_markup_and_avoids_decoded_marker_collision():

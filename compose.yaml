@@ -171,6 +171,15 @@ services:
       OAUTH_APP_SECRET: "${OAUTH_APP_SECRET:-}"
       OAUTH_CLIENT_ID: "${OAUTH_CLIENT_ID:-}"
       OIDC_METADATA_DOCUMENT: "${OIDC_METADATA_DOCUMENT:-}"
+      # Standards Import uses the MDR connection unless a staging DSN is provided.
+      # Leave the latter unset to use the application's NEO4J_DSN fallback.
+      STANDARDS_IMPORT_ENABLED: "${STANDARDS_IMPORT_ENABLED:-true}"
+      STANDARDS_IMPORT_STAGING_DSN:
+      OIDC_ALLOWED_ROLES:
+      MAX_PACKAGE_FILE_BYTES: "${MAX_PACKAGE_FILE_BYTES:-67108864}"
+      STAGING_BATCH_SIZE: "${STAGING_BATCH_SIZE:-1000}"
+      JOB_STALE_AFTER_SECONDS: "${JOB_STALE_AFTER_SECONDS:-14400}"
+      STANDARDS_IMPORT_CDISC_API_BASE_URL: "${STANDARDS_IMPORT_CDISC_API_BASE_URL:-https://library.cdisc.org/api}"
 
   # Consumer API image & service
   consumerapi:

@@ -119,6 +119,27 @@ def test_sex_design_intent_and_blinding_use_codes_not_sponsor_labels(monkeypatch
     assert [entry["code"] for entry in mapped["characteristics"]] == ["C207613"]
 
 
+def test_all_selected_control_types_are_preserved_on_the_design(monkeypatch):
+    graph = native_study_graph()
+    intervention = graph["study"].current_metadata.study_intervention
+    graph["study"].current_metadata.study_intervention = type(intervention)(
+        **{
+            **intervention.model_dump(),
+            "control_type_codes": [
+                {"term_uid": "Control_A", "sponsor_preferred_name": "Control A"},
+                {"term_uid": "Control_B", "sponsor_preferred_name": "Control B"},
+            ],
+        }
+    )
+    report, *_ = run_mapping(monkeypatch, graph)
+    controls = [
+        row["valueCode"]["code"]
+        for row in design(report)["extensionAttributes"]
+        if row["url"].endswith("/control-type")
+    ]
+    assert controls == ["Control_A", "Control_B"]
+
+
 @pytest.mark.parametrize("healthy", [None, False, True])
 def test_unknown_health_is_omitted_and_explicit_booleans_are_not_changed(
     monkeypatch, healthy

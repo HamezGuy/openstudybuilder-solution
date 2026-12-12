@@ -228,14 +228,14 @@ async function startServer(t) {
     await useEpochsStore().fetchStudyTimeUnits()`
   // Page name: [module, flags]. noAnchor: the study has no global anchor visit yet.
   const pages = {
-    visitAdd: [form('StudyVisitForm', `{ onClose: on('close') }`, units), {}],
+    visitAdd: [form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, units), {}],
     visitUntimed: [
-      form('StudyVisitForm', `{ onClose: on('close') }`, units),
+      form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, units),
       { noAnchor: true },
     ],
     visitEdit: [
       form(
-        'StudyVisitForm',
+        'visits/StudyVisitTimelineForm',
         `{ studyVisit: ${JSON.stringify({
           uid: VISITS[0].uid,
           visit_name: VISIT_NAME,
@@ -248,7 +248,7 @@ async function startServer(t) {
     ],
     duplicate: [
       form(
-        'StudyVisitsDuplicateForm',
+        'visits/StudyVisitsDuplicateForm',
         `{ open: true, studyVisit: ${JSON.stringify(DUPLICATED)}, onClose: on('close') }`,
         units
       ),
@@ -267,7 +267,7 @@ async function startServer(t) {
     ],
     group: [
       form(
-        'CollapsibleVisitDisplaySelectForm',
+        'visits/CollapsibleVisitDisplaySelectForm',
         `{ open: true, visits: ${JSON.stringify(SOA_VISITS)}, onClose: on('close'),
            onCreated: on('created') }`
       ),
@@ -275,7 +275,7 @@ async function startServer(t) {
     ],
     groupApart: [
       form(
-        'CollapsibleVisitDisplaySelectForm',
+        'visits/CollapsibleVisitDisplaySelectForm',
         `{ open: true, visits: ${JSON.stringify([SOA_VISITS[0], SOA_VISITS[2]])},
            areConsecutiveVisitsSelected: false, onClose: on('close'), onCreated: on('created') }`
       ),

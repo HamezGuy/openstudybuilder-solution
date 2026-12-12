@@ -397,7 +397,7 @@ async function startServer(t) {
     'components/studies/StudyElementsForm.vue',
     'components/studies/CohortsStepper.vue',
     'components/studies/StudyStructureOverview.vue',
-    'components/studies/StudyVisitTable.vue',
+    'components/studies/visits/StudyVisitTable.vue',
     'components/studies/DesignMatrixTable.vue',
     'components/studies/DiseaseMilestoneTable.vue',
   ]

@@ -125,14 +125,10 @@ def test_explicit_mode_loaded_from_dotenv_is_recognized(tmp_path, monkeypatch):
     monkeypatch.delenv("DEPLOYMENT_ENVIRONMENT", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "\n".join(
-            (
-                "NEO4J_DSN=bolt://neo4j:test@127.0.0.1:7687/mdrdb",
-                "DEPLOYMENT_ENVIRONMENT=production",
-                "MAPPING_AUTHORITY_MODE=shadow",
-                "ALLOW_UNSAFE_LEGACY_EDC_SEND=false",
-            )
-        ),
+        "NEO4J_DSN=bolt://neo4j:test@127.0.0.1:7687/mdrdb\n"
+        "DEPLOYMENT_ENVIRONMENT=production\n"
+        "MAPPING_AUTHORITY_MODE=shadow\n"
+        "ALLOW_UNSAFE_LEGACY_EDC_SEND=false",
         encoding="utf-8",
     )
 
@@ -149,12 +145,8 @@ def test_missing_mode_in_dotenv_remains_implicit_and_fails_closed(
     monkeypatch.delenv("DEPLOYMENT_ENVIRONMENT", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "\n".join(
-            (
-                "NEO4J_DSN=bolt://neo4j:test@127.0.0.1:7687/mdrdb",
-                "DEPLOYMENT_ENVIRONMENT=production",
-            )
-        ),
+        "NEO4J_DSN=bolt://neo4j:test@127.0.0.1:7687/mdrdb\n"
+        "DEPLOYMENT_ENVIRONMENT=production",
         encoding="utf-8",
     )
 
@@ -246,9 +238,7 @@ def test_trusting_command_center_holds_its_tokens_to_the_delegated_profile(
     configured.assert_delegated_auth_startup_safe()
 
 
-def test_oauth_off_and_other_issuers_keep_the_configured_profile(
-    tmp_path, posture_env
-):
+def test_oauth_off_and_other_issuers_keep_the_configured_profile(tmp_path, posture_env):
     """Local compose (OAuth off) and the sandbox's harness issuer are unchanged."""
     other = OTHER_ISSUER_CLIENTS
     for delegated in (None, "False"):
@@ -304,7 +294,7 @@ async def test_a_command_center_viewer_token_outside_the_profile_is_refused(
 
 
 def test_every_api_process_asserts_the_production_posture_at_startup():
-    """The consumer and extensions APIs call the same three startup assertions as the main API."""
+    """Every API entry point must enforce the same production posture."""
     import pathlib
 
     root = pathlib.Path(__file__).resolve().parents[4]
@@ -312,6 +302,7 @@ def test_every_api_process_asserts_the_production_posture_at_startup():
         "clinical_mdr_api/main.py",
         "consumer_api/consumer_api.py",
         "extensions/extensions_api.py",
+        "standards_import/main.py",
     ):
         source = (root / module).read_text(encoding="utf-8")
         for guard in (

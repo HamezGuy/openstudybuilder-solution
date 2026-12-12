@@ -17,7 +17,8 @@ from clinical_mdr_api.services.studies.study_definition_document import (
 )
 
 MISSING = "Not available in the selected source"
-NATIVE_EXTENSION = "https://openstudybuilder.org/usdm/extensions/native/"
+EXTENSION_BASE = "https://openstudybuilder.org/usdm/extensions/"
+NATIVE_EXTENSION = f"{EXTENSION_BASE}native/"
 
 
 def _code(value: Any) -> str:
@@ -281,7 +282,12 @@ class _PreviewSources:
 
 def _authored_scope_text(source: dict[str, Any]) -> str:
     """Native scope of one criterion; dimensions are listed, never combined."""
-    return StudySelectionScopeVO.from_record(source).description() or "none authored"
+    scope = StudySelectionScopeVO.from_record(source).description()
+    populations = source.get("study_design_population_uids")
+    if populations:
+        label = "populations " + ", ".join(populations)
+        return f"{scope}; {label}" if scope else label
+    return scope or "none authored"
 
 
 def _eligibility_for_preview(
@@ -301,7 +307,13 @@ def _eligibility_for_preview(
     categories = {"C25532": "inclusion", "C25370": "exclusion"}
     rendered_criteria = set()
     for criterion in _objects(design.get("eligibilityCriteria")):
+        # A protocol identifier (IC-01, etc.) may differ from the native UID.
+        source_uids = _extension_values(
+            criterion, f"{EXTENSION_BASE}study-criteria-uid", "valueId"
+        )
         source_uid = criterion.get("identifier")
+        if source_uids:
+            source_uid = source_uids[0] if len(source_uids) == 1 else None
         source = _lookup(selected_criteria, source_uid)
         item = _lookup(items, criterion.get("criterionItemId"))
         category_code = _object(criterion.get("category")).get("code")
@@ -623,7 +635,14 @@ def _section_content(
         (
             ("intervention_type_code", "Intervention type"),
             ("intervention_model_code", "Intervention model"),
-            ("control_type_code", "Control type"),
+            (
+                (
+                    "control_type_codes"
+                    if "control_type_codes" in intervention_metadata
+                    else "control_type_code"
+                ),
+                "Control type",
+            ),
             ("trial_blinding_schema_code", "Blinding schema"),
             ("is_trial_randomised", "Randomised"),
             ("stratification_factor", "Stratification factor"),
@@ -696,6 +715,11 @@ def _section_content(
             _object(metadata.get("study_population")), population_fields
         ),
         "design_facts": design_facts,
+        "control": _value(
+            intervention_metadata.get(
+                "control_type_codes", intervention_metadata.get("control_type_code")
+            )
+        ),
         "cohorts": cohort_rows,
         "eligibility": _eligibility_for_preview(sources, version, design),
         **_interventions_for_preview(
@@ -867,14 +891,12 @@ def m11_preview_context(
     )
     result: dict[str, Any] = {
         "source_sections": sections,
+        "control": sections["control"],
         "intervention_names": "; ".join(
             row["name"] for row in sections["interventions"] if row["selected"]
         )
         or MISSING,
         "intervention_model": _code(design.get("model")),
-        "control": _code(
-            _object(metadata.get("study_intervention")).get("control_type_code")
-        ),
         "blinding_schema": _code(design.get("blindingSchema")),
         "study_id": study_uid,
         "source_version": native_version or MISSING,

@@ -630,7 +630,7 @@ def test_purpose_reuses_same_run_exact_selection_and_retires_only_superseded_own
 @pytest.mark.parametrize(
     "field,value,list_name,uid,name",
     [
-        ("control_type_code", "active comparator", "Control Type", "C49649", "Active"),
+        ("control_type_codes", "active comparator", "Control Type", "C49649", "Active"),
         (
             "intervention_model_code",
             "parallel-group",
@@ -662,6 +662,62 @@ def test_explicit_native_ct_lexical_aliases_still_require_unique_final_codelist_
         worker._lookup_native_ct_term(list_name, field, "different unknown meaning")[0]
         is None
     )
+
+
+@pytest.mark.parametrize("extra_readback", [False, True])
+def test_legacy_control_type_uses_the_complete_multiselect_for_patch_and_readback(
+    extra_readback,
+):
+    from .test_360i_importer_reconciliation import _importer
+
+    class Api:
+        def __init__(self):
+            self.patches = []
+
+        def get_all_from_api(self, path, params=None):
+            if path == "/ct/terms":
+                assert params["codelist_uid"] == "C66785"
+                return [
+                    {
+                        "term_uid": "Active",
+                        "name": {"sponsor_preferred_name": "Active", "status": "Final"},
+                        "attributes": {"status": "Final"},
+                    }
+                ]
+            if path == "/concepts/unit-definitions":
+                return []
+            assert path == "/studies/Study_1"
+            return {"current_metadata": current}
+
+        def patch_to_api(self, body, path, params=None):
+            assert path == "/studies/"
+            self.patches.append((body["current_metadata"], params))
+            return body
+
+    payload = {
+        "study": {
+            "nativeMetadata": {
+                "studyIntervention": {"controlType": "active comparator"}
+            }
+        }
+    }
+    selected = [{"term_uid": "Active", "sponsor_preferred_name": "Active"}]
+    patch = {"study_intervention": {"control_type_codes": selected}}
+    returned = [{"term_uid": "Active", "date_conflict": False}]
+    if extra_readback:
+        returned.append({"term_uid": "Placebo"})
+    current = {"study_intervention": {"control_type_codes": returned}}
+    api = Api()
+    worker = _importer(api)
+    assert worker._sync_native_study_metadata(payload, "Study_1", {})
+    assert api.patches == [(patch, {"dry": True}), (patch, None)]
+    assert bool(worker.census.stopped) is extra_readback
+    assert not worker._sync_native_study_metadata(payload, "Study_1", current)
+    assert len(api.patches) == 2
+    if extra_readback:
+        assert len(worker.census.stopped) == 2
+    else:
+        assert len(worker.census.unchanged) == 1
 
 
 def test_literal_bracket_transport_keeps_display_and_does_not_introduce_template_parameters():

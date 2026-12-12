@@ -52,6 +52,19 @@ def test_native_consumes_exact_cli_request_and_replays_its_receipt_and_metadata(
         assert after.status_code == 200, after.text
         actual = after.json()
         expected = deepcopy(entry["nativeReadback"])
+        # Preserve the original signed wire fixture. OSB 2.12 returns the archive
+        # state and a list of control terms even when none have been selected.
+        expected["archive"] = {"archived": False}
+        metadata = expected["current_metadata"]
+        metadata["identification_metadata"].update(
+            migrated_study_indicator=None, migrated_study_comment=None
+        )
+        metadata["high_level_study_design"].update(
+            age_at_baseline_rule_code=None, age_group_rule_code=None
+        )
+        intervention = metadata["study_intervention"]
+        assert intervention.pop("control_type_code") is None
+        intervention["control_type_codes"] = []
         # Each real service edit has a new timestamp. All clinical metadata,
         # identity, parent links and returned term presentation remain compared.
         actual["current_metadata"].pop("version_metadata")

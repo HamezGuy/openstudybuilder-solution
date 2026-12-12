@@ -5,11 +5,19 @@ import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import units from '@/api/units'
 
+function hasMigrationMarker(studyObj) {
+  return Boolean(
+    studyObj.current_metadata?.identification_metadata?.migrated_study_indicator
+  )
+}
+
 export const useStudiesGeneralStore = defineStore('studiesGeneral', {
   state: () => ({
     selectedStudy: null,
     selectedStudyVersion: null,
     selectionRevision: 0,
+    // Only the fresh metadata of the selected version can enable MMA fields.
+    migratedStudy: false,
     studyPreferredTimeUnit: null,
     soaPreferredTimeUnit: null,
     soaPreferences: null,
@@ -30,6 +38,8 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
     endpointSubLevels: [],
     allUnits: [],
     developmentStageCodes: [],
+    ageAtBaselineRuleCodes: [],
+    ageGroupRuleCodes: [],
   }),
 
   getters: {
@@ -126,6 +136,7 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
     unselectStudy() {
       this.selectionRevision++
       this.selectedStudy = null
+      this.migratedStudy = false
       this.selectedStudyVersion = null
       this.studyPreferredTimeUnit = null
       this.soaPreferredTimeUnit = null
@@ -176,6 +187,8 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
         return
       }
       const pending = this.selectStudy(parsedStudy)
+      // Never enable migrated fields from stale localStorage data.
+      this.migratedStudy = false
       const revision = this.selectionRevision
       const version = this.selectedStudyVersion
       await pending
@@ -187,6 +200,7 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
           resp?.data?.uid === parsedStudy.uid
         ) {
           this.selectedStudy = resp.data
+          this.migratedStudy = hasMigrationMarker(resp.data)
           localStorage.setItem('selectedStudy', JSON.stringify(resp.data))
           this._syncAppStudyUid(resp.data.uid)
         }
@@ -197,6 +211,7 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
     async selectStudy(studyObj, _forceReload) {
       this.selectionRevision++
       this.selectedStudy = studyObj
+      this.migratedStudy = hasMigrationMarker(studyObj)
       if (!studyObj.current_metadata) {
         this.selectedStudyVersion = studyObj.version_number
       } else {
@@ -337,6 +352,29 @@ export const useStudiesGeneralStore = defineStore('studiesGeneral', {
       terms.getTermsByCodelist('developmentStageCodes').then((resp) => {
         this.developmentStageCodes = resp.data.items
       })
+    },
+    fetchAgeAtBaselineRuleCodes() {
+      terms
+        .getTermsByCodelist('ageAtBaselineRuleCodes', {
+          filters: { name_status: { v: ['Final'] } },
+        })
+        .then((resp) => {
+          // getTermsByCodelist sorts by name (Rule 1, 10, 11...), rules must follow codelist order
+          this.ageAtBaselineRuleCodes = resp.data.items.sort(
+            (a, b) => a.order - b.order
+          )
+        })
+    },
+    fetchAgeGroupRuleCodes() {
+      terms
+        .getTermsByCodelist('ageGroupRuleCodes', {
+          filters: { name_status: { v: ['Final'] } },
+        })
+        .then((resp) => {
+          this.ageGroupRuleCodes = resp.data.items.sort(
+            (a, b) => a.order - b.order
+          )
+        })
     },
     fetchObjectiveLevels() {
       terms.getTermsByCodelist('objectiveLevels').then((resp) => {

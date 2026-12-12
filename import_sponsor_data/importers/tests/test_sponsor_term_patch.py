@@ -1,4 +1,4 @@
-"""A sponsor term is re-versioned only when its sponsor name really changed.
+"""A sponsor term's name and algorithm are versioned independently on change.
 
 find_term_in_codelists() reads existing terms from /ct/codelists/{uid}/terms, whose
 items carry sponsor_preferred_name flat. patch_term_if_required() read only the
@@ -15,6 +15,10 @@ from importers.utils.importer import BaseImporter
 class RecordingApi:
     def __init__(self):
         self.calls = []
+
+    def get_all_from_api(self, path):
+        self.calls.append(("get", path))
+        return {"algorithm": "previous"}
 
     async def new_version_to_api_async(self, path, session):
         self.calls.append(("version", path))
@@ -53,6 +57,22 @@ def test_nested_existing_name_is_still_read():
         "name": {"sponsor_preferred_name": "Integer"},
     }
     assert not patch_calls(existing, INTEGER)
+
+
+def test_algorithm_update_does_not_reversion_an_unchanged_flat_name():
+    existing = {"term_uid": "Device_1", "sponsor_preferred_name": "Device"}
+    new = {"sponsor_preferred_name": "Device", "algorithm": "previous"}
+    attributes = "/ct/terms/Device_1/attributes"
+    assert patch_calls(existing, new) == [("get", attributes)]
+
+    calls = patch_calls(existing, {**new, "algorithm": "updated"})
+    assert [call[:2] for call in calls] == [
+        ("get", attributes),
+        ("version", f"{attributes}/versions"),
+        ("patch", attributes),
+        ("approve", f"{attributes}/approvals"),
+    ]
+    assert calls[2][2]["algorithm"] == "updated"
 
 
 def test_changed_name_gets_one_new_version_patch_and_approval():

@@ -276,18 +276,27 @@ def test_an_unrelated_native_edit_is_preserved_without_invalidating_this_propert
     )
 
 
-def test_multiselect_contributions_become_one_native_list_with_all_selected_terms():
+@pytest.mark.parametrize(
+    "path,codelist",
+    [
+        (TERMS, "Trial Type"),
+        ("study_intervention.control_type_codes", "Control Type"),
+    ],
+)
+def test_multiselect_contributions_become_one_native_list_with_all_selected_terms(
+    path, codelist
+):
     port = NativePort()
     sources = [
         intent(
             f"term-{name}",
-            TERMS,
+            path,
             {"termRef": "value"},
             metadataMultiValued=True,
             termRefs={
                 "value": {
                     "termName": name,
-                    "codelistName": "Trial Type",
+                    "codelistName": codelist,
                     "basis": "stated:value",
                 }
             },
@@ -301,9 +310,8 @@ def test_multiselect_contributions_become_one_native_list_with_all_selected_term
     observations = mapping.apply_metadata_selections(
         items, UID, context=CONTEXT, port=port
     )
-    actual = port.patches[0]["current_metadata"]["high_level_study_design"][
-        "trial_type_codes"
-    ]
+    section, field = path.split(".")
+    actual = port.patches[0]["current_metadata"][section][field]
     assert actual == [{"term_uid": "Native_Safety"}, {"term_uid": "Native_Efficacy"}]
     assert all(
         value["metadataValue"]

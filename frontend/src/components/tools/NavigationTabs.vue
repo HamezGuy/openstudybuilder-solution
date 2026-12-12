@@ -14,7 +14,12 @@
     item-value="value"
     hide-details
   />
-  <v-window v-if="activePanel" :model-value="activePanel" class="bg-white">
+  <v-window
+    v-if="activePanel"
+    :model-value="activePanel"
+    :mandatory="false"
+    class="bg-white"
+  >
     <slot name="default" :tab-keys="tabKeys" :active-panel="activePanel"></slot>
   </v-window>
 </template>
@@ -84,6 +89,7 @@ onBeforeUnmount(() => {
 })
 
 const tab = ref(null)
+// Set after the route updates, since NNTable reads its saved layout by route.path at mount
 const activePanel = ref(null)
 const tabKeys = ref({})
 
@@ -117,9 +123,8 @@ function activate(value) {
 }
 
 onMounted(() => {
-  const initial = resolveTabKey(route.params.tab)
-  tab.value = initial
-  activate(initial)
+  // The panel is shown by the tab watcher after the route update; showing it here mounted it on the stale route and remounted it later
+  tab.value = resolveTabKey(route.params.tab)
 })
 
 watch(tab, async (newValue) => {
@@ -169,7 +174,6 @@ watch(
     if (route.name !== owningRoute) return
     const resolved = resolveTabKey(newValue)
     tab.value = resolved
-    activate(resolved)
   }
 )
 

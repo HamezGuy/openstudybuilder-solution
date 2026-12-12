@@ -89,7 +89,7 @@ const LIVE_LANGUAGE = [
   // with its cell editor and the disease milestones, and the Yes/No wording of the rows their histories keep.
   'components/studies/StudyStructureOverview.vue',
   'components/studies/StudyStructureCohortCell.vue',
-  'components/studies/StudyVisitTable.vue',
+  'components/studies/visits/StudyVisitTable.vue',
   'components/studies/DesignMatrixTable.vue',
   'components/tools/ElementsDropdownList.vue',
   'components/studies/DiseaseMilestoneTable.vue',
@@ -110,14 +110,14 @@ const LIVE_LANGUAGE = [
   'components/tools/DurationField.vue',
   'components/studies/CohortsStepper.vue',
   'components/studies/BranchEditForm.vue',
-  // The forms the study visits, disease milestones and schedule open: the visit wizard and its source timing,
+  // The forms the study visits, disease milestones and schedule open: the visit timeline form and its source timing,
   // duplicating a visit, the disease milestone dialog and grouping visits with its template dialog.
-  'components/studies/StudyVisitForm.vue',
+  'components/studies/visits/StudyVisitTimelineForm.vue',
   'components/studies/StudyVisitUntimedTiming.vue',
-  'components/studies/StudyVisitsDuplicateForm.vue',
+  'components/studies/visits/StudyVisitsDuplicateForm.vue',
   'components/studies/DiseaseMilestoneForm.vue',
-  'components/studies/CollapsibleVisitDisplaySelectForm.vue',
-  'components/studies/CollapsibleVisitGroupForm.vue',
+  'components/studies/visits/CollapsibleVisitDisplaySelectForm.vue',
+  'components/studies/visits/CollapsibleVisitGroupForm.vue',
   // The study page frames whose title carries the study ID, and the study title page with its form.
   'views/studies/ActivitiesPage.vue',
   'views/studies/InterventionsPage.vue',
@@ -167,7 +167,7 @@ const LIVE_LANGUAGE = [
   'components/studies/ScheduleOfActivities/EmptySoATbody.vue',
   'components/studies/ScheduleOfActivities/ReorderingDetailedSoATbody.vue',
   'components/studies/ProtocolFlowchart.vue',
-  'components/studies/StudyFootnoteTable.vue',
+  'components/studies/ManageFootnotesButton.vue',
   'components/studies/StudyActivityTable.vue',
   'components/studies/SoaSettingsForm.vue',
   // The panels of the Study Purpose page (study objectives and endpoints), the add and edit dialogs they open and
@@ -227,9 +227,9 @@ const LIVE_LANGUAGE = [
   // The other dialogs of the Study Activities page: add, edit and unlink SoA footnotes, update one study activity
   // (to a new library version or an answered request), the complexity score details (also on the complexity burdens
   // administration page) and the comments of a study activity with the parts they draw with.
-  'components/studies/StudyFootnoteForm.vue',
-  'components/studies/StudyFootnoteEditForm.vue',
-  'components/studies/RemoveFootnoteForm.vue',
+  'components/studies/StudyFootnoteEditorForm.vue',
+  'components/studies/StudyFootnoteStandardsForm.vue',
+  'components/studies/StudyFootnoteStudiesForm.vue',
   'components/studies/UpdateActivityForm.vue',
   'components/studies/UpdateActivityRequestForm.vue',
   'components/studies/StudyComplexityScoreDetails.vue',
@@ -261,7 +261,7 @@ const LIVE_LANGUAGE = [
   'components/studies/overviews/StudyCohortOverview.vue',
   'components/studies/overviews/StudyElementOverview.vue',
   'components/studies/overviews/StudyEpochOverview.vue',
-  'components/studies/overviews/StudyVisitOverview.vue',
+  'components/studies/visits/StudyVisitOverview.vue',
   'components/studies/overviews/StudyActivityOverview.vue',
   'views/studies/SdtmStudyDesignDatasets.vue',
   'components/studies/SdtmDesignTable.vue',

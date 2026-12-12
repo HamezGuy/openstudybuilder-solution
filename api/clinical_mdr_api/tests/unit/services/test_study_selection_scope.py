@@ -3,7 +3,7 @@
 import json
 from copy import deepcopy
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -99,7 +99,7 @@ def endpoint(uid="StudyEndpoint_1", scope=SCOPE, **changes):
         "endpoint_level_order": None,
         "author_id": "synthetic-author",
         "study_uid": "Study_1",
-        "start_date": datetime(2026, 1, 1, tzinfo=timezone.utc),
+        "start_date": datetime(2026, 1, 1, tzinfo=UTC),
         "scope": scope,
     }
     values.update(changes)
@@ -352,7 +352,11 @@ def test_criteria_reorder_keeps_acceptance_key_and_scope():
     aggregate = StudySelectionCriteriaAR(
         _study_uid="Study_1",
         _study_criteria_selection=(
-            criterion("StudyCriteria_1"),
+            criterion(
+                "StudyCriteria_1",
+                identifier="IC-01",
+                study_design_population_uids=["StudyDesignPopulation_1"],
+            ),
             criterion(
                 "StudyCriteria_2",
                 syntax_object_uid="Criteria_2",
@@ -367,6 +371,8 @@ def test_criteria_reorder_keeps_acceptance_key_and_scope():
         if item.study_selection_uid == "StudyCriteria_1"
     )
     assert moved.author_id == "reordering-author"
+    assert moved.identifier == "IC-01"
+    assert moved.study_design_population_uids == ["StudyDesignPopulation_1"]
     assert (moved.accepted_version, moved.key_criteria, moved.scope) == (
         True,
         True,
@@ -433,6 +439,13 @@ def test_usdm_keeps_scoped_criteria_out_of_the_whole_study_population():
             (
                 ("Criteria_unscoped", {}),
                 ("Criteria_arm", {"applies_to_arm_uids": ["StudyArm_000001"]}),
+                (
+                    "Criteria_population",
+                    {
+                        "study_design_population_uids": ["StudyDesignPopulation_1"],
+                        "identifier": "IC-01",
+                    },
+                ),
             ),
             start=1,
         )
@@ -443,6 +456,9 @@ def test_usdm_keeps_scoped_criteria_out_of_the_whole_study_population():
     design = report["document"]["study"]["versions"][0]["studyDesigns"][0]
     by_label = {item["label"]: item for item in design["eligibilityCriteria"]}
     assert design["population"]["criterionIds"] == [by_label["Criteria_unscoped"]["id"]]
+    population = by_label["Criteria_population"]
+    assert population["identifier"] == "IC-01"
+    assert "StudyDesignPopulation_1" in json.dumps(population["extensionAttributes"])
     scoped = json.dumps(by_label["Criteria_arm"]["extensionAttributes"])
     assert "studyCriteriaScope" in scoped and "not-stated" in scoped
     assert "StudyArm_000001" in scoped
@@ -455,7 +471,8 @@ def test_usdm_keeps_scoped_criteria_out_of_the_whole_study_population():
         if issue["code"] == "USDM_SELECTION_SCOPE_NOT_STANDARD"
     ]
     assert [issue["sourcePath"] for issue in issues] == [
-        "studyCriteria/Criteria_arm/applies_to"
+        "studyCriteria/Criteria_arm/applies_to",
+        "studyCriteria/Criteria_population/applies_to",
     ]
 
 

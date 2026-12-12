@@ -23,7 +23,9 @@ def semantic_source(study_id=STUDY):
         "tenantId": TENANT,
         "studyId": STUDY,
         "claimCount": 1,
-        "claims": [{"claimId": FACT, "extensions": {"edcprotocoltoecrf/fact": carried}}],
+        "claims": [
+            {"claimId": FACT, "extensions": {"edcprotocoltoecrf/fact": carried}}
+        ],
     }
     package = {**content, "packageHash": f"sha256:{_stable_hash(content)}"}
     package_bytes = json.dumps(package).encode()

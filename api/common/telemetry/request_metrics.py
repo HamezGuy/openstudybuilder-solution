@@ -1,13 +1,14 @@
 import contextlib
 import json
 import logging
+import threading
 import time
 from collections.abc import Mapping
 from functools import wraps
 
 import opencensus.trace
 from neomodel.sync_.database import Database as NeomodelDatabase
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 from starlette.datastructures import MutableHeaders
 from starlette.responses import Response
 from starlette.types import Message
@@ -21,7 +22,7 @@ REQUEST_METRICS_HEADER_NAME = "X-Metrics"
 
 
 class RequestMetrics(BaseModel):
-    """Per-request metrics"""
+    """Per-request metrics, shared with the request's worker threads"""
 
     cypher_count: int = Field(
         0, alias="cypher.count", description="Number of Cypher queries executed"
@@ -37,6 +38,18 @@ class RequestMetrics(BaseModel):
         description="Walltime (in seconds) of the slowest Cypher query",
     )
 
+    _lock: threading.Lock = PrivateAttr(default_factory=threading.Lock)
+
+    def record_cypher_query(self, duration: float) -> None:
+        """Adds an executed Cypher query to the metrics, safely from any thread"""
+
+        with self._lock:
+            self.cypher_count += 1
+            self.cypher_times += duration
+
+            # find the slowest query of the request
+            self.cypher_slowest_time = max(self.cypher_slowest_time, duration)
+
 
 def init_request_metrics():
     """Initialize request metrics object in request context"""
@@ -49,7 +62,7 @@ def include_request_metrics(span: opencensus.trace.Span):
     """Adds request metrics to tracing Span"""
 
     if metrics := get_request_metrics():
-        for key, val in metrics.dict(by_alias=True, exclude_none=True).items():
+        for key, val in metrics.model_dump(by_alias=True, exclude_none=True).items():
             span.add_attribute(key, val)
 
 
@@ -89,23 +102,17 @@ def add_request_metrics_header(
 @contextlib.contextmanager
 def cypher_tracing(query: str, params: Mapping):
     """cypher query tracing and metrics to Opencensus"""
-    # update request metrics
-    if metrics := get_request_metrics():
-        metrics.cypher_count += 1
-        start_time = time.time()
+    metrics = get_request_metrics()
+    start_time = time.perf_counter()
 
-    with trace_block("neomodel.query") as span:
-        # run the query (or any wrapped code) as a distinct operation (logical tracing block == Span)
-        yield span
+    try:
+        with trace_block("neomodel.query") as span:
+            yield span
 
-    # update cypher query metrics of the request
-    if metrics:
-
-        delta_time = time.time() - start_time
-        metrics.cypher_times += delta_time
-
-        # find the slowest query of the request
-        metrics.cypher_slowest_time = max(metrics.cypher_slowest_time, delta_time)
+    finally:
+        # update cypher query metrics of the request, failed queries included
+        if metrics:
+            metrics.record_cypher_query(time.perf_counter() - start_time)
 
 
 def patch_neomodel_database():

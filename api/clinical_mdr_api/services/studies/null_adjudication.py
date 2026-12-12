@@ -1,7 +1,8 @@
 """Native identity comparison used only inside StudyService.patch's write lock."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from clinical_mdr_api.models.study_selections.duration import DurationJsonModel
 from clinical_mdr_api.models.study_selections.null_adjudication import (
@@ -91,7 +92,7 @@ _VALUE_NAMES = {
     "study_intervention": (
         "intervention_type_code",
         "add_on_to_existing_treatments",
-        "control_type_code",
+        "control_type_codes",
         "intervention_model_code",
         "is_trial_randomised",
         "stratification_factor",
@@ -233,9 +234,8 @@ def prepare_guarded_null_patch(
             raise NullAdjudicationConflict(
                 msg=f"NULL_ADJUDICATION_PRECONDITION_FAILED: {row.value_path}"
             )
-        empty_value = (
-            raw_value is None
-            or isinstance(raw_value, str | list | tuple | set | frozenset)
+        empty_value = raw_value is None or (
+            isinstance(raw_value, str | list | tuple | set | frozenset)
             and len(raw_value) == 0
         )
         if not empty_value or raw_companion is not None:

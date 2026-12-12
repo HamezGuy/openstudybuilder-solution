@@ -82,6 +82,8 @@ def test_source_timing_roundtrips_without_absolute_days_or_windows(timing):
         {"visit_number": float("nan")},
         {"is_global_anchor_visit": True},
         {"time_value": 0},
+        {"expected_time_value": 0},
+        {"visit_suffix": "A"},
         {"time_unit_uid": "Month"},
         {"time_reference": {"term_uid": "Anchor"}},
         {"min_visit_window_value": -9999},

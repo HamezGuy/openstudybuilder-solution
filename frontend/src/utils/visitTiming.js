@@ -38,6 +38,8 @@ export function prepareVisitTimingPayload(input) {
   for (const field of [
     'time_reference',
     'time_value',
+    'expected_time_value',
+    'visit_suffix',
     'time_unit_uid',
     'min_visit_window_value',
     'max_visit_window_value',

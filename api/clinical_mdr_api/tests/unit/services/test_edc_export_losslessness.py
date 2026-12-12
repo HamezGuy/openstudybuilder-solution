@@ -14,6 +14,7 @@ from clinical_mdr_api.services.integrations.edc_export import (
     EdcExportError,
     EdcExportService,
     _carrier_json,
+    _native_study_projection,
     _source_study_id,
 )
 from clinical_mdr_api.tests.unit.services.test_edc_study_exchange import exchange
@@ -24,6 +25,26 @@ def _service():
     service.census = []
     service.source_bundle_meta = {}
     return service
+
+
+@pytest.mark.parametrize(
+    "intervention,expected",
+    [
+        ({"control_type_code": {"name": "Archived"}}, "Archived"),
+        (
+            {"control_type_codes": [{"name": "Control A"}, {"name": "Control B"}]},
+            "Control A; Control B",
+        ),
+        ({"control_type_codes": [], "control_type_code": {"name": "Archived"}}, None),
+    ],
+)
+def test_selected_control_types_project_without_overwriting_explicit_empty_lists(
+    intervention, expected
+):
+    projected = _native_study_projection(
+        {"current_metadata": {"study_intervention": intervention}}
+    )
+    assert projected.get("control") == expected
 
 
 def test_compressed_carrier_restores_exact_json():

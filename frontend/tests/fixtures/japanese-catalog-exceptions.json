@@ -1,5 +1,8 @@
 {
   "identical": {
+    "study number help passes through the configured message or the localized default": [
+      "app:_help.StudyForm.number"
+    ],
     "acronyms, codes, null flavours and standard or product names": [
       "app:_global.oid",
       "app:_global.ok",

@@ -8,10 +8,12 @@ dependencies = [
 ]
 
 [tool.uv]
-# Security floors for transitive dependencies (pip-audit, 2026-09-30): lower
-# bounds, so a lock refresh cannot fall back to the vulnerable releases,
-# without declaring these as direct dependencies of this project.
+# Security floors for transitive dependencies: bound the resolver to fixed
+# versions without declaring these as direct dependencies of this project.
 constraint-dependencies = [
+    "werkzeug>=3.1.9",  # CVE-2026-102598
+    "certifi>=2026.10.19",  # PYSEC-2026-4320
+    "msgpack>=1.2.3",  # CVE-2026-114613
     "urllib3>=2.8.0",  # CVE-2026-97687, CVE-2026-97688, CVE-2026-97689
     "pip>=26.2",  # via pip-audit (pip-api)
 ]

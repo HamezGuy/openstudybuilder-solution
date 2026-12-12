@@ -9,7 +9,7 @@ and the test suites.
 
 | Directory | Purpose | Stack |
 |---|---|---|
-| `api/` | REST API. Hosts three FastAPI apps off one codebase: `clinical_mdr_api` (port 8000), `consumer_api` (8008), `extensions` (8009) | Python, FastAPI, Neo4j |
+| `api/` | REST API. Hosts FastAPI apps off one codebase: `clinical_mdr_api` (port 8000), `extensions` (8009). External read access: see the `consumer_sample` extension ([README](api/extensions/consumer_sample/README.md)) | Python, FastAPI, Neo4j |
 | `frontend/` | OpenStudyBuilder web application | Vue 3, Vite, npm |
 | `db/` | Neo4j database setup, initialisation, backup and restore | Docker, Python |
 | `db_schema_migration/` | Numbered schema migrations and data corrections | Python |
@@ -28,7 +28,7 @@ several components share is documented here and linked from there.
 ## AccuraTrial fork
 
 This checkout is the AccuraTrial fork of OpenStudyBuilder. It tracks upstream
-releases (currently **2.11.0**) and adds the platform integration described
+releases (currently **2.12.0**) and adds the platform integration described
 below. Upstream's component READMEs apply unchanged unless this section says
 otherwise.
 
@@ -39,8 +39,21 @@ because Command Center's delegated-capability check requires a `.../bin/python`
 PID 1, and it sets `UV_NO_DEV=1` so nothing syncs the dev group at runtime.
 Command Center's OpenStudyBuilder release tooling (schema upgrade, importer
 install, platform verification) still calls Pipenv; it must move to uv before a
-2.11 image is released through it. 2.11.0 also asks for migration 024 to be run
-again.
+2.12 image is released through it.
+
+Before upgrading an existing database, review the [2.12 release notes](CHANGELOG.md)
+and the [updated migration 024](db_schema_migration/migrations/migration_overview_024.md).
+The API now returns Activity Item Class `label`, takes multiple `control_type_codes`,
+and serves the topic code reference table through the consumer API.
+
+The fork keeps `NEO4J_MDR_AUTH_PASSWORD` as a build secret. Runtime uses
+`NEO4J_PASSWORD` and `OSB_NEO4J_DSN`. Standards Import defaults to that same
+database and requires the `Library.Import` role when RBAC is enabled. The
+delegated profile keeps this role disabled by default. To enable imports for
+delegated users, explicitly include it in `OIDC_ALLOWED_ROLES` alongside the
+other approved roles and have the issuer grant it to authorized users. Set
+`STANDARDS_IMPORT_STAGING_DSN` for a separate staging connection or
+`STANDARDS_IMPORT_ENABLED=false` to omit those routes from the main API.
 
 ### Command Center deployment
 
@@ -436,7 +449,6 @@ chat by entering its name, for example `/osb-summarize-pr`.
 | Skill | Use it for |
 |---|---|
 | `/osb-develop-main-api` | Implement or change endpoints in the main Clinical MDR API. |
-| `/osb-develop-consumer-api` | Implement or change Consumer API endpoints. |
 | `/osb-develop-extensions-api` | Implement or change Extensions API endpoints. |
 | `/osb-develop-frontend` | Implement or change the OpenStudyBuilder Vue frontend. |
 | `/osb-review-api` | Review API branch changes against `origin/main`. |
@@ -445,6 +457,7 @@ chat by entering its name, for example `/osb-summarize-pr`.
 | `/osb-summarize-pr-api` | Create a detailed PR description for changes under `api/`. |
 | `/osb-summarize-pr-frontend` | Create a detailed PR description for changes under `frontend/`. |
 | `/osb-neodash-ai-documentation` | Create NeoDash report documentation with annotated screenshots. |
+| `/osb-app-ai-documentation` | Draft User Guide content for the OSB web application with annotated, masked screenshots. |
 
 Skill and subagent definitions live in `.claude/skills/` and `.claude/agents/`
 at the repository root, so every command is available whichever component you

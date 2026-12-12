@@ -13,6 +13,8 @@ application that depends on enforce_visible_study is a study root, a source stud
 a child or a classified non-child, and every route with a child names its study.
 """
 
+from typing import ClassVar
+
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
@@ -43,20 +45,22 @@ _HANDLER_REACHED = "The handler ran."
 _NON_CHILD = [
     "adam_report",
     "consecutive_visit_group_uid",
+    "digest",
     "from_version",
     "new_order",
     "to_version",
     "ts_parameter_term_uid",
     "uid",
+    "visit_unit_id",
 ]
 
 
 class SyntheticUser:
     tenant_id = "tenant-synthetic"
-    study_ids = {_OWN}
+    study_ids: ClassVar[set[str]] = {_OWN}
     purpose = "interactive-domain-access"
-    capabilities = {"study:read", "study:write"}
-    roles = {"Study.Read", "Study.Write"}
+    capabilities = frozenset({"study:read", "study:write"})
+    roles: ClassVar[set[str]] = {"Study.Read", "Study.Write"}
 
 
 def _scope(uid):
@@ -125,7 +129,7 @@ def fixture_owner_queries(monkeypatch):
 
 
 class _RecordingMilestoneService:
-    calls: list = []
+    calls: ClassVar[list] = []
 
     def find_by_uid(self, *args, **kwargs):
         self.calls.append(("find_by_uid", args, kwargs))
@@ -219,6 +223,26 @@ def test_own_child_path_uid_reaches_the_handler(monkeypatch, client):
 # The dependency itself
 
 
+@pytest.mark.parametrize(
+    ("parameter", "child"),
+    [
+        ("study_auxiliary_device_uid", "StudyAuxiliaryDevice_000001"),
+        ("study_design_population_uid", "StudyDesignPopulation_000001"),
+    ],
+)
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
+def test_new_selection_routes_require_the_path_study_to_own_the_child(
+    monkeypatch, parameter, child, method
+):
+    request = _request({"study_uid": _OWN, parameter: child}, method)
+    monkeypatch.setattr(vis, "_study_child_owners", _owners({child: [_FOREIGN]}))
+    with pytest.raises(NotFoundException):
+        study_access.enforce_visible_study(request, _auth=None)
+
+    monkeypatch.setattr(vis, "_study_child_owners", _owners({child: [_OWN]}))
+    study_access.enforce_visible_study(request, _auth=None)
+
+
 def test_own_child_passes_with_exactly_one_owner_query(owner_queries):
     request = _request(
         {"study_uid": _OWN, "study_disease_milestone_uid": _MILESTONE}, "PATCH"
@@ -289,7 +313,7 @@ def test_non_child_path_parameters_cost_no_owner_query(monkeypatch, name):
 
 
 def test_the_child_and_non_child_tables_have_the_design_names():
-    assert len(study_access.CHILD_PATH_PARAMETERS) == 28
+    assert len(study_access.CHILD_PATH_PARAMETERS) == 30
     assert sorted(study_access.NON_CHILD_PATH_PARAMETERS) == _NON_CHILD
     classified = [
         study_access.STUDY_ROOT_PATH_PARAMETERS,
@@ -427,7 +451,7 @@ def test_strict_collection_route_with_path_parameters_is_refused():
 # that depends on enforce_visible_study is classified, and every route with a child
 # parameter names its study.
 
-# The seven routers that mount the dependency, the twelve modules that add their
+# The seven routers that mount the dependency, the fifteen modules that add their
 # routes to the study router (OSB_ISOLATION_DESIGN.md section 4.1) and the three
 # that add theirs to the studies router.
 _GUARDED_ROUTE_MODULES = {
@@ -441,7 +465,10 @@ _GUARDED_ROUTE_MODULES = {
     "clinical_mdr_api.routers.ctr_xml.ctr_xml",
     "clinical_mdr_api.routers.studies.study_activity_instructions",
     "clinical_mdr_api.routers.studies.study_activity_schedule",
+    "clinical_mdr_api.routers.studies.study_auxiliary_devices",
+    "clinical_mdr_api.routers.studies.study_comparison",
     "clinical_mdr_api.routers.studies.study_compound_dosing",
+    "clinical_mdr_api.routers.studies.study_design_populations",
     "clinical_mdr_api.routers.studies.study_design_cell",
     "clinical_mdr_api.routers.studies.study_design_classes",
     "clinical_mdr_api.routers.studies.study_disease_milestones",
@@ -507,8 +534,8 @@ def test_every_path_parameter_of_a_guarded_route_is_classified(guarded_routes):
 
 
 def test_the_guarded_path_parameters_are_the_design_names(guarded_routes):
-    """Section 4.1: study_uid, target_study_uid, study_source_uid, the 28 children
-    and the 7 non-children, and no other name."""
+    """Section 4.1: study_uid, target_study_uid, study_source_uid, the 30 children
+    and the 9 non-children, and no other name."""
     found = set().union(*(names for _route, names, _module in guarded_routes))
 
     assert found == (

@@ -74,7 +74,9 @@ const panels = {
   cohorts: panel(() => import('@/components/studies/StudyCohortsTable.vue')),
   epochs: panel(() => import('@/components/studies/StudyEpochTable.vue')),
   elements: panel(() => import('@/components/studies/StudyElementsTable.vue')),
-  visits: panel(() => import('@/components/studies/StudyVisitTable.vue')),
+  visits: panel(
+    () => import('@/components/studies/visits/StudyVisitTable.vue')
+  ),
   design_matrix: panel(
     () => import('@/components/studies/DesignMatrixTable.vue')
   ),

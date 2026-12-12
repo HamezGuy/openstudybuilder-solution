@@ -57,6 +57,18 @@ def test_native_population_criteria_sections_keep_taxonomy_order_repeats_units_a
     assert "M11_SPONSOR_SOURCE_UNAVAILABLE" in page.text_content()
 
 
+def test_population_specific_protocol_criterion_keeps_its_native_source(monkeypatch):
+    graph = m11_source_graph()
+    criterion = graph["criteria"][0]
+    criterion.identifier = "IC-01"
+    criterion.study_design_population_uids = ["StudyDesignPopulation_1"]
+    page = page_for(monkeypatch, m11_source_report(graph))
+    article = page.xpath("//article[@data-source-uid='Criterion_inc_second']")
+    assert len(article) == 1
+    assert "Age ≥ 0 years" in article[0].text_content()
+    assert "populations StudyDesignPopulation_1" in article[0].text_content()
+
+
 def test_native_three_arms_multiple_interventions_and_branch_keep_exact_dosing_scope(
     monkeypatch, mapped_source
 ):

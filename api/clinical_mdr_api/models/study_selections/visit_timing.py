@@ -77,6 +77,9 @@ def timing_is_repeating(value) -> bool:
 
 
 class VisitTimingInput(BaseModel):
+    # Source-relative untimed visits have an authored number independent of
+    # their order on the timeline and their unique visit number.
+    visit_number: float | None = None
     timing_mode: VisitTimingMode = VisitTimingMode.STANDARD
     untimed_timing: UntimedVisitTiming | None = None
 
@@ -119,6 +122,8 @@ class VisitTimingInput(BaseModel):
                 raise ValueError(f"{field} must be provided and finite")
         for field in (
             "time_value",
+            "expected_time_value",
+            "visit_suffix",
             "time_unit_uid",
             "time_reference",
             "min_visit_window_value",

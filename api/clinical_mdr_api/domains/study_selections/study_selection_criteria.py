@@ -32,6 +32,8 @@ class StudySelectionCriteriaVO:
     author_username: str | None = None
     # Authored arm, cohort and epoch applicability; empty means not authored.
     scope: StudySelectionScopeVO = field(default_factory=StudySelectionScopeVO)
+    study_design_population_uids: list[str] = field(default_factory=list)
+    identifier: str | None = None
 
     @classmethod
     def from_input_values(
@@ -49,6 +51,8 @@ class StudySelectionCriteriaVO:
         generate_uid_callback: Callable[[], str] = lambda: "",
         accepted_version: bool = False,
         scope: StudySelectionScopeVO | None = None,
+        study_design_population_uids: list[str] | None = None,
+        identifier: str | None = None,
     ):
         if study_selection_uid is None:
             study_selection_uid = generate_uid_callback()
@@ -70,6 +74,12 @@ class StudySelectionCriteriaVO:
             author_username=UserInfoService.get_author_username_from_id(author_id),
             accepted_version=accepted_version,
             scope=scope if scope is not None else StudySelectionScopeVO(),
+            study_design_population_uids=(
+                list(study_design_population_uids)
+                if study_design_population_uids
+                else []
+            ),
+            identifier=normalize_string(identifier),
         )
 
     def validate(
@@ -241,7 +251,7 @@ class StudySelectionCriteriaAR:
             selected_value,
             author_id=normalize_string(author_id),
             author_username=UserInfoService.get_author_username_from_id(author_id),
-            start_date=datetime.datetime.now(datetime.timezone.utc),
+            start_date=datetime.datetime.now(datetime.UTC),
         )
         # change the order
         # to do so, first filter on criteria selection with the same criteria type as the selected one

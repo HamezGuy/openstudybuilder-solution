@@ -41,6 +41,8 @@ CHILD_PATH_PARAMETERS = {
     "study_cohort_uid": "Study Cohort",
     "study_element_uid": "Study Element",
     "study_design_cell_uid": "Study Design Cell",
+    "study_design_population_uid": "Study Design Population",
+    "study_auxiliary_device_uid": "Study Auxiliary Device",
     "study_objective_uid": "Study Objective",
     "study_endpoint_uid": "Study Endpoint",
     "study_criteria_uid": "Study Criteria",
@@ -64,10 +66,13 @@ CHILD_PATH_PARAMETERS = {
 }
 # Path parameters that are not a study child: a visit group resolved inside the
 # study's visits, a CT term, a library tag, an ADaM report name, an order and
-# two version numbers.
+# two version numbers. The working projection also addresses a chunk by digest
+# and a visit by its source unit ID, both within the study's projection binding.
 NON_CHILD_PATH_PARAMETERS = frozenset(
     {
         "consecutive_visit_group_uid",
+        "digest",
+        "visit_unit_id",
         "ts_parameter_term_uid",
         "uid",
         "adam_report",

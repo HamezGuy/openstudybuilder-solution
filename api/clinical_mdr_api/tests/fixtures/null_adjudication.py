@@ -102,8 +102,6 @@ def authored_study(
         initial_study_population=population or deepcopy(_DEF_INITIAL_STUDY_POPULATION),
         initial_study_intervention=intervention
         or deepcopy(_DEF_INITIAL_STUDY_INTERVENTION),
-        study_title_exists_callback=lambda *_: False,
-        study_short_title_exists_callback=lambda *_: False,
         author_id="offline-author",
         is_subpart=parent is not None,
     )

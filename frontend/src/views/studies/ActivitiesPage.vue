@@ -29,13 +29,17 @@
         <v-window-item value="soa">
           <template v-if="activePanel === 'soa'">
             <WorkingSourceProjection
-              v-if="studiesGeneralStore.selectedStudy?.uid && !studiesGeneralStore.selectedStudyVersion"
+              v-if="
+                studiesGeneralStore.selectedStudy?.uid &&
+                !studiesGeneralStore.selectedStudyVersion
+              "
               schedule-only
               :study-uid="studiesGeneralStore.selectedStudy.uid"
             />
             <ScheduleOfActivities
               :key="`soa-${tabKeys.soa}`"
               :update="updateFlowchart"
+              @load-failed="soaOutdated = true"
             />
           </template>
         </v-window-item>
@@ -45,6 +49,7 @@
               ref="activitiesTable"
               :key="`activities-${tabKeys.activities}`"
               :update="updateActivitiesTable"
+              @activities-changed="onActivitiesChanged"
             />
           </template>
         </v-window-item>
@@ -101,6 +106,9 @@ const helpItems = [
 const showSoaSettings = ref(false)
 const updateActivitiesTable = ref(0)
 const activitiesTable = ref()
+const currentTab = ref(null)
+// A change on another tab or a failed load invalidates the next SoA view.
+const soaOutdated = ref(false)
 
 const lockSettings = computed(() => {
   if (
@@ -112,13 +120,27 @@ const lockSettings = computed(() => {
   return false
 })
 
-const onTabChanged = () => {
+// A change can be reported after the user already switched to the SoA tab (e.g. a delete still in flight)
+function onActivitiesChanged() {
+  if (currentTab.value === 'soa') {
+    updateFlowchart.value++
+  } else {
+    soaOutdated.value = true
+  }
+}
+
+const onTabChanged = (tab) => {
+  currentTab.value = tab
+  if (tab === 'soa' && soaOutdated.value) {
+    soaOutdated.value = false
+    updateFlowchart.value++
+  }
   if (localStorage.getItem('open-form')) {
     updateActivitiesTable.value++
   }
   studiesGeneralStore.getSoaPreferences()
   if (localStorage.getItem('refresh-activities')) {
-    activitiesTable.value.onStudyActivitiesUpdated()
+    activitiesTable.value?.onStudyActivitiesUpdated()
     localStorage.removeItem('refresh-activities')
   }
 }

@@ -106,15 +106,17 @@ class TracingMiddleware:
         request_body_size = 0
 
         async def _receive() -> Message:
-            """Saves the first portion of request body and counts the total size of response body"""
+            """Counts request bytes without retaining request content."""
 
             nonlocal request_body_size
 
             message = await receive()
 
-            if message.get("type") == "http.request":
-                if (body := message.get("body")) is not None:
-                    request_body_size += len(body)
+            if (
+                message.get("type") == "http.request"
+                and (body := message.get("body")) is not None
+            ):
+                request_body_size += len(body)
 
             return message
 
@@ -172,9 +174,8 @@ class TracingMiddleware:
     ) -> None:
         """Adds only the byte count; body content is never captured."""
 
-        if span := execution_context.get_current_span():
-            if request_size is not None:
-                span.add_attribute(COMMON_ATTRIBUTES["HTTP_REQUEST_SIZE"], request_size)
+        if request_size is not None and (span := execution_context.get_current_span()):
+            span.add_attribute(COMMON_ATTRIBUTES["HTTP_REQUEST_SIZE"], request_size)
 
     @staticmethod
     def add_attributes_from_response(
@@ -254,7 +255,7 @@ class TracingMiddleware:
         response: Response | Message,
         expose_header: bool = False,
         span: Span | None = None,
-        flags: int | float | None = None,
+        flags: float | None = None,
     ) -> None:
         """Add trace id either from trace context or `traceparent` request header to `traceresponse` response header.
 

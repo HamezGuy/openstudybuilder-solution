@@ -65,6 +65,15 @@ services:
       TRACING_ENABLED: "${TRACING_ENABLED:-}"
       APPLICATIONINSIGHTS_CONNECTION_STRING: "${APPLICATIONINSIGHTS_CONNECTION_STRING:-}"
       UVICORN_LOG_CONFIG: "${UVICORN_LOG_CONFIG:-}"
+      # Standards Import uses the MDR connection unless a staging DSN is provided.
+      # Leave the latter unset to use the application's NEO4J_DSN fallback.
+      STANDARDS_IMPORT_ENABLED: "${STANDARDS_IMPORT_ENABLED:-true}"
+      STANDARDS_IMPORT_STAGING_DSN:
+      OIDC_ALLOWED_ROLES:
+      MAX_PACKAGE_FILE_BYTES: "${MAX_PACKAGE_FILE_BYTES:-67108864}"
+      STAGING_BATCH_SIZE: "${STAGING_BATCH_SIZE:-1000}"
+      JOB_STALE_AFTER_SECONDS: "${JOB_STALE_AFTER_SECONDS:-14400}"
+      STANDARDS_IMPORT_CDISC_API_BASE_URL: "${STANDARDS_IMPORT_CDISC_API_BASE_URL:-https://library.cdisc.org/api}"
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8000}:8000"
 
@@ -112,8 +121,6 @@ services:
       args:
         TARGET: ${BUILD_TARGET:-dev}
         UID: ${UID:-1000}
-    environment:
-      EXPIRED_ACCESS_TOKEN: "${EXPIRED_ACCESS_TOKEN:-}"
     image: ${DEV_IMAGE:-}
     profiles: ["dev"]
     user: ${UID:-1000}
@@ -133,6 +140,9 @@ services:
       - type: bind
         source: ./extensions/reports
         target: /app/extensions/reports
+      - type: bind
+        source: ./standards_import/reports
+        target: /app/standards_import/reports
       - type: bind
         source: ./extensions/openapi.json
         target: /app/extensions/openapi.json

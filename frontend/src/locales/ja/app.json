@@ -65,9 +65,6 @@
     "user_defined_template": "ユーザー定義テンプレート",
     "pre_instance_template": "事前インスタンス化されたテンプレート",
     "user": "ユーザー",
-    "verify_syntax": "構文を検証",
-    "valid_syntax": "構文に問題はありません",
-    "invalid_syntax": "構文に誤りがあります",
     "summary": "概要",
     "title": "タイトル",
     "yes": "はい",
@@ -217,7 +214,10 @@
     "required": "（必須）",
     "feature": "機能",
     "comments": "コメント",
-    "start_typing": "入力を開始…"
+    "start_typing": "入力を開始…",
+    "discard_changes": "変更を破棄",
+    "show": "表示",
+    "hide": "非表示"
   },
   "_errors": {
     "general": "エラーが発生しました。しばらくしてからもう一度お試しください。",
@@ -232,7 +232,8 @@
     "select_at_least_one": "値または欠測理由を選択してください",
     "no_parameter_values_selected": "値が選択されていません",
     "identical_name": "センテンスケース名は、大文字・小文字の違いを除いて名称と同じにしてください",
-    "uppercase_alphanumeric": "この項目には、スペースや特殊文字を含まない大文字の英字と数字のみを入力してください"
+    "uppercase_alphanumeric": "この項目には、スペースや特殊文字を含まない大文字の英字と数字のみを入力してください",
+    "timing_or_expected_timing": "タイミングと予定タイミングのいずれか一方のみを入力してください。"
   },
   "_help": {
     "ActivityInstanceClassForm": {
@@ -243,12 +244,12 @@
     },
     "ActivityItemClassForm": {
       "name": "活動項目クラスの名称を入力してください。",
-      "display_name": "活動項目クラスの表示名を入力してください。",
       "order": "活動項目クラスの表示順序を入力してください。",
       "role": "活動項目クラスの変数の役割を選択してください。",
       "data_type": "活動項目クラスのデータ型を選択してください。",
       "nci_concept_id": "活動項目クラスに関連付けるNCIコンセプトIDを入力してください。",
-      "definition": "活動項目クラスの定義を自由記述で入力してください。"
+      "definition": "活動項目クラスの定義を自由記述で入力してください。",
+      "label": "活動項目クラスのラベルを入力してください。"
     },
     "CRFCollections": {
       "name": "アプリケーションの各所に表示される、コレクションの名称を入力します（必須項目）。",
@@ -541,11 +542,11 @@
       "definition": "用語の説明です。"
     },
     "UnitForm": {
-      "convertible_unit": "単位を換算できる場合はスイッチをオンにします。例えば、mmはcmやメートルに換算できますが、単位pHは換算できません。",
+      "convertible_unit": "単位を換算できる場合はチェックを入れます。例えば、mmはcmやメートルに換算できますが、単位pHは換算できません。",
       "ucum_unit": "ドロップダウンからUCUMの対応する単位を選択します。構文規則については<a href='https://ucum.org/ucum.html.' target='_blank'>[構文規則]<a>を参照してください。",
-      "display_unit": "この単位を表示単位として使用する場合（出力にこの単位で表示する場合）はスイッチをオンにします。",
-      "master_unit": "この単位が単位の次元の基準単位である場合はスイッチをオンにします。すべての単位は基準単位を介して換算されます。例えば、長さの基準単位がm（メートル）の場合、cmをmmに換算するには、まず「基準単位への換算係数」を使ってcmをメートルに換算し、次にmmに換算します。基準単位は通常、その単位の次元で最初に作成する単位で、基準単位は1つしか設定できません。どの単位を基準単位にしてもかまいません。",
-      "us_unit": "米国慣用単位である場合はスイッチをオンにします。",
+      "display_unit": "この単位を表示単位として使用する場合（出力にこの単位で表示する場合）はチェックを入れます。",
+      "master_unit": "選択した次元の基準単位です。次元内で最初に作成した単位が自動的に基準単位になります。すべての単位は基準単位を介して換算されます。例えば、長さの基準単位がm（メートル）の場合、cmをmmに換算するには、まず「基準単位への換算係数」を使ってcmをメートルに換算し、次にmmに換算します。基準単位は通常、その単位の次元で最初に作成する単位で、基準単位は1つしか設定できません。どの単位を基準単位にしてもかまいません。",
+      "us_unit": "米国慣用単位である場合はチェックを入れます。",
       "dimension": "単位が属する単位の次元を選択します。同じ単位の次元に属する単位どうしは、定義した換算係数を使って互いに換算できます（「換算可能な単位」がオフの場合を除く）。例えば、cmとmmは単位の次元「length」に属し、互いに換算できます。次元の名称はシステムでは使用されませんが、意味のわかる名称にしてください。",
       "molecular_weight": "単位に「mol」が含まれる場合（例：mmol/L）は換算に分子量が必要なため、スイッチをオンにします。それ以外の場合はオフにします。",
       "conversion_factor": "定義する単位から基準単位への換算係数です。単純な単位換算はすべて基準単位を介して行われます。"
@@ -558,8 +559,9 @@
       "project_name": "選択したプロジェクトに基づいて自動入力されます。",
       "brand_name": "選択したプロジェクトに基づいて自動入力されます（販売名がある場合のみ）。",
       "study_id": "この試験に対して生成されるID",
-      "number": "{length}桁の試験番号を入力してください。",
-      "acronym": "任意の自由記述項目です（ただし、初期の計画段階で試験番号の代わりに使用する場合は必須です）。"
+      "number": "{msg}",
+      "acronym": "任意の自由記述項目です（ただし、初期の計画段階で試験番号の代わりに使用する場合は必須です）。",
+      "number_default": "試験番号を入力してください。"
     },
     "NullFlavorSelect": {
       "label": "値が欠測している場合は、理由（Null Flavor）を選択してください。"
@@ -630,10 +632,10 @@
       "element": "化合物を使用する試験要素を選択してください。",
       "compound": "選択した試験要素で使用する化合物を選択します（必須）。選択後に概要が表示されます。",
       "dose_value": "用量を選択します（任意）。",
-      "free_text_dose_value": "この試験に限り自由記述で定義する用量です（任意）。ライブラリの用量の代わりに使用します。入力するには、上の「自由記述」を選択してください。両者は同時に指定できません。",
+      "free_text_dose_value": "この試験に限り自由記述で定義する用量です（任意）。ライブラリの用量の代わりに使用します。入力するには、上の「試験固有（自由記述）」を選択してください。複数の用量の入力元を同時に指定することはできません。",
       "dose_frequency": "ドロップダウンから値を選択してください。例：1日1回（Daily）。医薬品で定義された投与頻度が最初に表示され、その後に投与頻度のコードリストの残りの用語が表示されます。",
-      "free_text_dose_frequency": "ライブラリにまったく存在しない投与頻度について、この試験に限り自由記述で定義する投与頻度です（任意）。入力するには、上の「自由記述」を選択してください。両者は同時に指定できません。",
-      "dose_collection_activity_instance": "この化合物の用量の収集に使用する試験活動インスタンスを選択します（任意）。"
+      "dose_collection_activity_instance": "この化合物の用量の収集に使用する試験活動インスタンスを選択します（任意）。",
+      "library_unit_dose_value": "この試験に限り、ライブラリの用量単位と数値の組み合わせで入力する用量です（任意）。上の「試験固有（ライブラリの単位を使用）」を選択してください。「5 mg」などの自由記述の用量として保存されます。"
     },
     "StudyObjectiveTable": {
       "general": "必要な目的を追加するには、（メニューの下にある）「追加」ボタンを使用してください。目的は、標準テンプレートを基にするか、他の試験から選択するか、一から作成できます。一部の目的には、オレンジ色のテキスト（パラメーターのラベル）または緑色のテキスト（パラメーター値）で強調表示されたパラメーターが含まれています。表で編集可能な各目的の横にある「編集」ボタンを使用して、これらのパラメーターに新しい値を選択するか、パラメーターを省略できます。"
@@ -1065,7 +1067,8 @@
       "instances_actions": "この表には、試験活動とそのインスタンスが一覧表示されます。各行には、1つの活動とそれにリンクされた1つの活動インスタンスが表示されます。活動が複数のインスタンスにリンクされている場合は、インスタンスごとに別の行として複数行に表示されます。「状態／操作」列には、活動または活動インスタンスの状態、または必要な操作が表示されます。状態／操作には次の6種類があります。<br/>1）Review not needed（レビュー不要）<br/>2）Review needed（レビューが必要）<br/>3）Reviewed（レビュー済み）<br/>4）Add instance（インスタンスを追加）<br/>5）Remove instance（インスタンスを削除）<br/>6）Not applicable（該当なし）<br/>「Review not needed」の場合、ユーザーの操作は必要ありません。これは必須の活動インスタンスに固有の状態で、そのインスタンスが活動に必須であり、削除されることを想定していないことを示します。活動と活動インスタンスのペアに「Review not needed」の状態が表示されている場合、「レビュー済み」チェックボックスには自動的にチェックが入ります。「Review needed」の状態の行には、ユーザーの対応が必要です。活動と活動インスタンスのペアが試験の要件を満たしているかどうかを確認してください。活動インスタンスを別のインスタンスに変更するか、活動を別の活動インスタンスにリンクする必要がある場合があります。必要な変更を行った後、「Review needed」の状態の各行で「レビュー済み」チェックボックスを選択すると、状態が「Reviewed」に変わります。「Add instance」の状態／操作は、どの活動インスタンスにもリンクされていない活動の行に表示されます。この場合、まず活動とインスタンスの関係を作成する必要があるため、「レビュー済み」チェックボックスは選択できません。「Remove instance」は、複数のインスタンスが許可されていない活動に表示されます。このような活動は、試験レベルで1つのインスタンスとしかペアにできません。3点アイコンをクリックして「活動とインスタンスの関係を削除」を選択し、不要な活動と活動インスタンスのペアを削除してください。「Not applicable」は、どのインスタンスにもリンクされることを想定しておらず、「データ収集」の属性が「いいえ」に設定されている活動の状態です。ユーザーの操作は必要ありません。「Not applicable」の状態の活動では、「レビュー済み」チェックボックスにチェックを入れることはできません。なお、「Reviewed」および「Review not needed」の状態の行では、「レビュー済み」チェックボックスのチェックを外すことができます。チェックを外すと、状態／操作は「Review needed」に変わります。",
       "instances_ellipsis": "活動の左にある3点アイコンから、次のオプションを使用できます。<br/>1）活動とインスタンスの関係を編集<br/>2）活動とインスタンスの関係を削除<br/>3）インスタンスを新しいバージョンに更新<br/>「編集」オプションでは、活動と活動インスタンスの関係を変更できます。新しい関係（活動インスタンス）を追加することもできます。インスタンスを追加または編集する際に、選択したインスタンスのデータ提供者（データの由来とデータ型を含む）、重要度、ベースラインフラグを指定できます。これらの変更は表の編集モードでも行えます。表をこのモードで開くには、鉛筆アイコンをクリックします。「削除」オプションでは、不要な活動と活動インスタンスのペアを表から削除します。「インスタンスを新しいバージョンに更新」オプションでは、インスタンスをOpenStudyBuilderライブラリで利用可能な最新バージョンに更新します。試験で使用している活動インスタンスがライブラリで更新されると、活動の行の左に赤い感嘆符アイコンが表示されて通知されます。その場合は「インスタンスを新しいバージョンに更新」オプションが使用可能になります。それ以外の場合、このオプションは使用できません。インスタンスを最新バージョンに更新すると、赤い感嘆符アイコンは消えます。更新を拒否してインスタンスをそのまま維持した場合、赤いアイコンは黄色の感嘆符アイコンに置き換わります。",
       "instances_exclamation": "「すべて」ボタンと、赤および黄色の感嘆符ボタンは、ページ中央の表のすぐ上にあります。既定では、表にはすべてのインスタンスが表示されます（「すべて」ボタンがオン）。ライブラリで新しいバージョンに更新された試験のインスタンスを確認するには、赤い感嘆符のボタンを選択して表を絞り込みます。ライブラリで更新されたものの、ユーザーが更新を拒否したインスタンス（そのまま維持されたインスタンス）を表示するには、黄色の感嘆符のボタンを選択します。",
-      "instances_updates": "「活動インスタンスの更新をレビュー」ボタンをクリックすると、更新されたインスタンスのうち、受け入れるか拒否するかの判断が必要なものをすべて表示する表が開きます。これらをレビューし、まとめて対応できます。なお、廃止されたインスタンスはこの表に表示されません。"
+      "instances_updates": "「活動インスタンスの更新をレビュー」ボタンをクリックすると、更新されたインスタンスのうち、受け入れるか拒否するかの判断が必要なものをすべて表示する表が開きます。これらをレビューし、まとめて対応できます。なお、廃止されたインスタンスはこの表に表示されません。",
+      "auxiliary_devices": "「補助機器」タブには、血糖測定器、持続血糖測定器（CGM）、DXAスキャナーなど、試験でのデータ収集に使用する機器が表示されます。各機器はライブラリ内の治験依頼者のコードリスト「機器の定義」（DEVICE_DEF）の用語で、SDTMアルゴリズムも登録されています。<br/> ＋ボタンをクリックしてリストから機器を選択すると、提出値、名称、定義、アルゴリズムが読み取り専用で表示されます。同じ機器を複数回追加することはできません。<br/> 行の三点メニューから機器の削除や履歴の確認ができます。「内容を並べ替え」をオンにすると、行をドラッグして順序を変更できます。<br/> 機器の名称やアルゴリズムを変更するには、ライブラリ内の用語を編集してください。ロック済みの試験バージョンは読み取り専用です。"
     },
     "DataSupplierView": {
       "DataSupplierTable": {
@@ -1083,6 +1086,11 @@
         "origin_source": "<b>Clinical Data Sponsor</b>：治験依頼者が記録したデータ（例：導出データ）。<b>Investigator</b>：治験責任医師が報告したデータ。<b>Study Subject</b>：参加者が報告したデータ。<b>Vendor</b>：ベンダーが報告したデータ。",
         "origin_type": "<b>Assigned Value</b>：評価者の個別の判断によって決定されたデータ、コーディング処理の一部として付与されたコード化用語、またはデータセットを完成させるために参加者に関連するデータ値とは無関係に設定された値のいずれかです。<b>Collected Value</b>：人が実際に観察して記録した値、または機器によって取得された値です。収集した記載を同義の統制用語に変換した場合も、種類はCollectedのままです。<b>Copied value</b>：ある情報源から別の情報源へ直接転記された値です。軽微な書式変更や名称変更を伴う場合がありますが、大きな計算や導出は伴いません。元の意味が保たれ、トレーサビリティを確保できます。<b>Derived value</b>：アルゴリズムまたは再現可能な規則によって計算され、データセット内のデータ値や外部から提供されたデータ値などの他のデータ値に依存する値です。導出値に使用したアルゴリズムまたは規則の記録にはMethodDefを使用する必要があります。<b>Not available</b>：由来が利用できず、特定できない場合に使用します。治験依頼者は、レビュー担当者の役に立つ追加の詳細をデータ定義ファイルのコメント欄に記載してください。<b>Other</b>：他のどの選択肢も適さない場合に使用します。"
       }
+    },
+    "StudyAgeRulesForm": {
+      "general": "このセクションでは、試験の年齢規則を定義します。",
+      "age_at_baseline_rule": "この試験の参加者のベースライン時年齢の算出規則を選択してください。",
+      "age_group_rule": "この試験の参加者の年齢区分を定義する規則を選択してください。"
     }
   },
   "NotificationPanel": {
@@ -1267,7 +1275,8 @@
       "activities_subgroups": "活動サブグループ",
       "activities_groups": "活動グループ",
       "data_suppliers": "データ提供者",
-      "template_study": "テンプレート試験"
+      "template_study": "テンプレート試験",
+      "import": "インポート"
     },
     "study": {
       "about": "試験について",
@@ -1361,7 +1370,9 @@
       "disease_milestones": "疾患マイルストーン",
       "data_specifications": "データ仕様",
       "usdm": "USDM",
-      "ichm11": "ICH M11"
+      "ichm11": "ICH M11",
+      "age_rules": "年齢規則",
+      "study_comparison": "バージョンを比較"
     },
     "admin": {
       "announcements": "システムのお知らせ",
@@ -1369,7 +1380,8 @@
       "complexity_burdens": "複雑さと負担",
       "data_completeness_tags": "データ完全性タグ",
       "odm_vendor_extensions": "ODMベンダー拡張",
-      "global_preferences": "全体設定"
+      "global_preferences": "全体設定",
+      "standards_import_config": "標準のインポート設定"
     }
   },
   "StudyDataSuppliers": {
@@ -1547,9 +1559,6 @@
     "name": "評価項目テンプレート",
     "add_success": "評価項目テンプレートを追加しました",
     "update_success": "評価項目テンプレートを更新しました",
-    "verify_syntax": "構文を検証",
-    "valid_syntax": "構文に問題はありません",
-    "invalid_syntax": "構文に誤りがあります",
     "endpoint_category": "評価項目のカテゴリー",
     "endpoint_sub_category": "評価項目のサブカテゴリー"
   },
@@ -1615,10 +1624,7 @@
     "edit_title": "評価時期テンプレートを編集",
     "name": "テンプレート",
     "add_success": "評価時期テンプレートを追加しました",
-    "update_success": "評価時期テンプレートを更新しました",
-    "verify_syntax": "構文を検証",
-    "valid_syntax": "構文に問題はありません",
-    "invalid_syntax": "構文に誤りがあります"
+    "update_success": "評価時期テンプレートを更新しました"
   },
   "HistoryTable": {
     "title": "履歴：",
@@ -1843,7 +1849,8 @@
     "one_of_two_error_message": "試験番号または試験略称のいずれかを入力してください。",
     "study_activity_warning_title": "試験活動をコピーしますか？",
     "study_activity_warning_msg": "試験活動もコピーする場合は、試験活動をコピーするまで試験構造を変更しないでください。",
-    "study_activity_warning_agree": "了解しました"
+    "study_activity_warning_agree": "了解しました",
+    "number_format_error": "試験番号が設定された書式と一致しません。"
   },
   "StudyDefineForm": {
     "title": "試験の種類の情報を追加・編集",
@@ -1860,7 +1867,9 @@
     "post_auth_safety_indicator": "製造販売後安全性試験の該当有無",
     "confirmed_resp_min_duration": "確定奏効の最短期間",
     "development_stage": "開発段階",
-    "none": "NONE"
+    "none": "NONE",
+    "migrated_study_indicator": "MMAから移行済み",
+    "migrated_study_comment": "移行時のコメント"
   },
   "StudyProperties": {
     "study_type": "試験の種類",
@@ -2251,7 +2260,9 @@
     "show_all": "すべての基準を表示",
     "hide_all": "基準の詳細を非表示",
     "title_with_study": "試験対象集団（{study}）",
-    "criteria_details": "基準の詳細"
+    "criteria_details": "基準の詳細",
+    "tab_general": "対象集団の基本属性",
+    "tab_design_population": "試験デザイン上の対象集団"
   },
   "StudyPopulationSummary": {
     "info_column": "試験対象集団の情報",
@@ -2373,23 +2384,21 @@
     "compound_name": "化合物名",
     "compound_alias_name": "化合物の別名",
     "dose_value": "用量",
-    "dose_value_source": "用量の入力元",
-    "dose_value_from_library": "ライブラリ",
-    "dose_value_free_text": "自由記述",
-    "free_text_dose_value": "用量（自由記述）",
+    "dose_value_source": "入力元",
+    "dose_value_from_library": "ライブラリから選択",
+    "free_text_dose_value": "用量（試験固有、自由記述）",
     "composition": "組成",
     "dose_frequency": "投与頻度",
-    "dose_frequency_source": "投与頻度の入力元",
-    "dose_frequency_from_library": "ライブラリ",
-    "dose_frequency_free_text": "自由記述",
-    "free_text_dose_frequency": "投与頻度（自由記述）",
     "medicinal_product_frequencies_header": "医薬品の投与頻度",
     "other_frequencies_header": "その他の投与頻度",
     "dose_collection_activity_instance": "用量収集用の活動インスタンス",
     "add_success": "試験化合物の投与を追加しました",
     "update_success": "試験化合物の投与を更新しました",
     "no_product_name": "製品名なし",
-    "active_substance": "有効成分"
+    "active_substance": "有効成分",
+    "dose_value_study_specific_library_unit": "試験固有（ライブラリの単位を使用）",
+    "dose_value_study_specific_free_text": "試験固有（自由記述）",
+    "library_unit_dose_value": "用量（試験固有、ライブラリの単位を使用）"
   },
   "InterventionOverview": {
     "no_intervention_selected": "試験化合物が選択されていません。",
@@ -2882,7 +2891,8 @@
     "subject_trial_status": "参加者の試験状態",
     "added_date": "追加日",
     "removed_date": "削除日",
-    "show_removed": "削除された用語を表示"
+    "show_removed": "削除された用語を表示",
+    "ordinal": "順序番号"
   },
   "TermsView": {
     "codelist_names": "コードリスト名",
@@ -2955,7 +2965,8 @@
     "add_child": "子用語を追加",
     "remove_parent": "この親用語を削除",
     "remove_child": "この子用語を削除",
-    "add_to_codelists": "この用語を他のコードリストに追加"
+    "add_to_codelists": "この用語を他のコードリストに追加",
+    "algorithm": "アルゴリズム"
   },
   "CodelistTermOrderSubmvalForm": {
     "order_and_submval_edit": "順序・提出値を編集",
@@ -2995,7 +3006,9 @@
     "concept_id": "コンセプトID",
     "sponsor_name": "治験依頼者の推奨名称",
     "no_selection": "追加する用語を1つ以上選択してください",
-    "order_and_submval_label": "用語の順序と提出値を入力"
+    "order_and_submval_label": "用語の順序と提出値を入力",
+    "algorithm": "アルゴリズム",
+    "submission_value_in_use": "次の提出値は他の用語ですでに使用されています。\n{usages}\nこのまま続行しますか？"
   },
   "CodelistAddPairedForm": {
     "title": "ペアのコードリストを追加",
@@ -3059,7 +3072,6 @@
     "convertible_unit": "換算可能な単位",
     "display_unit": "表示単位",
     "master_unit": "基準単位",
-    "master_unit_exists": "この次元にはすでに基準単位があります。",
     "us_unit": "米国慣用単位",
     "dimension": "次元",
     "add_success": "単位を追加しました",
@@ -3068,7 +3080,9 @@
     "conversion_factor": "基準単位への換算係数",
     "reason_for_change": "変更理由",
     "complex_conversion": "複雑な単位換算を使用",
-    "molecular_weight_confirm": "「分子量を使用」をオンにし忘れていませんか？<br>このまま送信する場合は「続行」をクリックしてください。"
+    "molecular_weight_confirm": "「分子量を使用」をオンにし忘れていませんか？<br>このまま送信する場合は「続行」をクリックしてください。",
+    "created_as_master_unit": "選択した次元には基準単位がないため、この単位が基準単位になります。",
+    "dimension_locked": "承認後は単位の次元を変更できません。"
   },
   "UCUMUnitField": {
     "label": "UCUM単位"
@@ -3084,7 +3098,8 @@
     "tab3_title": "項目グループ",
     "tab4_title": "項目",
     "tab5_title": "CRFツリー",
-    "tab6_title": "CRFの表示"
+    "tab6_title": "CRFの表示",
+    "tab7_title": "CRF比較"
   },
   "CRFFormTable": {
     "repeating": "繰り返し",
@@ -3412,7 +3427,13 @@
     "update_version_successful": "基準のバージョンを更新しました",
     "criteria_length_warning": "データセットで提出できるのは、基準の最初の200文字のみです。最初の200文字が2つ以上の基準で同じにならないようにしてください。",
     "key_criteria_of": "主要な基準（基準{order}）",
-    "update_version_message": "基になるテンプレートが更新されました。\n旧バージョン：{oldVersion}\n新しいバージョン：{newVersion}"
+    "update_version_message": "基になるテンプレートが更新されました。\n旧バージョン：{oldVersion}\n新しいバージョン：{newVersion}",
+    "criteria_id": "基準ID",
+    "criteria_id_placeholder": "例：IC-01",
+    "study_design_population": "グループID（試験デザイン上の対象集団）",
+    "assign_population": "試験デザイン上の対象集団を割り当て",
+    "remove_population": "試験デザイン上の対象集団の割り当てを解除",
+    "population_updated": "試験デザイン上の対象集団を更新しました。"
   },
   "EligibilityCriteriaForm": {
     "add_inclusion_criteria": "選択基準を追加",
@@ -3444,12 +3465,14 @@
     "add_criteria": "基準を追加",
     "no_template_error": "基準のテンプレートが選択されていません",
     "no_criteria_error": "基準が選択されていません",
-    "add_title": "{criteriaType}を追加"
+    "add_title": "{criteriaType}を追加",
+    "criteria_id": "基準ID"
   },
   "EligibilityCriteriaEditForm": {
     "title": "試験の基準を編集",
     "key_criteria": "主要な基準",
-    "update_success": "試験の基準を更新しました"
+    "update_success": "試験の基準を更新しました",
+    "criteria_id": "基準ID"
   },
   "CtPackagesHistoryView": {
     "title": "統制用語パッケージの履歴"
@@ -3558,8 +3581,6 @@
     "visit_win_unit_uid": "単位UID",
     "visit_details": "来院の追加情報",
     "visit_description": "来院の説明",
-    "visit_notes": "来院の注記（フローチャートの脚注）",
-    "visit_notes_short": "来院の注記",
     "visit_start_rule": "来院の開始規則",
     "visit_stop_rule": "来院の終了規則",
     "modified_user": "更新者",
@@ -3612,7 +3633,6 @@
     "visit_class": "来院クラス",
     "visit_sub_class": "来院サブクラス",
     "visit_group": "来院グループ",
-    "special_visit": "特別来院",
     "existing_visits": "既存の来院",
     "names_and_timing": "名称とタイミング",
     "no_visit_available": "このエポックには来院がありません",
@@ -3620,7 +3640,23 @@
     "visit_number_uniqueness_warning": "一意の来院名と来院番号を入力してください。新しく作成する手動定義の来院が、定義済みの来院名と来院番号を反映した正しい時系列順に配置されていることを確認してください。",
     "visit_window_alert": "<strong>最初の来院</strong>で選択した<strong>来院許容期間の単位</strong>（日／週）は以降のすべての来院に適用され、<strong>すべての来院を削除</strong>しない限り、後から<strong>変更できません</strong>。単位を変更するには、最初の来院を残して<strong>以降の来院をすべて削除</strong>し、単位を更新してから<strong>残りの来院を再度設定</strong>する必要があります。",
     "existing_visit_timing": "{visit}：{timing}",
-    "study_visit_named": "試験来院：{name}"
+    "study_visit_named": "試験来院：{name}",
+    "unsaved_changes": "この来院には未保存の変更があります。",
+    "expected_timing": "予定タイミング",
+    "show_visit_in_protocol": "治験実施計画書に来院を表示",
+    "no_visits_title": "来院がまだ追加されていません",
+    "no_visits_text": "試験に来院がまだ追加されていません。ボタンをクリックして最初の来院を追加してください。",
+    "global_anchor_visit_disabled_hint": "この試験では、別の来院がすでに試験全体の基準来院に設定されています。",
+    "visit_group_placeholder": "選択してください",
+    "visit_suffix": "来院の接尾辞",
+    "visit_suffix_hint": "例：D1、a",
+    "visit_suffix_placeholder": "接尾辞を入力",
+    "manually_defined_visit_hint": "来院を手動で定義して追加すると、後続の来院名や番号は変わりません。",
+    "technical_visit": "システム用の来院（{visit_type}）",
+    "section_grouping": "来院のグループ化",
+    "section_definition": "来院の定義",
+    "section_timing": "タイミング",
+    "section_naming": "来院の命名"
   },
   "StudyVisitDuplicate": {
     "time_value": "タイミング",
@@ -3852,7 +3888,14 @@
     "add_visit": "来院を追加",
     "save_visit": "来院を保存",
     "cancel_editing": "編集をキャンセル",
-    "visit_window_unit": "来院許容期間（単位）"
+    "visit_window_unit": "来院許容期間（単位）",
+    "settings": "設定",
+    "confirm_delete": "来院「{visit}」を削除します。",
+    "visits_saved": "試験の来院を{count}件保存しました。",
+    "timing_single_visit_hint": "タイミングを変更すると来院順が変わる場合があるため、一度に変更できるのは1件の来院のみです。",
+    "timeline_view": "タイムライン表示",
+    "table_view": "テーブル表示",
+    "drag_to_reorder": "ドラッグして並べ替え"
   },
   "GroupStudyVisits": {
     "title": "選択した来院をグループ化",
@@ -4014,7 +4057,36 @@
     "soa_settings_message": "ここでの変更は、詳細、治験実施計画書、運用の各活動スケジュールに適用されます。",
     "split_info_1": "治験実施計画書の文書内でSoAを分割する位置を選択してください。",
     "split_info_2": "選択した来院は、治験実施計画書の新しいSoA表で最初の来院として表示されます。",
-    "go_to_split": "「{visit}」へ移動"
+    "go_to_split": "「{visit}」へ移動",
+    "manage_footnotes": "脚注を管理",
+    "no_footnotes": "この表にはまだ脚注がありません。",
+    "no_footnote_items": "まだどの要素にも関連付けられていません。",
+    "footnote_parameters_not_set": "この脚注はテンプレートです。パラメータが選択されていません。",
+    "no_standard_footnotes": "選択できるライブラリの脚注がありません。",
+    "footnotes": "脚注",
+    "footnote_add": "脚注を追加",
+    "create_new_footnote": "＋ 脚注を新規作成",
+    "create_footnote": "脚注を作成",
+    "select_from_standards": "ライブラリから選択",
+    "select_from_studies": "他の試験から選択",
+    "create_from_scratch": "一から作成",
+    "footnote_text_placeholder": "脚注を入力してください。[ を入力するとパラメータを挿入できます。",
+    "footnote_type_missing": "脚注の種類「{type}」が見つからないため、脚注を作成できませんでした。",
+    "no_matching_standard_footnotes": "検索条件に一致するライブラリの脚注がありません。",
+    "select_study_for_footnotes": "脚注を表示するには試験を選択してください。",
+    "no_study_footnotes": "選択した試験に使用可能な脚注がありません。",
+    "no_matching_study_footnotes": "検索条件に一致する脚注がありません。",
+    "standard_footnote_added": "追加済み",
+    "add_selected_footnotes": "追加（{count}件）",
+    "link_footnote": "脚注を関連付け",
+    "edit_footnote": "脚注を編集",
+    "remove_footnote": "脚注を削除",
+    "new_footnote": "新しい脚注",
+    "link_footnote_hint": "脚注「{name}」を追加するすべてのセルをクリックしてください。",
+    "link_footnote_remove_hint": "関連付け済みのセルをクリックすると、そのセルから脚注を削除できます。",
+    "schedule_label": "X：{name}",
+    "new_footnote_cells_hint": "この脚注を関連付けるセルを1つ以上クリックしてください。もう一度クリックすると選択を解除できます。",
+    "new_footnote_cells_selected": "選択したセル数：{count}"
   },
   "ProtocolInterventionsTable": {
     "title": "治験実施計画書の介入",
@@ -4120,7 +4192,9 @@
     "instances_ellipsis": "試験活動インスタンス：3点アイコン",
     "instances_exclamation": "試験活動インスタンス：「すべて」と赤・黄色の感嘆符アイコン",
     "instances_updates": "試験活動インスタンス：活動インスタンスの更新をレビュー",
-    "title_with_study": "試験のデータ仕様（{study}）"
+    "title_with_study": "試験のデータ仕様（{study}）",
+    "tab3_title": "補助機器",
+    "auxiliary_devices": "補助機器"
   },
   "StudyActivityInstances": {
     "instance": "インスタンス",
@@ -4294,7 +4368,6 @@
     "edit_dialog_title": "編集しますか？",
     "table_caption": "SoA表",
     "confirm_group_deletion": "来院グループ{group}の折りたたみが解除されます。",
-    "soa_footnotes": "SoAの脚注",
     "activity_instructions": "活動の指示",
     "batch_edit_warning": "一括編集すると、既存の選択は上書きされます。同じスケジュールになる予定の活動だけをまとめて一括編集してください。SoAグループを選択しない場合、現在選択されているSoAグループは変更されません。",
     "history_object_type": "オブジェクトの種類",
@@ -4318,8 +4391,6 @@
     "reordering_help_msg": "変更はすでに保存されています。順序変更モードを終了するには、ここをクリックしてください。",
     "finish_reordering_btn": "順序の変更を終了",
     "reorder": "順序を変更",
-    "add_footnote": "脚注を追加",
-    "remove_footnote": "脚注を削除",
     "bulk_actions": "一括操作",
     "empty_soa_title_1": "活動と来院はまだ追加されていません",
     "empty_soa_title_2": "活動はまだ追加されていません",
@@ -4747,7 +4818,8 @@
     "update_terms": "不要な用語を整理",
     "update_terms_tooltip": "この項目の一部の用語がコードリストから外れています。<br/>該当する用語の関連付けを解除してください。",
     "disconnected_term": "この用語は「{codelist}」から外れています。再度関連付けるか別の用語を選択してください。このまま新しいバージョンを作成すると、関連付けが自動的に解除されます。",
-    "library": "ライブラリ"
+    "library": "ライブラリ",
+    "is_comment": "コメント項目"
   },
   "CRFActivityInstanceManagement": {
     "select_activity_instance": "活動インスタンスを選択",
@@ -4901,7 +4973,9 @@
     "ref_vendor_extension_applied": "参照のベンダー拡張を適用済み",
     "success_forms": "コレクション「{name}」にリンクされたフォームを更新しました。<br/>リンクされたフォームの合計：{count}件",
     "success_item_groups": "フォーム「{name}」にリンクされた項目グループを更新しました。<br/>リンクされた項目グループの合計：{count}件",
-    "success_items": "項目グループ「{name}」にリンクされた項目を更新しました。<br/>リンクされた項目の合計：{count}件"
+    "success_items": "項目グループ「{name}」にリンクされた項目を更新しました。<br/>リンクされた項目の合計：{count}件",
+    "new_version_draft_exists": "この要素にはすでに新しいドラフトがあるため、新しいバージョンを作成できません。この親要素には、承認時の古い最終版が引き続き関連付けられています。最新版に関連付けるには、親要素の新しいバージョンを作成するか、「すべての子要素の新しいバージョン」を使用してください。",
+    "has_activity_instances": "活動インスタンスに関連付け済み"
   },
   "OdmViewer": {
     "html": "HTML",
@@ -5222,13 +5296,13 @@
   "ActivityItemClassForm": {
     "edit_title": "活動項目クラスを編集",
     "name": "名称",
-    "display_name": "表示名",
     "order": "順序",
     "role": "役割",
     "data_type": "データ型",
     "nci_concept_id": "NCIコード",
     "definition": "定義",
-    "update_success": "活動項目クラスを更新しました"
+    "update_success": "活動項目クラスを更新しました",
+    "label": "ラベル"
   },
   "ActivityOverview": {
     "cosmos_yaml": "COSMoS YAML",
@@ -5348,21 +5422,8 @@
     "title": "脚注のインスタンス"
   },
   "StudyFootnoteTable": {
-    "footnote": "脚注",
-    "footnotes": "脚注",
-    "covered_items": "リンク先",
     "confirm_delete": "脚注<strong>{footnote}</strong>を試験から削除しますか？",
     "delete_footnote_success": "SoAの脚注を削除しました",
-    "global_history_title": "SoAの脚注の履歴",
-    "footnote_version_updated": "試験の脚注のバージョンを更新しました",
-    "footnote_version_accepted": "試験の脚注のバージョンを受け入れました",
-    "update_footnote_version": "脚注のバージョンを更新",
-    "update_version_alert": "基になるテンプレートが更新されました。",
-    "old_version": "旧バージョン：",
-    "new_version": "新しいバージョン：",
-    "keep_old_version": "旧バージョンを保持",
-    "use_new_version": "新しいバージョンを使用",
-    "not_linked_warning": "この脚注はどこにもリンクされていません。",
     "remove": "脚注を削除",
     "keep": "脚注を保持",
     "link_unlink": "脚注をリンク／リンク解除",
@@ -5372,59 +5433,11 @@
     "study_footnote_history_title": "試験の脚注 [{studyFootnoteUid}] の履歴"
   },
   "StudyFootnoteForm": {
-    "add_title": "SoAの脚注を追加",
-    "step2_title": "脚注の詳細を定義",
-    "step3_title": "脚注のレベルを選択",
-    "select_tpl_title": "脚注のテンプレートを選択",
-    "create_footnote_title": "脚注を作成",
-    "edit_template_title": "テンプレートを編集",
-    "step_edit_title": "脚注を編集",
-    "create_from_tpl_title": "テンプレートから試験の脚注を作成",
-    "creation_mode_label": "作成方法を選択",
-    "select_mode": "他の試験から選択",
-    "template_mode": "標準から選択",
-    "scratch_mode": "一から作成",
-    "select_footnote_tpl": "テンプレートを選択",
-    "select_footnote": "脚注を選択",
-    "footnote_level": "脚注のレベル",
-    "select_template_label": "テンプレートを選択",
-    "select_level_title": "脚注のレベルを選択",
     "footnote_added": "試験の脚注を追加しました",
-    "footnote_tpl_label": "脚注のテンプレート",
-    "select_tpl_parameters_label": "テンプレートのパラメーターを選択",
-    "copy_instructions": "表からコピー",
-    "copy_footnote_instructions": "表からコピー",
-    "copy_template": "テンプレートを選択",
-    "copy_footnote": "脚注を選択",
-    "brand_name": "販売名",
-    "project_name": "プロジェクト名",
-    "project_number": "プロジェクトID",
-    "study_id": "試験ID",
-    "template": "テンプレート",
-    "select_footnote_title": "選択した脚注",
-    "select_template_title": "選択した脚注のテンプレート",
-    "select_studies": "試験を選択",
-    "study_footnote": "試験の脚注",
-    "selected_footnotes": "選択した脚注",
-    "template_not_selected": "先にテンプレートを選択してください",
     "show_pre_instances": "事前インスタンスから選択"
   },
   "StudyFootnoteEditForm": {
-    "title": "SoAの脚注を編集",
-    "update_success": "SoAの脚注を更新しました",
-    "select_footnote_items": "脚注<strong>{footnote}</strong>をリンクするSoA内の場所を選択してください。複数の場所を指定できます。",
-    "select_to_create_footnote_items": "脚注をリンクするSoA内の場所を選択してください。複数の場所を指定できます。",
-    "link_items": "SoAの項目をリンク",
-    "linked_items": "リンクされたSoAの項目",
-    "ref_activities": "試験活動、グループおよびサブグループ",
-    "ref_epochs_visits": "試験来院とエポック",
-    "ref_schedules": "試験スケジュール",
-    "ref_soa_groups": "試験のSoAグループ",
-    "save_linking": "リンクを保存"
-  },
-  "StudyRemoveFootnoteForm": {
-    "title": "脚注のリンクを解除",
-    "remove_info": "リンクを解除する脚注にチェックを入れてください。"
+    "update_success": "SoAの脚注を更新しました"
   },
   "Comments": {
     "filter_by_ALL": "すべてのコメント",
@@ -5725,7 +5738,10 @@
     "reactivate_success": "機能フラグを再度有効にしました",
     "lifecycle_error": "機能フラグの状態を更新できませんでした",
     "enabled": "有効",
-    "history_title": "機能フラグ「{name}」の履歴"
+    "history_title": "機能フラグ「{name}」の履歴",
+    "all_history": "機能フラグの履歴",
+    "all_history_title": "{section}の機能フラグの履歴",
+    "section": "セクション"
   },
   "GlobalPreferencesView": {
     "title": "アプリケーションの全体設定",
@@ -5966,7 +5982,13 @@
       "activity_groupings_required": "各ルールには少なくとも1つの活動のマッピングが必要です。",
       "rule_name_required": "ルール名は必須です。",
       "rule_validation_required": "各ルールには、ルール名と少なくとも1つの活動のマッピングが必要です。",
-      "info_message": "「編集」でデータ提供者のルールを追加、変更、削除し、「保存」で変更を適用するか、「キャンセル」で変更を破棄します。"
+      "info_message": "「編集」でデータ提供者のルールを追加、変更、削除し、「保存」で変更を適用するか、「キャンセル」で変更を破棄します。",
+      "warnings": {
+        "grouping_missing": "活動「{activity}」はこのグループとサブグループに属していません。このマッピングを削除するか、置き換えてください。",
+        "activity_retired": "活動「{activity}」は廃止済みです。このマッピングを削除するか、置き換えてください。",
+        "group_retired": "活動グループは廃止済みです。このマッピングを削除するか、置き換えてください。",
+        "subgroup_retired": "活動サブグループは廃止済みです。このマッピングを削除するか、置き換えてください。"
+      }
     },
     "DataSupplierTable": {
       "add_data_supplier": "データ提供者を追加",
@@ -6007,7 +6029,7 @@
     "new_version_success": "活動項目クラスの新しいバージョンを作成しました",
     "inactivate_success": "活動項目クラスを無効にしました",
     "reactivate_success": "活動項目クラスを再度有効にしました",
-    "display_name": "表示名"
+    "label": "ラベル"
   },
   "NonStandardVariablesTable": {
     "nsv_code": "NSVコード",
@@ -6105,9 +6127,186 @@
   },
   "ElementDropdownList": {
     "element": "試験要素",
-    "transition_rule_form_title": "移行規則",
-    "edit_transition_rule": "移行規則を編集",
-    "add_transition_rule": "移行規則を追加",
-    "no_transition_rule": "移行規則が設定されていません"
+    "transition_rule": "移行規則"
+  },
+  "StudyAgeRulesForm": {
+    "title": "年齢規則の情報を追加または編集",
+    "age_at_baseline_rule": "ベースライン時年齢の算出規則",
+    "age_group_rule": "年齢区分の規則",
+    "update_success": "年齢規則を更新しました。"
+  },
+  "StudyAgeRulesSummary": {
+    "info_column": "年齢規則の情報"
+  },
+  "StandardsImport": {
+    "effective_date": "発効日",
+    "section_state_in_progress": "処理中",
+    "review_filter_all": "すべて",
+    "attributes": "属性",
+    "codelist_terms": "用語",
+    "membership_added": "追加",
+    "codelist_col_attribute": "属性",
+    "term_codelist": "コードリスト",
+    "finding_detail_terms": "用語",
+    "term_usage_col_count": "件数",
+    "col_codelist": "コードリスト",
+    "col_term": "用語",
+    "col_change_type": "変更",
+    "change_deleted": "削除",
+    "review_reviewed": "レビュー済み",
+    "dashboard_title": "ダッシュボード",
+    "dashboard_terms": "用語",
+    "dashboard_added": "追加",
+    "catalogue": "カタログ",
+    "term_count": "用語",
+    "status": "状態",
+    "diff_concept_id": "コンセプトID",
+    "diff_name": "名称",
+    "diff_summary_terms": "用語",
+    "diff_added": "追加",
+    "diff_modified": "更新日時",
+    "diff_empty_value": "（なし）",
+    "diff_true": "はい",
+    "diff_false": "いいえ",
+    "diff_field_name": "名称",
+    "diff_field_definition": "定義",
+    "diff_field_submissionValue": "提出値",
+    "diff_field_extensible": "拡張可能",
+    "diff_field_synonyms": "同義語",
+    "total": "合計",
+    "resolved": "解決済み",
+    "type": "種類",
+    "property": "特性",
+    "value": "値",
+    "remove_step": "削除"
+  },
+  "StandardsImportConfig": {
+    "catalogue": "カタログ"
+  },
+  "StudyDesignPopulationTable": {
+    "group_id": "グループID",
+    "name": "名称",
+    "definition": "定義",
+    "notes": "注記",
+    "inclusion_criteria": "選択基準",
+    "exclusion_criteria": "除外基準",
+    "link_criteria": "基準を関連付け",
+    "global_history_title": "試験デザイン上の対象集団の履歴",
+    "item_history_title": "{uid}の履歴",
+    "confirm_delete": "試験デザイン上の対象集団「{name}」を削除しますか？",
+    "delete_success": "試験デザイン上の対象集団を削除しました。"
+  },
+  "StudyDesignPopulationForm": {
+    "add_title": "試験デザイン上の対象集団を追加",
+    "edit_title": "試験デザイン上の対象集団を編集",
+    "group_id": "グループID",
+    "name": "名称",
+    "definition": "定義",
+    "notes": "注記",
+    "add_success": "試験デザイン上の対象集団を追加しました。",
+    "update_success": "試験デザイン上の対象集団を更新しました。",
+    "inclusion_criteria": "選択基準",
+    "exclusion_criteria": "除外基準",
+    "at_least_one_required": "グループID、名称、定義、注記のいずれかを入力してください。"
+  },
+  "StudyDesignPopulationCriteriaForm": {
+    "title": "基準を割り当て（{name}）",
+    "hint": "この対象集団の選択基準と除外基準を割り当ててください。",
+    "save_success": "基準を割り当てました。",
+    "partial_failure": "{count}件の基準を割り当てられませんでした。もう一度お試しください。"
+  },
+  "CRFCompare": {
+    "crf_form": "CRFのフォーム",
+    "collection": "コレクション",
+    "mode_forms": "フォーム",
+    "mode_collections": "コレクション",
+    "library": "ライブラリ",
+    "version": "バージョン",
+    "language": "表示言語",
+    "item_group": "項目グループ",
+    "added": "追加",
+    "mandatory": "必須",
+    "design_notes": "設計上の注記",
+    "activity_instance": "活動インスタンス",
+    "filters": {
+      "activityInstance": "活動インスタンス",
+      "designNotes": "設計上の注記"
+    },
+    "attribute_level": {
+      "form": "CRFのフォーム",
+      "group": "項目グループ",
+      "item": "項目"
+    },
+    "attributes": {
+      "repeating": "繰り返し",
+      "sasDatasetName": "SASデータセット名",
+      "origin": "由来",
+      "purpose": "目的",
+      "comment": "コメント",
+      "aliases": "別名",
+      "vendor": "ベンダー拡張",
+      "significantDigits": "有効桁数",
+      "sasFieldName": "SASフィールド名",
+      "codelist": "コードリスト",
+      "externalQuestion": "外部の質問"
+    },
+    "apply": "適用",
+    "field": {
+      "name": "名称",
+      "prompt": "質問文",
+      "datatype": "データ型",
+      "length": "長さ",
+      "mandatory": "必須",
+      "question": "質問",
+      "designNotes": "設計上の注記",
+      "terms": "用語",
+      "units": "単位",
+      "activityInstances": "活動インスタンス",
+      "origin": "由来",
+      "comment": "コメント",
+      "aliases": "別名",
+      "vendor": "ベンダー拡張",
+      "significantDigits": "有効桁数",
+      "sasFieldName": "SASフィールド名",
+      "codelist": "コードリスト",
+      "externalQuestion": "外部の質問"
+    }
+  },
+  "StudyVisitsSettings": {
+    "title": "設定",
+    "assisted_mode": "自動補助モード",
+    "manual_mode": "手動モード",
+    "use_manual_mode": "手動モードを使用",
+    "assisted_mode_info": "<strong>自動補助モード</strong>では、来院番号に欠番が生じないようにシステムが採番を補助します。ほとんどの試験でこのモードを推奨します。",
+    "manual_mode_info": "<strong>手動モード</strong>では、システムの補助なしで来院を自由に設定できます。熟練利用者のみに推奨します。",
+    "manual_mode_checkbox": "手動モードで来院を一度も変更していない場合にのみ、自動補助モードに戻せることを理解しました。",
+    "assisted_mode_switch_back_info": "試験に来院がない場合、または手動モードに切り替えてから来院を一度も変更していない場合にのみ、自動補助モードに戻せます。"
+  },
+  "StudyAuxiliaryDevice": {
+    "device": "機器",
+    "submission_value": "提出値",
+    "sponsor_preferred_name": "治験依頼者の推奨名称",
+    "nci_preferred_name": "NCI推奨名称",
+    "algorithm": "アルゴリズム"
+  },
+  "StudyAuxiliaryDeviceTable": {
+    "remove_device": "機器を削除",
+    "confirm_delete": "補助機器「{name}」を削除します。",
+    "delete_success": "補助機器を削除しました。",
+    "global_history_title": "試験の補助機器の履歴",
+    "item_history_title": "補助機器［{uid}］の履歴",
+    "reorder_blocked": "機器を並べ替えるには、フィルターと並べ替え条件を解除してください。"
+  },
+  "StudyAuxiliaryDeviceForm": {
+    "add_title": "補助機器を追加",
+    "select_device": "機器を選択",
+    "add_success": "補助機器を追加しました。"
+  },
+  "StudyComparison": {
+    "change_types": {
+      "ADDED": "追加",
+      "MODIFIED": "更新日時"
+    },
+    "field": "項目"
   }
 }

@@ -944,13 +944,16 @@ class USDMMapper:
                 "applies_to_epoch_uids",
             )
         }
+        population_uids = getattr(selection, "study_design_population_uids", None)
+        if population_uids:
+            scope["study_design_population_uids"] = list(population_uids)
         if not any(scope.values()):
             return []
         self._context.unresolved(
             "USDM_SELECTION_SCOPE_NOT_STANDARD",
             f"{kind}/{selection_uid}/applies_to",
             f"{target}/extensionAttributes",
-            "The authored arm, cohort or epoch scope has no standard USDM 4.0 placement.",
+            "This mapper retains the authored selection scope in a native USDM extension.",
             "Use the retained native scope; a governed scope needs a signed CSL definition-scope report.",
         )
         return [
@@ -1029,7 +1032,7 @@ class USDMMapper:
                     if category_uid
                     else self.get_void_usdm_code()
                 ),
-                identifier=selection_uid,
+                identifier=getattr(selection, "identifier", None) or selection_uid,
                 criterionItemId=item.id,
                 previousId=criterion_ids[index - 1] if index > 0 else None,
                 nextId=(
@@ -2262,6 +2265,15 @@ class USDMMapper:
                         extension_name, source_key=field, valueBoolean=bool(value)
                     )
                 )
+        # Control types apply to the study design. They are not compound codes.
+        for term in getattr(metadata, "control_type_codes", None) or []:
+            extensions.append(
+                self._extension_attribute(
+                    "control-type",
+                    source_key=term.term_uid,
+                    valueCode=self._source_code(term),
+                )
+            )
         stratification = getattr(metadata, "stratification_factor", None)
         if stratification:
             extensions.append(
@@ -2360,7 +2372,7 @@ class USDMMapper:
             if enrollment is not None
             else None
         )
-        result = self._build(
+        return self._build(
             USDMStudyDesignPopulation,
             "current_metadata.study_population.healthy_subject_indicator",
             id=self._id_manager.get_id(USDMStudyDesignPopulation.__name__),
@@ -2373,7 +2385,6 @@ class USDMMapper:
             ),
             extensionAttributes=self._get_population_extensions(population),
         )
-        return result
 
     def _get_population_extensions(
         self, population: Any

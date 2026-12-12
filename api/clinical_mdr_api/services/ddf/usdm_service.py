@@ -100,7 +100,7 @@ class NativeVisitSnapshot:
     def __getattr__(self, name):
         return getattr(self.value, name)
 
-    def __deepcopy__(self, memo: dict[int, Any]) -> "NativeVisitSnapshot":
+    def __deepcopy__(self, memo: dict[int, Any]) -> NativeVisitSnapshot:
         """Copy the wrapper and its native anchor evidence with the same memo."""
         snapshot = type(self).__new__(type(self))
         memo[id(self)] = snapshot

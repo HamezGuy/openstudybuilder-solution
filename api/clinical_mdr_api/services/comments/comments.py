@@ -2,7 +2,7 @@ import copy
 import re
 from datetime import datetime
 
-from neomodel import db  # type: ignore
+from neomodel import db
 
 from clinical_mdr_api.domains.comments.comments import (
     CommentReplyAR,
@@ -20,7 +20,7 @@ from clinical_mdr_api.models.comments.comments import (
     CommentTopic,
 )
 from clinical_mdr_api.models.utils import GenericFilteringReturn
-from clinical_mdr_api.services._meta_repository import MetaRepository  # type: ignore
+from clinical_mdr_api.services._meta_repository import MetaRepository
 from clinical_mdr_api.services.studies.study_visibility import (
     assert_study_authority,
     assert_tied_to_study,

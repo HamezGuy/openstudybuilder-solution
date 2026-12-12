@@ -47,7 +47,6 @@ let ctLibrariesPromise = null
 export const useAppStore = defineStore('app', {
   state: () => ({
     rowsPerPage: 10,
-    studyNumberLength: 4,
     drawer: true,
     sidebarAutoMinimize: false,
     theme: DEFAULT_THEME,
@@ -94,6 +93,11 @@ export const useAppStore = defineStore('app', {
               {
                 title: computed(() => i18n.t('Sidebar.library.ct_packages')),
                 url: { name: 'CtPackages' },
+              },
+              {
+                title: computed(() => i18n.t('Sidebar.library.import')),
+                url: { name: 'StandardsImport' },
+                featureFlag: 'standards_import',
               },
               {
                 title: computed(() => i18n.t('Sidebar.library.sponsor')),
@@ -445,6 +449,14 @@ export const useAppStore = defineStore('app', {
                 studyRequired: true,
               },
               {
+                title: computed(() => i18n.t('Sidebar.study.study_comparison')),
+                url: {
+                  name: 'StudyComparison',
+                  params: { study_id: studyId },
+                },
+                studyRequired: true,
+              },
+              {
                 title: computed(() =>
                   i18n.t('Sidebar.study.data_standard_versions')
                 ),
@@ -726,6 +738,14 @@ export const useAppStore = defineStore('app', {
             url: { name: 'OdmVendorExtensions' },
             icon: 'mdi-puzzle-outline',
           },
+          {
+            title: computed(() =>
+              i18n.t('Sidebar.admin.standards_import_config')
+            ),
+            url: { name: 'StandardsImportConfig' },
+            icon: 'mdi-cog-outline',
+            featureFlag: 'standards_import',
+          },
         ],
       },
       Help: {},
@@ -923,7 +943,6 @@ export const useAppStore = defineStore('app', {
         i18n.locale.value = preferenceLocale({}, launch)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
-        this.studyNumberLength = 4
         this.drawer = true
         this.sidebarAutoMinimize = false
         this.applyThemePreference(DEFAULT_THEME)

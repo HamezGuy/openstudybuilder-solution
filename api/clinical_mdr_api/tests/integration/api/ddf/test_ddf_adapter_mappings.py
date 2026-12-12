@@ -68,7 +68,7 @@ def test_data():
 
 @pytest.fixture(scope="module")
 def ddf_mapper(tst_study):
-    mapper = USDMMapper(
+    return USDMMapper(
         get_osb_study_design_cells=StudyDesignCellService().get_all_design_cells,
         get_osb_study_arms=StudyArmSelectionService().get_all_selection,
         get_osb_study_epochs=StudyEpochService.get_all_epochs,
@@ -78,7 +78,6 @@ def ddf_mapper(tst_study):
         get_osb_study_activities=StudyActivitySelectionService().get_all_selection,
         get_osb_activity_schedules=StudyActivityScheduleService().get_all_schedules,
     )
-    return mapper
 
 
 def test_ddf_study_arms(ddf_mapper, tst_study, study_arms):

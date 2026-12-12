@@ -416,6 +416,7 @@ async function startServer(t) {
       const VISITS = ${JSON.stringify(VISITS)}
       export default {
         getStudyEpochs: () => read('epochs', page(${JSON.stringify(EPOCHS)})),
+        getStudyVisitMode: () => read('visitMode', { manual_visit_mode: false }),
         getStudyVisits: (uid, params) => {
           // The time line reads the scheduled and manually defined visits; the table reads its page.
           const timeline = /visit_class/.test(params?.filters || '')
@@ -491,8 +492,8 @@ async function startServer(t) {
   }
   // The forms these panels open are not part of this check.
   const STUBS = [
-    'components/studies/StudyVisitForm.vue',
-    'components/studies/StudyVisitsDuplicateForm.vue',
+    'components/studies/visits/StudyVisitTimelineForm.vue',
+    'components/studies/visits/StudyVisitsDuplicateForm.vue',
     'components/studies/DiseaseMilestoneForm.vue',
   ]
   const cacheDir = await mkdtemp(join(tmpdir(), 'osb-structure-panels-test-'))

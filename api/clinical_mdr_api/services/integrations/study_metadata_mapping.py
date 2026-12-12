@@ -26,6 +26,7 @@ from common.exceptions import (
 )
 
 FAMILY = "study_metadata"
+_TERM_LOOKUP_LIMIT = 51
 PLAN_CONTRACT = "OsbStudyMetadataPlanV1@1.0.0"
 OFFER_CONTRACT = "OsbStudyMetadataOfferV1@1.0.0"
 
@@ -65,7 +66,7 @@ _SECTIONS = {
     "study_intervention": {
         "intervention_type_code",
         "intervention_model_code",
-        "control_type_code",
+        "control_type_codes",
         "trial_intent_types_codes",
         "trial_blinding_schema_code",
         "is_trial_randomised",
@@ -344,7 +345,7 @@ class NativeStudyMetadataPort:
             [name],
             [parent],
             packages,
-            51,
+            _TERM_LOOKUP_LIMIT,
         )
         if not matches and not incomplete:
             matches, incomplete = (
@@ -352,7 +353,7 @@ class NativeStudyMetadataPort:
                     [name],
                     [name],
                     [parent],
-                    51,
+                    _TERM_LOOKUP_LIMIT,
                 )
             )
         exact = [
@@ -366,7 +367,7 @@ class NativeStudyMetadataPort:
             }
         ]
         identities = {(item.uid, item.version) for item in exact}
-        if incomplete or len(matches) >= 51 or len(identities) != 1:
+        if incomplete or len(matches) >= _TERM_LOOKUP_LIMIT or len(identities) != 1:
             _fail(
                 "OSB_STUDY_METADATA_TERM_UNRESOLVED",
                 f"An exact, unambiguous {parent} binding is required for {name}.",

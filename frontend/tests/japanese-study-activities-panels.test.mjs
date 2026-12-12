@@ -493,12 +493,12 @@ async function startServer(t) {
     'components/studies/UpdateActivityRequestForm.vue',
     'components/studies/UpdateActivityForm.vue',
     'components/studies/BatchUpdateActivityForm.vue',
-    'components/studies/RemoveFootnoteForm.vue',
+    'components/studies/StudyFootnoteStudiesForm.vue',
     'components/studies/StudyActivityScheduleBatchEditForm.vue',
     'components/studies/StudyComplexityScoreDetails.vue',
-    'components/studies/CollapsibleVisitDisplaySelectForm.vue',
-    'components/studies/StudyFootnoteForm.vue',
-    'components/studies/StudyFootnoteEditForm.vue',
+    'components/studies/visits/CollapsibleVisitDisplaySelectForm.vue',
+    'components/studies/StudyFootnoteEditorForm.vue',
+    'components/studies/StudyFootnoteStandardsForm.vue',
     'components/tools/CommentThreadDialog.vue',
   ]
   // The comments dialog (its own screen) stands in with what the list gives it and a button that closes it the way

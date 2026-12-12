@@ -55,7 +55,13 @@ class SBLinter(ABC):
         from sblint.linters.no_http_methods_with_disallowed_status_code import (
             NoHTTPMethodsWithDisallowedStatusCode,
         )
+        from sblint.linters.no_neomodel_node_for_staging_label import (
+            NoNeomodelNodeForStagingLabel,
+        )
         from sblint.linters.no_relative_imports import NoRelativeImports
+        from sblint.linters.no_staging_label_without_cdisc_staging_marker import (
+            NoStagingLabelWithoutCDISCStagingMarker,
+        )
         from sblint.linters.no_type_hints_with_implicit_any import (
             NoTypeHintsWithImplicitAny,
         )
@@ -71,6 +77,8 @@ class SBLinter(ABC):
             NoRelativeImports,
             NoUnnecessaryImports,
             NoDuplicatedApiModelNames,
+            NoStagingLabelWithoutCDISCStagingMarker,
+            NoNeomodelNodeForStagingLabel,
         ]
 
     @classmethod
@@ -158,7 +166,7 @@ class SBLinter(ABC):
                             if content := f.read():
                                 tree = ast.parse(content)
                                 for validate in validators:
-                                    if lines := validate(tree, file_path):
+                                    if lines := validate(tree, posix_path):
                                         for line in lines:
                                             invalid_files[validate.__qualname__].append(
                                                 f"{file_path}:{line}"

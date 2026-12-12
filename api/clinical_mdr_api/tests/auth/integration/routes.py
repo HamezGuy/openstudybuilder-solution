@@ -2,16 +2,35 @@
 This list must contain all routes of the main application as (path:str, method:str, required_roles:Set[str])
 """
 
+from standards_import.tests.auth.routes import (
+    ALL_ROUTES_METHODS_ROLES as STANDARDS_IMPORT_ROUTES_METHODS_ROLES,
+)
+
+ALL_ROLES = {
+    "Admin.Read",
+    "Admin.Write",
+    "Library.Read",
+    "Library.Write",
+    "Study.Read",
+    "Study.Write",
+}
+
 ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
+    (
+        "/system/settings",
+        "GET",
+        ALL_ROLES,
+    ),
     ("/admin/global-preferences", "PATCH", {"Admin.Write"}),
     ("/admin/global-preferences", "GET", {"Admin.Read"}),
     ("/user-preferences", "GET", {}),
     ("/user-preferences", "PATCH", {}),
     ("/user-preferences/{preference_key}", "DELETE", {}),
     ("/iso/639", "GET", {"Library.Read", "Study.Read"}),
-    ("/feature-flags", "GET", {"Admin.Read", "Library.Read", "Study.Read"}),
+    ("/feature-flags", "GET", ALL_ROLES),
+    ("/feature-flags/audit-trail", "GET", ALL_ROLES),
     ("/feature-flags/{uid}", "GET", {"Admin.Read"}),
-    ("/feature-flags/{uid}/versions", "GET", {"Admin.Read"}),
+    ("/feature-flags/{uid}/versions", "GET", ALL_ROLES),
     ("/feature-flags", "POST", {"Admin.Write"}),
     ("/feature-flags/{uid}", "PATCH", {"Admin.Write"}),
     ("/feature-flags/{uid}/activations", "DELETE", {"Admin.Write"}),
@@ -25,6 +44,7 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/data-completeness-tags", "POST", {"Admin.Write"}),
     ("/data-completeness-tags/{uid}", "PUT", {"Admin.Write"}),
     ("/data-completeness-tags/{uid}", "DELETE", {"Admin.Write"}),
+    ("/studies/{study_uid}/comparison", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/data-completeness-tags", "GET", {"Admin.Read"}),
     ("/studies/{study_uid}/data-completeness-tags", "POST", {"Admin.Write"}),
     ("/studies/{study_uid}/data-completeness-tags/{uid}", "DELETE", {"Admin.Write"}),
@@ -296,6 +316,7 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/odms/metadata/xmls/export", "POST", {"Library.Read"}),
     ("/odms/metadata/csvs/export", "POST", {"Library.Read"}),
     ("/odms/metadata/xmls/import", "POST", {"Library.Write"}),
+    ("/odms/metadata/xmls/parse", "POST", {"Library.Read"}),
     ("/odms/metadata/xmls/stylesheets", "GET", {"Library.Read"}),
     ("/odms/metadata/xmls/stylesheets/{stylesheet}", "GET", {"Library.Read"}),
     ("/odms/study-events", "GET", {"Library.Read"}),
@@ -441,7 +462,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         "GET",
         {"Library.Read"},
     ),
-    ("/activity-instruction-templates/pre-validate", "POST", {"Library.Write"}),
     (
         "/activity-instruction-templates/{activity_instruction_template_uid}/pre-instances",
         "POST",
@@ -535,7 +555,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ),
     ("/criteria-templates/{criteria_template_uid}", "DELETE", {"Library.Write"}),
     ("/criteria-templates/{criteria_template_uid}/parameters", "GET", {"Library.Read"}),
-    ("/criteria-templates/pre-validate", "POST", {"Library.Write"}),
     (
         "/criteria-templates/{criteria_template_uid}/pre-instances",
         "POST",
@@ -642,7 +661,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         "GET",
         {"Library.Read"},
     ),
-    ("/objective-templates/pre-validate", "POST", {"Library.Write"}),
     (
         "/objective-templates/{objective_template_uid}/pre-instances",
         "POST",
@@ -746,7 +764,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ),
     ("/endpoint-templates/{endpoint_template_uid}", "DELETE", {"Library.Write"}),
     ("/endpoint-templates/{endpoint_template_uid}/parameters", "GET", {"Library.Read"}),
-    ("/endpoint-templates/pre-validate", "POST", {"Library.Write"}),
     (
         "/endpoint-templates/{endpoint_template_uid}/pre-instances",
         "POST",
@@ -864,7 +881,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/footnote-templates", "POST", {"Library.Write", "Study.Write"}),
     ("/footnote-templates/audit-trail", "GET", {"Library.Read"}),
     ("/footnote-templates/headers", "GET", {"Library.Read"}),
-    ("/footnote-templates/pre-validate", "POST", {"Library.Write"}),
     ("/footnote-templates/{footnote_template_uid}", "DELETE", {"Library.Write"}),
     ("/footnote-templates/{footnote_template_uid}", "GET", {"Library.Read"}),
     (
@@ -944,7 +960,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         "GET",
         {"Library.Read"},
     ),
-    ("/timeframe-templates/pre-validate", "POST", {"Library.Write"}),
     ("/timeframes", "GET", {"Library.Read"}),
     ("/timeframes/audit-trail", "GET", {"Library.Read"}),
     ("/timeframes/headers", "GET", {"Library.Read"}),
@@ -1778,6 +1793,7 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/studies/{study_uid}/audit-trail", "GET", {"Study.Read"}),
     ("/studies", "POST", {"Study.Write"}),
     ("/studies/{study_uid}/clone", "POST", {"Study.Write"}),
+    ("/studies/{study_uid}/clone/async", "POST", {"Study.Write"}),
     ("/studies/{study_uid}/protocol-title", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/pharma-cm", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/pharma-cm.xml", "GET", {"Study.Read"}),
@@ -1983,6 +1999,11 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         {"Study.Write"},
     ),
     (
+        "/studies/{study_uid}/study-criteria/{study_criteria_uid}/identifier",
+        "PATCH",
+        {"Study.Write"},
+    ),
+    (
         "/studies/{study_uid}/study-criteria/{study_criteria_uid}/sync-latest-version",
         "POST",
         {"Study.Write"},
@@ -2151,6 +2172,43 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/studies/{study_uid}/study-source-variables", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/study-source-variables", "POST", {"Study.Write"}),
     ("/studies/{study_uid}/study-source-variables", "PUT", {"Study.Write"}),
+    ("/studies/{study_uid}/study-design-populations", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/study-design-populations", "POST", {"Study.Write"}),
+    (
+        "/studies/{study_uid}/study-design-populations/audit-trail",
+        "GET",
+        {"Study.Read"},
+    ),
+    (
+        "/studies/{study_uid}/study-design-populations/{study_design_population_uid}/audit-trail",
+        "GET",
+        {"Study.Read"},
+    ),
+    (
+        "/studies/{study_uid}/study-design-populations/{study_design_population_uid}",
+        "GET",
+        {"Study.Read"},
+    ),
+    (
+        "/studies/{study_uid}/study-design-populations/{study_design_population_uid}",
+        "PATCH",
+        {"Study.Write"},
+    ),
+    (
+        "/studies/{study_uid}/study-design-populations/{study_design_population_uid}/order",
+        "PATCH",
+        {"Study.Write"},
+    ),
+    (
+        "/studies/{study_uid}/study-design-populations/{study_design_population_uid}",
+        "DELETE",
+        {"Study.Write"},
+    ),
+    (
+        "/studies/{study_uid}/study-criteria/{study_criteria_uid}/study-design-populations",
+        "PATCH",
+        {"Study.Write"},
+    ),
     ("/studies/{study_uid}/study-arms-branches-and-cohorts", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/study-arms", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/study-arms/headers", "GET", {"Study.Read"}),
@@ -2377,6 +2435,30 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         "GET",
         {"Study.Read"},
     ),
+    ("/studies/{study_uid}/study-auxiliary-devices", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/study-auxiliary-devices/headers", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/study-auxiliary-devices/audit-trail", "GET", {"Study.Read"}),
+    (
+        "/studies/{study_uid}/study-auxiliary-devices/{study_auxiliary_device_uid}",
+        "GET",
+        {"Study.Read"},
+    ),
+    (
+        "/studies/{study_uid}/study-auxiliary-devices/{study_auxiliary_device_uid}/audit-trail",
+        "GET",
+        {"Study.Read"},
+    ),
+    ("/studies/{study_uid}/study-auxiliary-devices", "POST", {"Study.Write"}),
+    (
+        "/studies/{study_uid}/study-auxiliary-devices/{study_auxiliary_device_uid}",
+        "DELETE",
+        {"Study.Write"},
+    ),
+    (
+        "/studies/{study_uid}/study-auxiliary-devices/{study_auxiliary_device_uid}/order",
+        "PATCH",
+        {"Study.Write"},
+    ),
     ("/studies/{study_uid}/study-disease-milestones", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/study-disease-milestones/headers", "GET", {"Study.Read"}),
     (
@@ -2465,6 +2547,9 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
         "GET",
         {"Study.Read"},
     ),
+    ("/studies/{study_uid}/study-visits/reorder", "PATCH", {"Study.Write"}),
+    ("/studies/{study_uid}/study-visits/mode", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/study-visits/mode", "PATCH", {"Study.Write"}),
     ("/studies/{study_uid}/study-visits/{study_visit_uid}", "PATCH", {"Study.Write"}),
     ("/studies/{study_uid}/study-visits/{study_visit_uid}", "DELETE", {"Study.Write"}),
     (
@@ -2486,7 +2571,6 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ),
     ("/studies/{study_uid}/global-anchor-visit", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/anchor-visits-in-group-of-subvisits", "GET", {"Study.Read"}),
-    ("/studies/{study_uid}/anchor-visits-for-special-visit", "GET", {"Study.Read"}),
     ("/studies/{study_uid}/consecutive-visit-groups", "POST", {"Study.Write"}),
     (
         "/studies/{study_uid}/consecutive-visit-groups/{consecutive_visit_group_uid}",
@@ -2628,62 +2712,62 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     (
         "/comment-topics",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads",
         "POST",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}",
         "DELETE",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}",
         "PATCH",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}/replies",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}/replies",
         "POST",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}/replies/{reply_uid}",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}/replies/{reply_uid}",
         "DELETE",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/comment-threads/{comment_thread_uid}/replies/{reply_uid}",
         "PATCH",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/integrations/ms-graph/users",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/usdm/v4/studyDefinitions/{study_uid}",
@@ -2808,11 +2892,154 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     (
         "/jobs",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
     ),
     (
         "/jobs/{job_uid}",
         "GET",
-        {"Library.Write", "Study.Write", "Library.Read", "Study.Read"},
+        ALL_ROLES,
+    ),
+    # AccuraTrial routes that use the standard role dependencies.
+    ("/odms/forms/{odm_form_uid}/item-groups/initialize", "POST", {"Library.Write"}),
+    (
+        "/odms/item-groups/{odm_item_group_uid}/items/initialize",
+        "POST",
+        {"Library.Write"},
+    ),
+    ("/studies/{study_uid}/archive", "POST", {"Admin.Write"}),
+    ("/studies/{study_uid}/unarchive", "POST", {"Admin.Write"}),
+    ("/studies/{study_uid}/null-adjudications", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/null-adjudications", "PATCH", {"Study.Write"}),
+    ("/studies/{study_uid}/protocol-documents", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/protocol-documents", "PUT", {"Study.Write"}),
+    ("/studies/{study_uid}/study-elements/dto-deliveries/state", "GET", {"Study.Read"}),
+    (
+        "/studies/{study_uid}/study-elements/dto-deliveries/apply",
+        "POST",
+        {"Study.Write"},
+    ),
+    ("/studies/{study_uid}/working-source-schedule", "GET", {"Study.Read"}),
+    ("/studies/{study_uid}/working-source-schedule/placements", "GET", {"Study.Read"}),
+    (
+        "/studies/{study_uid}/working-source-schedule/visits/{visit_unit_id}/epoch",
+        "GET",
+        {"Study.Read"},
+    ),
+    ("/studies/{study_uid}/working-source-projection", "GET", {"Study.Read"}),
+    (
+        "/studies/{study_uid}/working-source-projection/chunks/{digest}",
+        "PUT",
+        {"Study.Write"},
+    ),
+    ("/studies/{study_uid}/working-source-projection", "PUT", {"Study.Write"}),
+    ("/integrations/edc/studies/{study_uid}/draft-ecrf", "POST", {"Study.Write"}),
+    ("/integrations/edc/studies/{study_uid}/study-bundle", "GET", {"Study.Read"}),
+    (
+        "/integrations/edc/studies/{study_uid}/study-bundle/send",
+        "POST",
+        {"Study.Write"},
+    ),
+    ("/integrations/mapping-context/contexts", "POST", {"Study.Read"}),
+    ("/integrations/mapping-context/contexts/v2", "POST", {"Study.Write"}),
+    ("/integrations/proposal-reviews", "POST", {"Study.Write"}),
+    ("/integrations/proposal-reviews/{proposal_hash}", "GET", {"Study.Read"}),
+    (
+        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/decisions",
+        "POST",
+        {"Study.Write"},
+    ),
+    (
+        "/integrations/proposal-reviews/{proposal_hash}/execution-authorizations",
+        "POST",
+        {"Study.Write"},
+    ),
+    (
+        "/integrations/study-authority/studies/{study_uid}/native-observation",
+        "GET",
+        {"Study.Read"},
+    ),
+    (
+        "/integrations/study-authority/studies/{study_uid}/snapshot",
+        "GET",
+        {"Study.Read"},
     ),
 )
+
+# The Standards Import routers are mounted under /standards-import (see main.py),
+# so their own registry is reused here with that prefix.
+ALL_ROUTES_METHODS_ROLES += tuple(  # type: ignore[assignment]
+    (f"/standards-import{path}", method, roles)
+    for path, method, roles in STANDARDS_IMPORT_ROUTES_METHODS_ROLES
+)
+
+# Command Center routes require platform_security even with interactive OAuth off.
+# Their delegated commands are not authorized by a Library or Study role.
+PLATFORM_ROUTES = {
+    (
+        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/item-associations",
+        "POST",
+    ),
+    (
+        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/item-associations/current-observation",
+        "POST",
+    ),
+    ("/integrations/platform-control/native-items/current-observation", "POST"),
+    (
+        "/integrations/platform-control/selected-activity-items/current-observation",
+        "POST",
+    ),
+    ("/integrations/platform-control/artifacts/source-draft-stages", "POST"),
+    ("/integrations/platform-control/commands/source-draft", "POST"),
+    (
+        "/integrations/platform-control/artifacts/source-draft-stage-receipts/{receipt_version_id}",
+        "GET",
+    ),
+    ("/integrations/platform-control/native-packages-v2/review-context", "POST"),
+    (
+        "/integrations/platform-control/artifacts/carrier/{artifact_id}/{artifact_version_id}",
+        "GET",
+    ),
+    ("/integrations/platform-control/commands/carrier-native-state", "POST"),
+    (
+        "/integrations/platform-control/native-packages-v2/carrier-review-context",
+        "POST",
+    ),
+    ("/integrations/platform-control/native-packages-v2/carrier-review-page", "POST"),
+    ("/integrations/platform-control/native-packages-v2/carrier-review-entry", "POST"),
+    (
+        "/integrations/platform-control/native-study-roots/intents/{intent_id}/receipt",
+        "GET",
+    ),
+    ("/integrations/platform-control/native-study-bindings/{receipt_id}", "GET"),
+    ("/integrations/platform-control/commands/{command_id}/receipt", "GET"),
+    ("/integrations/platform-control/native-study-roots", "GET"),
+    ("/integrations/platform-control/native-study-roots/create-or-bind", "POST"),
+    ("/integrations/platform-control/commands/conformance", "POST"),
+    ("/integrations/platform-control/artifacts/osb-candidate-requests", "POST"),
+    ("/integrations/platform-control/commands/candidate-set", "POST"),
+    (
+        "/integrations/platform-control/artifacts/osb-candidate-sets/{candidate_set_version_id}",
+        "GET",
+    ),
+    ("/integrations/platform-control/artifacts/study-mapping-decisions", "POST"),
+    ("/integrations/platform-control/commands/mapping-decision", "POST"),
+    ("/integrations/platform-control/commands/regimen", "POST"),
+    (
+        "/integrations/platform-control/artifacts/native-evidence-sets/{evidence_set_version_id}",
+        "GET",
+    ),
+    (
+        "/integrations/platform-control/artifacts/release-prerequisites/{artifact_kind}",
+        "POST",
+    ),
+    ("/integrations/platform-control/commands/specialist-review", "POST"),
+    (
+        "/integrations/platform-control/artifacts/specialist-reviews/{review_version_id}",
+        "GET",
+    ),
+    ("/integrations/platform-control/commands/native-package-v2", "POST"),
+    (
+        "/integrations/platform-control/artifacts/native-packages-v2/{package_version_id}",
+        "GET",
+    ),
+}

@@ -467,7 +467,7 @@ async function startServer(t) {
     import Page from '@/${file}.vue'
     await mount(Page, ${JSON.stringify(at(path))})`
   const overview = (name, path) =>
-    show(`components/studies/overviews/${name}`, path)
+    show(`components/studies/${name === 'StudyVisitOverview' ? 'visits' : 'overviews'}/${name}`, path)
   // Page name: [module, flags]. refuse: the server refuses the page's read. refuseVersions, refusePopulation,
   // refuseAdam, refuseSdtm: that read is refused; bare: the refusal carries no message. noTerms: the study has no
   // population dictionary terms.
@@ -1083,7 +1083,6 @@ const OVERVIEWS = [
       [m.StudyVisitForm.epoch_allocation, 'Previous Visit'],
       [m.StudyVisitForm.visit_start_rule, 'Consent'],
       [m.StudyVisitForm.visit_stop_rule, 'Eligibility'],
-      [m.StudyVisitForm.visit_notes, 'Fasting'],
       [m.StudyVisitForm.show_visit, m._global.yes],
     ],
     tables: () => [],
@@ -1121,7 +1120,6 @@ const OVERVIEWS = [
       [m.StudyVisitForm.epoch_allocation, ''],
       [m.StudyVisitForm.visit_start_rule, ''],
       [m.StudyVisitForm.visit_stop_rule, ''],
-      [m.StudyVisitForm.visit_notes, ''],
       [m.StudyVisitForm.show_visit, m._global.no],
     ],
     tables: () => [],
@@ -1153,7 +1151,6 @@ const OVERVIEWS = [
       [m.StudyVisitForm.epoch_allocation, ''],
       [m.StudyVisitForm.visit_start_rule, ''],
       [m.StudyVisitForm.visit_stop_rule, ''],
-      [m.StudyVisitForm.visit_notes, ''],
       [m.StudyVisitForm.show_visit, m._global.yes],
     ],
     tables: () => [],

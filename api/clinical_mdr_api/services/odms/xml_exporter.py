@@ -1,13 +1,13 @@
 from datetime import UTC, datetime
 from time import time
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Protocol
 from xml.dom.minidom import Document
 from xml.sax.saxutils import quoteattr
 
 from fastapi import UploadFile
 from lxml import etree
 
-from clinical_mdr_api.domains._utils import get_iso_lang_data
+from clinical_mdr_api.domains._utils import get_iso_lang_value
 from clinical_mdr_api.domains.enums import OdmTranslatedTextTypeEnum
 from clinical_mdr_api.domains.odms.utils import EN_LANGUAGE, TargetType
 from clinical_mdr_api.domains.odms.xml_definition import (
@@ -83,6 +83,10 @@ def _choice_decode(term, default_label):
     for tag, label in (term.get("display_text_translations") or {}).items():
         labels.append(TranslatedText(label, Attribute("xml:lang", tag)))
     return Decode(labels)
+
+
+class _VendorElement(Protocol):
+    _custom_element_name: str
 
 
 class OdmXmlExporterService:
@@ -188,12 +192,12 @@ class OdmXmlExporterService:
         rs = doc.toprettyxml(encoding="utf-8")
 
         if self.pdf:
-            try:
-                if self.stylesheet is None:
-                    raise BusinessLogicException(
-                        msg="Stylesheet is required for PDF generation."
-                    )
+            if self.stylesheet is None:
+                raise BusinessLogicException(
+                    msg="Stylesheet is required for PDF generation."
+                )
 
+            try:
                 stylesheet_filename = OdmXmlStylesheetService.get_xml_filename_by_name(
                     self.stylesheet
                 )
@@ -313,7 +317,9 @@ class OdmXmlExporterService:
                 rs.append(elm)
         return rs
 
-    def return_if_vendor_element_is_allowed(self, element) -> Element | None:
+    def return_if_vendor_element_is_allowed[T: _VendorElement](
+        self, element: T
+    ) -> T | None:
         """
         Returns the given ODM element if its namespace is allowed by `self.allowed_namespaces`.
         """
@@ -444,7 +450,7 @@ class OdmXmlExporterService:
                                 translated_text.text,
                                 lang=Attribute(
                                     self.XML_LANG,
-                                    get_iso_lang_data(  # type: ignore[arg-type]
+                                    get_iso_lang_value(
                                         query=translated_text.language or EN_LANGUAGE
                                     ),
                                 ),
@@ -461,7 +467,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -480,7 +486,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -500,7 +506,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -593,7 +599,7 @@ class OdmXmlExporterService:
                                 translated_text.text,
                                 lang=Attribute(
                                     self.XML_LANG,
-                                    get_iso_lang_data(  # type: ignore[arg-type]
+                                    get_iso_lang_value(
                                         query=translated_text.language or EN_LANGUAGE,
                                     ),
                                 ),
@@ -610,7 +616,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -630,7 +636,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -650,7 +656,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -771,7 +777,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -788,7 +794,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -832,7 +838,7 @@ class OdmXmlExporterService:
                                         translated_text.text,
                                         lang=Attribute(
                                             self.XML_LANG,
-                                            get_iso_lang_data(  # type: ignore[arg-type]
+                                            get_iso_lang_value(
                                                 query=translated_text.language
                                                 or EN_LANGUAGE,
                                             ),
@@ -852,7 +858,7 @@ class OdmXmlExporterService:
                                         translated_text.text,
                                         lang=Attribute(
                                             self.XML_LANG,
-                                            get_iso_lang_data(  # type: ignore[arg-type]
+                                            get_iso_lang_value(
                                                 query=translated_text.language
                                                 or EN_LANGUAGE,
                                             ),
@@ -872,7 +878,7 @@ class OdmXmlExporterService:
                                         translated_text.text,
                                         lang=Attribute(
                                             self.XML_LANG,
-                                            get_iso_lang_data(  # type: ignore[arg-type]
+                                            get_iso_lang_value(
                                                 query=translated_text.language
                                                 or EN_LANGUAGE,
                                             ),
@@ -949,7 +955,7 @@ class OdmXmlExporterService:
                                 translated_text.text,
                                 lang=Attribute(
                                     self.XML_LANG,
-                                    get_iso_lang_data(  # type: ignore[arg-type]
+                                    get_iso_lang_value(
                                         query=translated_text.language or EN_LANGUAGE,
                                     ),
                                 ),
@@ -966,7 +972,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -986,7 +992,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -1006,7 +1012,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -1052,7 +1058,7 @@ class OdmXmlExporterService:
                                 translated_text.text,
                                 lang=Attribute(
                                     self.XML_LANG,
-                                    get_iso_lang_data(  # type: ignore[arg-type]
+                                    get_iso_lang_value(
                                         query=translated_text.language or EN_LANGUAGE,
                                     ),
                                 ),
@@ -1069,7 +1075,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -1089,7 +1095,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -1109,7 +1115,7 @@ class OdmXmlExporterService:
                                     translated_text.text,
                                     lang=Attribute(
                                         self.XML_LANG,
-                                        get_iso_lang_data(  # type: ignore[arg-type]
+                                        get_iso_lang_value(
                                             query=translated_text.language
                                             or EN_LANGUAGE,
                                         ),
@@ -1230,7 +1236,7 @@ class OdmXmlExporterService:
                             TranslatedText(
                                 unit_definition.name,
                                 lang=Attribute(
-                                    self.XML_LANG, get_iso_lang_data(query=EN_LANGUAGE)  # type: ignore[arg-type]
+                                    self.XML_LANG, get_iso_lang_value(query=EN_LANGUAGE)
                                 ),
                             )
                         ),

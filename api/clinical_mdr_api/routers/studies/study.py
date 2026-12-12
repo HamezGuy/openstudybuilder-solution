@@ -6,8 +6,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, Reques
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import Field
 
-from clinical_mdr_api.models.data_completeness_tag import DataCompletenessTag
 from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import canonical_json
+from clinical_mdr_api.models.data_completeness_tag import DataCompletenessTag
 from clinical_mdr_api.models.study_selections.study_arm_lifecycle import (
     StudyArmLifecycleEvent,
     StudyArmLifecycleEventInput,
@@ -26,6 +26,7 @@ from clinical_mdr_api.models.study_selections.study_selection import (
     STUDY_ARM_CHANGE_REASON_DESC,
     STUDY_ARM_CHANGE_REASON_MAX_LENGTH,
     CompactStudyArm,
+    ElementDtoCommand,
     StudyActivityGroup,
     StudyActivityGroupEditInput,
     StudyActivityReplaceActivityListInput,
@@ -79,20 +80,21 @@ from clinical_mdr_api.models.study_selections.study_selection import (
     StudySelectionCriteriaApplicabilityInput,
     StudySelectionCriteriaCore,
     StudySelectionCriteriaCreateInput,
+    StudySelectionCriteriaIdentifierInput,
     StudySelectionCriteriaInput,
     StudySelectionCriteriaKeyCriteria,
     StudySelectionCriteriaNewOrder,
+    StudySelectionCriteriaStudyDesignPopulationInput,
     StudySelectionCriteriaTemplateSelectInput,
     StudySelectionDataSupplier,
     StudySelectionDataSupplierInput,
     StudySelectionDataSupplierNewOrder,
     StudySelectionDataSupplierSyncInput,
     StudySelectionElement,
-    StudySelectionElementDelivery,
-    ElementDtoCommand,
     StudySelectionElementBatchInput,
     StudySelectionElementBatchOutput,
     StudySelectionElementCreateInput,
+    StudySelectionElementDelivery,
     StudySelectionElementInput,
     StudySelectionElementNewOrder,
     StudySelectionElementVersion,
@@ -3270,6 +3272,111 @@ def patch_criteria_selection_applicability(
     )
 
 
+@router.patch(
+    "/studies/{study_uid}/study-criteria/{study_criteria_uid}/identifier",
+    dependencies=[security, rbac.STUDY_WRITE],
+    summary="Change the identifier (Criteria ID) property of a study criteria",
+    description="""
+State before:
+ - Study must exist and must not be locked.
+ - Study criteria selection must exist within the study.
+
+Business logic:
+ - Sets the protocol criterion identifier (e.g. IC-01, EC-05) on the selection.
+   Maps to USDM ``EligibilityCriterion.identifier`` / SDTM TI ``IETESTCD``.
+ - Passing ``identifier: null`` clears the value.
+ - The change is recorded in the study audit trail.
+
+State after:
+ - The ``identifier`` property on the ``StudyCriteria`` node reflects the new value.
+
+Possible errors:
+ - Invalid ``study_uid`` or ``study_criteria_uid``.
+""",
+    response_model_exclude_unset=True,
+    status_code=200,
+    responses={
+        403: _generic_descriptions.ERROR_403,
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found - There exists no selection between the study and criteria to change.",
+        },
+    },
+)
+@decorators.validate_if_study_is_not_locked("study_uid")
+def patch_criteria_selection_identifier_property(
+    study_uid: Annotated[str, studyUID],
+    study_criteria_uid: Annotated[str, study_criteria_uid_path],
+    identifier_input: Annotated[
+        StudySelectionCriteriaIdentifierInput,
+        Body(
+            description="New value to set for the identifier (Criteria ID) property of the selection",
+        ),
+    ],
+) -> StudySelectionCriteria:
+    service = StudyCriteriaSelectionService()
+    return service.set_identifier(
+        study_uid=study_uid,
+        study_selection_uid=study_criteria_uid,
+        identifier=identifier_input.identifier,
+    )
+
+
+@router.patch(
+    "/studies/{study_uid}/study-criteria/{study_criteria_uid}/study-design-populations",
+    dependencies=[security, rbac.STUDY_WRITE],
+    summary="Assign or remove the study design population linked to a study criteria selection",
+    description="""
+State before:
+ - Study must exist and must not be locked.
+ - Study criteria selection must exist within the study.
+ - When a ``study_design_population_uid`` is provided it must refer to an existing
+   study design population that belongs to the same study.
+
+Business logic:
+ - Links the specified criteria selection to the given study design population.
+ - Passing ``study_design_population_uid: null`` removes an existing link.
+ - The change is recorded in the study audit trail.
+
+State after:
+ - The ``HAS_STUDY_DESIGN_POPULATION`` relationship on the ``StudyCriteria`` node
+   reflects the new value.
+
+Possible errors:
+ - Invalid ``study_uid`` or ``study_criteria_uid``.
+ - ``study_design_population_uid`` does not exist within the study.
+""",
+    response_model_exclude_unset=True,
+    status_code=200,
+    responses={
+        403: _generic_descriptions.ERROR_403,
+        404: {
+            "model": ErrorResponse,
+            "description": "Not Found - study, criteria selection, or study design population not found.",
+        },
+    },
+)
+@decorators.validate_if_study_is_not_locked("study_uid")
+def patch_criteria_selection_study_design_population(
+    study_uid: Annotated[str, studyUID],
+    study_criteria_uid: Annotated[str, study_criteria_uid_path],
+    population_input: Annotated[
+        StudySelectionCriteriaStudyDesignPopulationInput,
+        Body(
+            description=(
+                "UID of the study design population to link, or null to remove the link."
+            ),
+        ),
+    ],
+) -> StudySelectionCriteria:
+    service = StudyCriteriaSelectionService()
+    return service.set_study_design_population(
+        study_uid=study_uid,
+        study_selection_uid=study_criteria_uid,
+        selection_input=population_input,
+    )
+
+
 @router.post(
     "/studies/{study_uid}/study-criteria/{study_criteria_uid}/sync-latest-version",
     dependencies=[security, rbac.STUDY_WRITE],
@@ -5684,17 +5791,23 @@ def get_element_dto_delivery(
     binding_key: Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")],
     intent: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
 ):
-    return StudyElementSelectionService().read_dto_structure(study_uid, binding_key, intent)
+    return StudyElementSelectionService().read_dto_structure(
+        study_uid, binding_key, intent
+    )
 
 
 async def verified_element_ancestry(study_uid: str, request: Request) -> bool:
     command = await request.json()
     identity = auth()
-    claims = identity.jwt_claims if identity and identity.authentication_verified else {}
+    claims = (
+        identity.jwt_claims if identity and identity.authentication_verified else {}
+    )
     bridged = isinstance(command, dict) and command.get("bound_previous") is not None
     if not bridged and claims.get("authorization_source") != "cc-dto-element-ancestry":
         return False
-    digest = "sha256:" + hashlib.sha256(canonical_json(command).encode("utf-8")).hexdigest()
+    digest = (
+        "sha256:" + hashlib.sha256(canonical_json(command).encode("utf-8")).hexdigest()
+    )
     if (
         not bridged
         or claims.get("authorization_source") != "cc-dto-element-ancestry"
@@ -5706,10 +5819,12 @@ async def verified_element_ancestry(study_uid: str, request: Request) -> bool:
         or claims.get("capabilities") != ["study:write"]
         or claims.get("roles") != ["Study.Write"]
         or claims.get("purpose") != "interactive-domain-access"
-        or claims.get("dto_element_ancestry") != {"studyUid": study_uid, "requestHash": digest}
+        or claims.get("dto_element_ancestry")
+        != {"studyUid": study_uid, "requestHash": digest}
     ):
         raise HTTPException(
-            403, "Command Center must verify the exact DTO ancestry and this native operation."
+            403,
+            "Command Center must verify the exact DTO ancestry and this native operation.",
         )
     return True
 
