@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+from collections import Counter
 from copy import deepcopy
 
 # OSB validates a vendor-namespace `prefix` as letters-only, so the prefix
@@ -135,7 +136,7 @@ def study_acronym_for(payload):
     study = payload.get("study", {})
     acronym = (study.get("acronym") or "").strip()
     if acronym:
-        return acronym[:20]
+        return acronym
     name = (study.get("name") or "STUDY").strip()
     cleaned = re.sub(r"[^A-Za-z0-9]+", "", name)[:12].upper()
     return cleaned or "STUDY"
@@ -414,11 +415,27 @@ def native_soa_plan(payload, library_activities):
         mapped_refs.add(ref)
         ref_by_activity_uid[concept["uid"]] = ref
 
+    # Count first. Every occurrence of a disputed pair must be held, including
+    # the first. Distinct source visits can also collapse to one native visit.
+    def cell_key(row):
+        return (
+            str(row.get("activityRef") or "").strip(),
+            str(row.get("sourceVisitId") or "").strip(),
+        )
+
+    for row in source_schedules:
+        ref = row.get("payloadVisitRef")
+        if ref is not None and (not isinstance(ref, str) or not ref.strip()):
+            raise ValueError("OSB_NATIVE_SOA_SCHEDULE_VISIT_INVALID")
+    source_counts = Counter(map(cell_key, source_schedules))
+    target_counts = Counter(
+        (cell_key(row)[0], row["payloadVisitRef"])
+        for row in source_schedules
+        if row.get("payloadVisitRef")
+    )
     schedules = []
-    seen_source_cells = set()
     for index, schedule in enumerate(source_schedules):
-        activity_ref = str(schedule.get("activityRef") or "").strip()
-        source_visit_id = str(schedule.get("sourceVisitId") or "").strip()
+        activity_ref, source_visit_id = cell_key(schedule)
         if activity_ref not in activity_by_ref:
             raise ValueError(
                 f"OSB_NATIVE_SOA_SCHEDULE_ACTIVITY_MISSING:{activity_ref or index}"
@@ -427,8 +444,17 @@ def native_soa_plan(payload, library_activities):
             raise ValueError(
                 f"OSB_NATIVE_SOA_SCHEDULE_VISIT_MISSING:{source_visit_id or index}"
             )
-        source_cell = (activity_ref, source_visit_id)
-        if source_cell in seen_source_cells:
+        payload_visit_ref = schedule.get("payloadVisitRef")
+        if payload_visit_ref != visit_by_source_id[source_visit_id].get(
+            "payloadVisitRef"
+        ):
+            raise ValueError(
+                f"OSB_NATIVE_SOA_SCHEDULE_VISIT_MISMATCH:{source_visit_id}"
+            )
+        if (
+            source_counts[activity_ref, source_visit_id] > 1
+            or target_counts[activity_ref, payload_visit_ref] > 1
+        ):
             blocked.append(
                 {
                     "kind": "activity_schedule",
@@ -437,17 +463,7 @@ def native_soa_plan(payload, library_activities):
                     "source": schedule,
                 }
             )
-            # No duplicate winner is executable when the source occurrences differ.
-            schedules = [
-                row
-                for row in schedules
-                if not (
-                    row["activity_ref"] == activity_ref
-                    and row["source_visit_id"] == source_visit_id
-                )
-            ]
             continue
-        seen_source_cells.add(source_cell)
         unsupported = []
         rules = schedule.get("applicabilityRules", [])
         rules_valid = isinstance(rules, list) and all(
@@ -480,7 +496,6 @@ def native_soa_plan(payload, library_activities):
                 }
             )
             continue
-        payload_visit_ref = schedule.get("payloadVisitRef")
         if not payload_visit_ref:
             blocked.append(
                 {
@@ -1002,7 +1017,11 @@ def odm_item_body(item, codelist_uid_by_name, unit_uid_by_name):
     codelist = None
     terms = []
     cl_ref = item.get("codelistRef")
-    if cl_ref and cl_ref in codelist_uid_by_name:
+    if cl_ref is not None:
+        if not isinstance(cl_ref, str) or not codelist_uid_by_name.get(cl_ref, {}).get(
+            "codelist_uid"
+        ):
+            raise ValueError("OSB_CODELIST_NATIVE_BINDING_REQUIRED")
         codelist = {
             "uid": codelist_uid_by_name[cl_ref]["codelist_uid"],
             "allows_multi_choice": bool(item.get("allowsMultiChoice")),

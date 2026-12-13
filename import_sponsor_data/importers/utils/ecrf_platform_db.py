@@ -21,9 +21,8 @@ from urllib.parse import quote, urlencode, urlsplit
 
 import aiohttp
 
-# 1.18 accompanies the coordinated native measured-unit preflight correction.
-# The HTTP transport itself does not change native mapping or replay semantics.
-IMPORTER_VERSION = "360i-importer/1.18"
+# Replay earlier receipts to recheck full names, attachment metadata and SoA joins.
+IMPORTER_VERSION = "360i-importer/1.19"
 _PAYLOAD_LIMIT = 256 * 1024 * 1024
 _RESPONSE_LIMIT = 6 * _PAYLOAD_LIMIT + 1024 * 1024
 _HASH = re.compile(r"^[0-9a-f]{64}$")

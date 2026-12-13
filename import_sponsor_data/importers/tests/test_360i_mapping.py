@@ -461,6 +461,14 @@ def test_item_units_use_exact_names_and_missing_bindings_never_become_unitless()
         )
 
 
+def test_declared_codelist_requires_a_resolved_binding():
+    import pytest
+
+    item = {"name": "Scale", "refKey": "I", "datatype": "integer", "codelistRef": "CL"}
+    with pytest.raises(ValueError, match="OSB_CODELIST_NATIVE_BINDING_REQUIRED"):
+        mapping.odm_item_body(item, {}, {})
+
+
 def test_vendor_ext_is_one_sorted_json_blob():
     item = {"vendorExtensions": {"b": "2", "a": "1"}}
     assert mapping.vendor_ext_value(item) == '{"a": "1", "b": "2"}'

@@ -7,6 +7,8 @@
 
 import copy
 
+import pytest
+
 from ..mappings import payload_to_osb as mapping
 from ..run_import_360i import Import360i, ImportCensus
 
@@ -165,6 +167,27 @@ def test_native_soa_plan_blocks_unjoined_cells_and_rejects_duplicate_cells():
     )
 
 
+def test_duplicate_schedule_holds_every_occurrence_and_preserves_other_cells():
+    payload = _payload()
+    section = payload["scheduleOfActivities"]
+    repeated = section["schedules"][0]
+    section["schedules"].extend({**repeated, "value": str(i)} for i in range(1000))
+    section["reconciliation"].update(sourceScheduleCells=1002, joinedScheduleCells=1002)
+    plan = mapping.native_soa_plan(payload, [_library_activity()])
+    assert [row["source_visit_id"] for row in plan["schedules"]] == ["SV2"]
+    assert [row["source"] for row in plan["blocked"]] == [
+        repeated,
+        *section["schedules"][2:],
+    ]
+
+
+def test_schedule_cannot_silently_rebind_to_another_payload_visit():
+    payload = _payload()
+    payload["scheduleOfActivities"]["schedules"][0]["payloadVisitRef"] = "V2"
+    with pytest.raises(ValueError, match="OSB_NATIVE_SOA_SCHEDULE_VISIT_MISMATCH"):
+        mapping.native_soa_plan(payload, [_library_activity()])
+
+
 class _SoaApi:
     def __init__(
         self, *, selected=None, schedules=None, library=None, flowchart_terms=None
@@ -244,6 +267,24 @@ def _importer(api):
         "native_soa_owned_schedules": {},
     }
     return importer
+
+
+def test_unavailable_native_schedules_do_not_allow_duplicate_writes_or_forget_ownership():
+    class UnavailableSchedules(_SoaApi):
+        def get_all_from_api(self, path, params=None):
+            if path.endswith("/study-activity-schedules"):
+                return None
+            return super().get_all_from_api(path, params)
+
+    api = UnavailableSchedules()
+    worker = _importer(api)
+    owned = worker.uid_map["native_soa_owned_schedules"]
+    owned["ACT-DEMO::removed"] = "existing"
+    worker.ensure_native_soa(_payload(), "Study_1")
+    assert owned == {"ACT-DEMO::removed": "existing"}
+    assert not api.schedules
+    assert not api.deletes
+    assert worker.census.status == "partial"
 
 
 def test_native_soa_create_replay_and_owned_stale_schedule_removal():

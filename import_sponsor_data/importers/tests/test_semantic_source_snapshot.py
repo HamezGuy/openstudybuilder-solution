@@ -456,11 +456,11 @@ class SemanticSourceSnapshotTests(unittest.TestCase):
             "payload_hash": "identical",
             "status": "succeeded",
             "import_id": "old-import",
-            "importer_version": "360i-importer/1.16",
+            "importer_version": "360i-importer/1.18",
             "osb_study_uid": "Study_1",
             "uid_map": {},
         }
-        self.assertEqual(IMPORTER_VERSION, "360i-importer/1.18")
+        self.assertEqual(IMPORTER_VERSION, "360i-importer/1.19")
         self.assertNotEqual(IMPORTER_VERSION, previous["importer_version"])
         importer.db = Mock()
         importer.db.read_latest_payload.return_value = {

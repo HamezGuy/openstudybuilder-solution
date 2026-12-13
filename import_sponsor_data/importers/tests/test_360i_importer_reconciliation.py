@@ -4,6 +4,11 @@
 # tests exercise private helpers directly
 # pylint: disable=use-implicit-booleaness-not-comparison,protected-access
 
+from copy import deepcopy
+from unittest.mock import Mock
+
+import pytest
+
 from ..mappings import payload_to_osb as mapping
 from ..run_import_360i import CARRIER_EPOCH_DESCRIPTION, Import360i, ImportCensus
 
@@ -653,6 +658,63 @@ def test_unit_lookup_reads_all_http_pages_and_detects_late_ambiguity():
         thread.join()
 
 
+def test_failed_study_lookup_cannot_replace_an_existing_crosswalk(monkeypatch):
+    from .. import run_import_360i as module
+
+    worker, _, _ = _legacy_arm_worker(["A" * 205])
+    monkeypatch.setattr(module, "assert_unsafe_legacy_mutation_allowed", lambda _: None)
+    worker.api = Mock()
+    worker.api.get_all_from_api.return_value = None
+    with pytest.raises(ValueError, match="OSB_STUDY_LIST_UNAVAILABLE"):
+        worker.run("source")
+    worker.api.simple_post_to_api.assert_not_called()
+    worker.api.patch_to_api.assert_not_called()
+
+
+def test_source_acronym_cannot_be_shortened_or_renamed_on_collision():
+    acronym = "A" * 21
+    payload = {
+        "study": {"acronym": acronym},
+        "source": {"studyId": "s", "buildHash": "h"},
+    }
+    assert mapping.study_acronym_for(payload) == acronym
+    api = Mock()
+    api.get_all_from_api.side_effect = [
+        [{"current_metadata": {"identification_metadata": {"study_acronym": acronym}}}],
+        [],
+    ]
+    worker = _importer(api)
+    assert worker.ensure_study(payload, "project", None) is None
+    assert worker.census.stopped[0]["reason"] == "OSB_STUDY_ACRONYM_CONFLICT"
+    api.simple_post_to_api.assert_not_called()
+
+
+def test_study_titles_preserve_the_last_character_and_refuse_competing_native_titles():
+    api = Mock()
+    worker = _importer(api)
+    prefix = "ü" * 800
+    payload = {"study": {"officialTitle": prefix + "A", "shortTitle": prefix + "B"}}
+    assert worker._sync_study_metadata(payload, "Study_1", created=True)
+    patch = api.patch_to_api.call_args.args[0]
+    description = patch["current_metadata"]["study_description"]
+    assert description == {
+        "study_title": prefix + "A",
+        "study_short_title": prefix + "B",
+    }
+    api.reset_mock()
+    current = {
+        "current_metadata": {
+            "study_description": {
+                "study_title": prefix + "X",
+                "study_short_title": prefix + "Y",
+            }
+        }
+    }
+    assert not worker._sync_study_metadata(payload, "Study_1", current)
+    api.patch_to_api.assert_not_called()
+    assert len(worker.census.stopped) == 2
+
+
 def test_group_metadata_and_empty_descriptions_reach_native_import_bodies():
     class CreateApi:
         def __init__(self):
@@ -686,12 +748,12 @@ def test_group_metadata_and_empty_descriptions_reach_native_import_bodies():
                 "forms": [
                     {
                         "refKey": "F",
-                        "name": "Form",
+                        "name": "Form" * 51,
                         "description": "",
                         "itemGroups": [
                             {
                                 "refKey": "G",
-                                "name": "Group",
+                                "name": "Group" * 41,
                                 "description": "",
                                 "orderNumber": 1,
                                 "repeating": True,
@@ -702,8 +764,8 @@ def test_group_metadata_and_empty_descriptions_reach_native_import_bodies():
                     }
                 ]
             },
-            "visits": [],
-            "formVisitMatrix": [],
+            "visits": [{"refKey": "V", "name": "Visit" * 41}],
+            "formVisitMatrix": [{"visitRef": "V", "formRef": "F"}],
         },
         "Study_1",
         {},
@@ -711,6 +773,10 @@ def test_group_metadata_and_empty_descriptions_reach_native_import_bodies():
     )
     group = next(body for path, body in api.posts if path == "/odms/item-groups")
     form = next(body for path, body in api.posts if path == "/odms/forms")
+    event = next(body for path, body in api.posts if path == "/odms/study-events")
+    assert group["name"] == "Group" * 41
+    assert form["name"] == "Form" * 51
+    assert event["name"] == "Visit" * 41
     assert group["vendor_attributes"] == [
         {
             "uid": "NativeExtAttribute",
@@ -724,6 +790,159 @@ def test_group_metadata_and_empty_descriptions_reach_native_import_bodies():
         == ""
     )
     assert not worker.census.stopped
+
+
+def _odm_replay():
+    item = {"refKey": "I", "name": "Age", "datatype": "integer", "mandatory": True}
+    group = {"refKey": "G", "name": "Group", "orderNumber": 1, "items": [item]}
+    form = {"refKey": "F", "name": "Form", "itemGroups": [group]}
+    payload = {
+        "source": {"studyId": "source", "buildHash": "hash"},
+        "sourceBundle": {},
+        "odm": {"forms": [form]},
+        "visits": [{"refKey": "V", "name": "Visit"}],
+        "formVisitMatrix": [{"visitRef": "V", "formRef": "F"}],
+    }
+    relation = {
+        "order_number": 2,
+        "mandatory": "Yes",
+        "collection_exception_condition_oid": "C1",
+    }
+    vendor = {"attributes": [{"name": "Site", "uid": "Attr", "value": "A"}]}
+    records = {
+        "/odms/items": {"uid": "Item", "oid": "IT.360I.source.I"},
+        "/odms/item-groups": {
+            "uid": "Group",
+            "oid": "IG.360I.source.G",
+            "items": [
+                {
+                    **relation,
+                    "uid": "Item",
+                    "name": "Age",
+                    "vendor": vendor,
+                    "key_sequence": "3",
+                    "method_oid": "M1",
+                    "imputation_method_oid": "M2",
+                    "role": "R",
+                    "role_codelist_oid": "CL",
+                }
+            ],
+        },
+        "/odms/forms": {
+            "uid": "Form",
+            "oid": "F.360I.source.F",
+            "vendor_attributes": [{"uid": "external", "value": "keep"}],
+            "vendor_elements": [{"uid": "externalElement", "value": "keep"}],
+            "item_groups": [{**relation, "uid": "Group", "vendor": vendor}],
+        },
+        "/odms/study-events": {
+            "uid": "Event",
+            "oid": "SE.360I.source.V",
+            "forms": [{**relation, "uid": "Form", "locked": "Yes"}],
+        },
+    }
+    api = Mock()
+    api.get_all_from_api.side_effect = lambda path, params: [records[path]]
+    api.odm_item_request_body.side_effect = lambda _path, body: body
+    worker = _importer(api)
+    worker.ensure_vendor_namespace = lambda: {}
+    worker.same_payload_replay = False
+    return worker, records, payload
+
+
+@pytest.mark.parametrize(
+    "reads",
+    [
+        [None],
+        [[], None],
+        [
+            [{"uid": "ns", "prefix": mapping.X360I_NAMESPACE["prefix"]}],
+            [
+                {"name": "content", "uid": uid, "vendor_namespace": {"uid": "ns"}}
+                for uid in ("a", "b")
+            ],
+        ],
+    ],
+)
+def test_missing_or_ambiguous_vendor_reads_stop_the_odm_replay(reads):
+    _, _, payload = _odm_replay()
+    api = Mock()
+    api.get_all_from_api.side_effect = reads
+    worker = _importer(api)
+    worker.ensure_odm(payload, "Study_1", {}, {})
+    api.simple_post_to_api.assert_not_called()
+    api.patch_to_api.assert_not_called()
+    assert worker.census.status == "partial"
+    assert worker.census.release_blockers
+
+
+def test_reordering_preserves_native_only_relation_fields_and_vendor_annotations():
+    worker, records, payload = _odm_replay()
+    before = deepcopy(records)
+    worker.ensure_odm(payload, "Study_1", {}, {})
+    assert not worker.census.stopped
+    assert records == before
+    posts = {
+        call.args[0]: call.args[1][0]
+        for call in worker.api.simple_post_to_api.call_args_list
+        if call.kwargs.get("params") == {"override": "true"}
+    }
+    item = posts["/odms/item-groups/Group/items"]
+    group = posts["/odms/forms/Form/item-groups"]
+    form = posts["/odms/study-events/Event/forms"]
+    assert item["order_number"] == group["order_number"] == form["order_number"] == 1
+    assert item["method_oid"] == "M1"
+    assert item["imputation_method_oid"] == "M2"
+    assert item["role_codelist_oid"] == "CL"
+    assert item["key_sequence"] == "3"
+    assert item["role"] == "R"
+    assert (
+        item["vendor"]
+        == group["vendor"]
+        == {"attributes": [{"uid": "Attr", "value": "A"}]}
+    )
+    assert form["locked"] == "Yes"
+    assert all(
+        row["collection_exception_condition_oid"] == "C1" for row in posts.values()
+    )
+    form_patch = next(
+        call.args[0]
+        for call in worker.api.patch_to_api.call_args_list
+        if call.args[1] == "/odms/forms"
+    )
+    for key in ["vendor_attributes", "vendor_elements"]:
+        assert form_patch[key] == before["/odms/forms"][key]
+
+
+def test_failed_item_reference_write_never_reassigns_another_holder():
+    worker, _, payload = _odm_replay()
+    worker.api.simple_post_to_api.side_effect = lambda path, *_args, **_kwargs: (
+        None if path.endswith("/items") else {}
+    )
+    worker.ensure_odm(payload, "Study_1", {}, {})
+    assert worker.census.status == "partial"
+    assert all(
+        "filters" in call.kwargs["params"]
+        for call in worker.api.get_all_from_api.call_args_list
+    )
+    assert [call.args[0] for call in worker.api.simple_post_to_api.call_args_list] == [
+        "/odms/items/Item/versions",
+        "/odms/item-groups/Group/versions",
+        "/odms/item-groups/Group/items",
+    ]
+
+
+@pytest.mark.parametrize(
+    "read", [None, [{"uid": "x"}, {"uid": "y"}], [{"oid": "wrong", "uid": "x"}]]
+)
+def test_failed_or_ambiguous_odm_identity_lookup_prevents_writes(read):
+    worker, _, payload = _odm_replay()
+    worker.api.get_all_from_api.side_effect = None
+    worker.api.get_all_from_api.return_value = read
+    worker.ensure_odm(payload, "Study_1", {}, {})
+    worker.api.simple_post_to_api.assert_not_called()
+    worker.api.patch_to_api.assert_not_called()
+    assert worker.census.status == "partial"
 
 
 def test_carrier_epoch_uses_ledger_identity_and_retires_old_duplicates():

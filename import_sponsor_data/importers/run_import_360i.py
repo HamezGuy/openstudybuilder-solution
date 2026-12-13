@@ -54,6 +54,7 @@ import sys
 
 from .functions.utils import load_env
 from .mappings import payload_to_osb as mapping
+from .mappings.odm_reconciliation import preserve_vendor_relations, reference_plan
 from .utils.ecrf_platform_db import IMPORTER_VERSION, EcrfPlatformDb
 from .utils.importer import BaseImporter
 from .utils.mapping_authority import assert_unsafe_legacy_mutation_allowed
@@ -744,6 +745,9 @@ class Import360i(BaseImporter):
                 self.census.created.append(
                     {"kind": "codelist_term", "ref": f"{name}/{term['name']}"}
                 )
+            if len(terms) != len(plan["terms"]):
+                self.census.stop("codelist", name, "OSB_CODELIST_TERMS_INCOMPLETE")
+                continue
             codelist_by_ref[name] = {"codelist_uid": codelist_uid, "terms": terms}
             self.uid_map["codelists"][name] = codelist_uid
         return codelist_by_ref
@@ -1067,9 +1071,9 @@ class Import360i(BaseImporter):
         title = study_block.get("officialTitle") or study_block.get("name")
         short_title = study_block.get("shortTitle")
         current_title = current_desc.get("study_title")
-        source_title = str(title)[:800] if title else None
+        source_title = str(title) if title else None
         current_short_title = current_desc.get("study_short_title")
-        source_short_title = str(short_title)[:800] if short_title else None
+        source_short_title = str(short_title) if short_title else None
         placeholder_titles = {
             str(payload.get("study", {}).get("name") or "").strip().casefold(),
             "new study",
@@ -1193,9 +1197,14 @@ class Import360i(BaseImporter):
         # refused), so the walk must read both the active and the deleted lists.
         existing_numbers = set()
         existing_acronyms = set()
-        studies = self.api.get_all_from_api("/studies") or []
-        studies += self.api.get_all_from_api("/studies", params={"deleted": True}) or []
-        for s in studies:
+        studies = self.api.get_all_from_api("/studies")
+        deleted = self.api.get_all_from_api("/studies", params={"deleted": True})
+        if not isinstance(studies, list) or not isinstance(deleted, list):
+            self.census.stop(
+                "study", payload["source"]["studyId"], "OSB_STUDY_LIST_UNAVAILABLE"
+            )
+            return None
+        for s in studies + deleted:
             ident = s.get("current_metadata", {}).get("identification_metadata", {})
             if ident.get("study_number"):
                 existing_numbers.add(str(ident["study_number"]))
@@ -1208,9 +1217,16 @@ class Import360i(BaseImporter):
 
         base_acronym = mapping.study_acronym_for(payload)
         study_acronym = base_acronym
+        if (
+            payload.get("study", {}).get("acronym") or ""
+        ).strip() and study_acronym in existing_acronyms:
+            self.census.stop(
+                "study", payload["source"]["studyId"], "OSB_STUDY_ACRONYM_CONFLICT"
+            )
+            return None
         n = 2
         while study_acronym in existing_acronyms:
-            # Keep within OSB's 20-char acronym cap while suffixing.
+            # Suffix only a generated acronym, never a stated identifier.
             suffix = str(n)
             study_acronym = base_acronym[: 20 - len(suffix)] + suffix
             n += 1
@@ -2124,9 +2140,28 @@ class Import360i(BaseImporter):
             else self.api.get_all_from_api(
                 "/concepts/activities/activities", params={"page_size": 0}
             )
-        ) or []
-        plan = mapping.native_soa_plan(payload, library_activities)
+        )
+        if library_activities is None:
+            self.census.stop(
+                "native_soa", study_uid, "OSB_ACTIVITY_LIBRARY_READ_FAILED"
+            )
+            return
+        try:
+            plan = mapping.native_soa_plan(payload, library_activities)
+        except ValueError as exc:
+            self.census.stop("native_soa", study_uid, str(exc))
+            self.census.block_release("native_soa", study_uid, str(exc))
+            return
         if plan is None:
+            return
+
+        selected = self.api.get_all_from_api(
+            f"/studies/{study_uid}/study-activities", params={"page_size": 0}
+        )
+        schedule_path = f"/studies/{study_uid}/study-activity-schedules"
+        current_schedules = self.api.get_all_from_api(schedule_path)
+        if not isinstance(selected, list) or not isinstance(current_schedules, list):
+            self.census.stop("native_soa", study_uid, "OSB_NATIVE_SOA_READ_FAILED")
             return
 
         source_activity_refs = {
@@ -2144,12 +2179,6 @@ class Import360i(BaseImporter):
                 blocker["kind"], blocker["ref"], blocker["reason"]
             )
 
-        selected = (
-            self.api.get_all_from_api(
-                f"/studies/{study_uid}/study-activities", params={"page_size": 0}
-            )
-            or []
-        )
         selected_by_activity_uid = {}
         for row in selected:
             activity_uid = (row.get("activity") or {}).get("uid")
@@ -2222,10 +2251,6 @@ class Import360i(BaseImporter):
                 {"kind": "study_activity", "ref": ref, "uid": uid}
             )
 
-        current_schedules = (
-            self.api.get_all_from_api(f"/studies/{study_uid}/study-activity-schedules")
-            or []
-        )
         schedules_by_pair = {}
         schedules_by_uid = {}
         for row in current_schedules:
@@ -2329,10 +2354,12 @@ class Import360i(BaseImporter):
                 self.uid_map["native_soa_schedules"].pop(ref, None)
 
         # Verify durable API state, not merely successful response bodies.
-        read_back = (
-            self.api.get_all_from_api(f"/studies/{study_uid}/study-activity-schedules")
-            or []
-        )
+        read_back = self.api.get_all_from_api(schedule_path)
+        if not isinstance(read_back, list):
+            self.census.stop(
+                "native_soa_reconciliation", study_uid, "OSB_NATIVE_SOA_READBACK_FAILED"
+            )
+            return
         read_back_by_pair = {}
         for row in read_back:
             pair = (row.get("study_activity_uid"), row.get("study_visit_uid"))
@@ -2963,6 +2990,7 @@ class Import360i(BaseImporter):
         crosswalk = self.db.read_current_crosswalk(study_id)
         unit_uid_by_name = self.ensure_units(payload)
         arm_identity_rebound = False
+        self.same_payload_replay = False
         if crosswalk:
             self.same_payload_replay = bool(
                 crosswalk["payload_hash"] == record["payload_hash"]
@@ -2978,7 +3006,9 @@ class Import360i(BaseImporter):
             # SOFT-DELETED study (verified live), so existence must be checked
             # against the studies LIST, which excludes deleted ones.
             osb_uid = crosswalk.get("osb_study_uid")
-            active_studies = self.api.get_all_from_api("/studies") or []
+            active_studies = self.api.get_all_from_api("/studies")
+            if not isinstance(active_studies, list):
+                raise ValueError("OSB_STUDY_LIST_UNAVAILABLE")
             osb_study_exists = bool(
                 osb_uid and any(s.get("uid") == osb_uid for s in active_studies)
             )
@@ -2989,6 +3019,7 @@ class Import360i(BaseImporter):
                     osb_uid,
                 )
                 crosswalk = None
+                self.same_payload_replay = False
             else:
                 # Retain existing joins before admission; a stopped import must
                 # still describe the native state it refused to change.
@@ -3135,22 +3166,32 @@ class Import360i(BaseImporter):
     def ensure_vendor_namespace(self):
         """The x360i vendor namespace + its attribute concepts, once per
         instance. Attribute VALUES are attached per-entity at create time."""
-        namespaces = self.api.get_all_from_api("/odms/vendor-namespaces") or []
-        ns = next(
-            (
-                n
-                for n in namespaces
-                if n.get("prefix") == mapping.X360I_NAMESPACE["prefix"]
-            ),
-            None,
-        )
+        namespaces = self.api.get_all_from_api("/odms/vendor-namespaces")
+        if not isinstance(namespaces, list):
+            self.census.stop("vendor_namespace", "x360i", "namespace read failed")
+            return None
+        matches = [
+            row
+            for row in namespaces
+            if row.get("prefix") == mapping.X360I_NAMESPACE["prefix"]
+        ]
+        if len(matches) > 1 or (matches and not matches[0].get("uid")):
+            self.census.stop(
+                "vendor_namespace", "x360i", "ambiguous namespace identity"
+            )
+            return None
+        existing_attrs = self.api.get_all_from_api("/odms/vendor-attributes")
+        if not isinstance(existing_attrs, list):
+            self.census.stop("vendor_attribute", "x360i", "attribute read failed")
+            return None
+        ns = matches[0] if matches else None
         if ns is None:
             res = self.api.simple_post_to_api(
                 "/odms/vendor-namespaces", dict(mapping.X360I_NAMESPACE)
             )
-            if res is None:
+            if not res or not res.get("uid"):
                 self.census.stop("vendor_namespace", "x360i", "namespace create failed")
-                return {}
+                return None
             ns = res
             if not self.api.simple_approve(
                 f"/odms/vendor-namespaces/{ns['uid']}/approvals"
@@ -3158,17 +3199,22 @@ class Import360i(BaseImporter):
                 self.census.stop(
                     "vendor_namespace", "x360i", "namespace approval failed"
                 )
-                return {}
+                return None
             self.census.created.append({"kind": "vendor_namespace", "ref": "x360i"})
         else:
             self.census.unchanged.append({"kind": "vendor_namespace", "ref": "x360i"})
 
-        existing_attrs = self.api.get_all_from_api("/odms/vendor-attributes") or []
-        by_name = {
-            a.get("name"): a
-            for a in existing_attrs
-            if (a.get("vendor_namespace") or {}).get("uid") == ns["uid"]
-        }
+        by_name = {}
+        for attr in existing_attrs:
+            if (attr.get("vendor_namespace") or {}).get("uid") != ns["uid"]:
+                continue
+            name = attr.get("name")
+            if not name or name in by_name or not attr.get("uid"):
+                self.census.stop(
+                    "vendor_attribute", "x360i", "ambiguous attribute identity"
+                )
+                return None
+            by_name[name] = attr
         attr_uid_by_name = {}
         for spec in mapping.X360I_ATTRIBUTES:
             found = by_name.get(spec["name"])
@@ -3184,18 +3230,18 @@ class Import360i(BaseImporter):
                     "vendor_namespace_uid": ns["uid"],
                 },
             )
-            if res is None:
+            if not res or not res.get("uid"):
                 self.census.stop(
                     "vendor_attribute", spec["name"], "attribute create failed"
                 )
-                continue
+                return None
             if not self.api.simple_approve(
                 f"/odms/vendor-attributes/{res['uid']}/approvals"
             ):
                 self.census.stop(
                     "vendor_attribute", spec["name"], "attribute approval failed"
                 )
-                continue
+                return None
             attr_uid_by_name[spec["name"]] = res["uid"]
             self.census.created.append(
                 {"kind": "vendor_attribute", "ref": spec["name"]}
@@ -3237,6 +3283,29 @@ class Import360i(BaseImporter):
         if build_hash and attr_uids.get("buildHash"):
             attrs.append({"uid": attr_uids["buildHash"], "value": build_hash})
         return attrs
+
+    def _find_odm_by_oid(self, path, oid, scope="OSB_ODM"):
+        rows = self.api.get_all_from_api(
+            path,
+            params={
+                "filters": json.dumps({"oid": {"v": [oid], "op": "eq"}}),
+                "page_number": 1,
+                "page_size": 0,
+            },
+        )
+        if not isinstance(rows, list):
+            raise ValueError(f"{scope}_READ_FAILED:{oid}")
+        if len(rows) > 1:
+            raise ValueError(f"{scope}_IDENTITY_AMBIGUOUS:{oid}")
+        if not rows:
+            return None
+        if (
+            not isinstance(rows[0], dict)
+            or rows[0].get("oid") != oid
+            or not rows[0].get("uid")
+        ):
+            raise ValueError(f"{scope}_IDENTITY_INVALID:{oid}")
+        return rows[0]
 
     def ensure_source_snapshot(self, payload, study_uid):
         """Commit a complete source snapshot on explicit nonclinical FormDefs.
@@ -3301,7 +3370,7 @@ class Import360i(BaseImporter):
         ]
         attr_uids = self.ensure_vendor_namespace()
         required_attrs = {"refKey", "studyId", "buildHash", "ext", "bundleMeta"}
-        if not required_attrs.issubset(attr_uids):
+        if not attr_uids or not required_attrs.issubset(attr_uids):
             reason = "SEMANTIC_SOURCE_SNAPSHOT_ATTRIBUTES_UNAVAILABLE"
             self.census.stop("source_snapshot", study_uid, reason)
             self.census.block_release("source_snapshot", study_uid, reason)
@@ -3319,20 +3388,7 @@ class Import360i(BaseImporter):
         }
 
         def find(oid):
-            found = (
-                self.api.get_all_from_api(
-                    "/odms/forms",
-                    params={
-                        "filters": json.dumps({"oid": {"v": [oid], "op": "eq"}}),
-                        "page_number": 1,
-                        "page_size": 0,
-                    },
-                )
-                or []
-            )
-            if len(found) > 1:
-                raise ValueError("SEMANTIC_SOURCE_SNAPSHOT_IDENTITY_AMBIGUOUS:" + oid)
-            return found[0] if found else None
+            return self._find_odm_by_oid("/odms/forms", oid, "SEMANTIC_SOURCE_SNAPSHOT")
 
         def values(record):
             result = {}
@@ -3505,17 +3561,11 @@ class Import360i(BaseImporter):
                     raise ValueError("SEMANTIC_SOURCE_SNAPSHOT_HEAD_NOT_DRAFT")
                 # Only the committed-generation attributes belong to this
                 # writer. Preserve independent native annotations/relations.
-                managed_uids = {row["uid"] for row in head_body["vendor_attributes"]}
-                head_body["vendor_attributes"].extend(
-                    {"uid": row["uid"], "value": row.get("value")}
-                    for row in head.get("vendor_attributes", []) or []
-                    if row["uid"] not in managed_uids
+                preserve_vendor_relations(
+                    head_body,
+                    head,
+                    {row["uid"] for row in head_body["vendor_attributes"]},
                 )
-                for relation in ("vendor_elements", "vendor_element_attributes"):
-                    head_body[relation] = [
-                        {"uid": row["uid"], "value": row.get("value")}
-                        for row in head.get(relation, []) or []
-                    ]
                 patch = {
                     **head_body,
                     "uid": head["uid"],
@@ -3557,6 +3607,11 @@ class Import360i(BaseImporter):
         import's content-compare needs only OSB state, not the payload hash.
         """
         attr_uids = self.ensure_vendor_namespace()
+        if attr_uids is None:
+            self.census.block_release(
+                "odm", study_uid, "OSB_ODM_VENDOR_IDENTITIES_UNAVAILABLE"
+            )
+            return
         odm = payload.get("odm", {})
         # OSB enforces one-item-one-group and rejects an item-ref batch atomically
         # if any item is already claimed. Keep one canonical ItemDef and mint a
@@ -3569,16 +3624,13 @@ class Import360i(BaseImporter):
             (entry["group"], entry["item"]) for entry in ownership["duplicates"]
         }
 
-        def _find_by_oid(path, oid):
-            items = self.api.get_all_from_api(
-                path,
-                params={
-                    "filters": json.dumps({"oid": {"v": [oid], "op": "eq"}}),
-                    "page_number": 1,
-                    "page_size": 0,
-                },
-            )
-            return items[0] if items else None
+        def _find_by_oid(kind, path, oid):
+            try:
+                return True, self._find_odm_by_oid(path, oid)
+            except ValueError as exc:
+                self.census.stop(kind, oid, str(exc))
+                self.census.block_release(kind, oid, str(exc))
+                return False, None
 
         def _stamp_content(body, sha):
             """Add the content sha as an x360i:content vendor attribute so the
@@ -3636,13 +3688,8 @@ class Import360i(BaseImporter):
                     return None
             body = dict(body)
             body["uid"] = uid
-            # OSB's ODM *Patch* inputs require these fields that the *Post*
-            # inputs don't: a change_description and the (empty) vendor-element
-            # arrays. Supply them so the PATCH validates.
             body.setdefault("change_description", "360i re-import: content changed")
-            body.setdefault("vendor_elements", [])
-            body.setdefault("vendor_element_attributes", [])
-            body.setdefault("vendor_attributes", [])
+            preserve_vendor_relations(body, existing, set(attr_uids.values()))
             # OSB's ODM *Patch* inputs require a further set of fields that the
             # matching *Post* inputs treat as optional -- verified against the
             # live OpenAPI, 23 of them across Odm*PatchInput (item groups alone
@@ -3680,7 +3727,9 @@ class Import360i(BaseImporter):
             re-approved by _patch_through_version as before.
             """
             sha = mapping.content_sha(body_no_content)
-            existing = _find_by_oid(path, ref)
+            known, existing = _find_by_oid(kind, path, ref)
+            if not known:
+                return None, None, None
             if existing is None:
                 body = dict(body_no_content)
                 _stamp_content(body, sha)
@@ -3710,34 +3759,15 @@ class Import360i(BaseImporter):
             changed relation metadata use the endpoint's explicit override
             mode so the relationship set is atomically replaced.
             """
-            current = (prior or {}).get(child_key, []) or []
-            current_by_uid = {entry.get("uid"): entry for entry in current}
-            desired_by_uid = {entry["uid"]: entry for entry in desired}
-
-            extras = sorted(set(current_by_uid) - set(desired_by_uid))
-            changed = []
-            compare_keys = {
-                "items": ("order_number", "mandatory"),
-                "item_groups": ("order_number", "mandatory"),
-                "forms": ("order_number", "mandatory", "locked"),
-            }[child_key]
-
-            def _relation_value(value):
-                if isinstance(value, bool):
-                    return "yes" if value else "no"
-                normalized = str(value).strip().lower() if value is not None else ""
-                return {"true": "yes", "false": "no"}.get(normalized, normalized)
-
-            for child_uid in set(current_by_uid) & set(desired_by_uid):
-                if any(
-                    _relation_value(current_by_uid[child_uid].get(key))
-                    != _relation_value(desired_by_uid[child_uid].get(key))
-                    for key in compare_keys
-                ):
-                    changed.append(child_uid)
-            replace = bool(extras or changed)
-            missing = [entry for entry in desired if entry["uid"] not in current_by_uid]
-            if not replace and not missing:
+            try:
+                plan = reference_plan(
+                    child_key, prior.get(child_key) if prior else [], desired
+                )
+            except ValueError as exc:
+                self.census.stop(kind, ref, str(exc))
+                self.census.block_release(kind, ref, str(exc))
+                return False
+            if not plan.override and not plan.rows:
                 if state in ("created", "patched"):
                     return _approve(kind, path, uid, ref)
                 return True
@@ -3753,106 +3783,19 @@ class Import360i(BaseImporter):
                 if self.api.simple_post_to_api(f"{path}/{uid}/versions", {}) is None:
                     self.census.stop(kind, ref, f"{kind} new-version (draft) failed")
                     return False
-            refs_to_write = desired if replace else missing
+            # A failed request is not evidence of a stale owner. Rewriting
+            # other holders could detach items belonging to another study.
             result = self.api.simple_post_to_api(
                 f"{path}/{uid}/{child_key.replace('_', '-')}",
-                refs_to_write,
-                params={"override": "true"} if replace else None,
+                plan.rows,
+                params={"override": "true"} if plan.override else None,
             )
-            if result is None and child_key == "items":
-                # OSB enforces one OdmItem <-> one OdmItemGroup, and importer
-                # versions <=1.8 attached base-OID items to whichever group
-                # claimed them first. Under the 1.9+ placement-ownership rules
-                # those are STALE holders: override=true replaces only the
-                # TARGET group's set and never detaches an item from its
-                # current group, so the write is refused with "already
-                # connected to another OdmItemGroup". Resolve authoritatively:
-                # rewrite each stale holder without the contested items (draft
-                # it first if Final, re-approve after), then retry the target.
-                desired_uids = {entry["uid"] for entry in desired}
-                stale_holders = []
-                for holder in (
-                    self.api.get_all_from_api(
-                        path, params={"page_number": 1, "page_size": 0}
-                    )
-                    or []
-                ):
-                    if holder.get("uid") == uid:
-                        continue
-                    held = holder.get(child_key) or []
-                    contested = [c for c in held if c.get("uid") in desired_uids]
-                    if contested:
-                        stale_holders.append((holder, contested))
-                for holder, contested in stale_holders:
-                    h_uid = holder["uid"]
-                    if (holder.get("status") or "").lower() != "draft":
-                        self.api.simple_post_to_api(f"{path}/{h_uid}/versions", {})
-                    keep = [
-                        c
-                        for c in (holder.get(child_key) or [])
-                        if c.get("uid") not in desired_uids
-                    ]
-                    kept_refs = []
-                    for order, entry in enumerate(keep, start=1):
-                        mand = entry.get("mandatory")
-                        if isinstance(mand, bool):
-                            mand = "Yes" if mand else "No"
-                        kept_refs.append(
-                            {
-                                "uid": entry["uid"],
-                                "order_number": entry.get("order_number") or order,
-                                "mandatory": mand or "No",
-                                "key_sequence": None,
-                                "method_oid": None,
-                                "imputation_method_oid": None,
-                                "role": None,
-                                "role_codelist_oid": None,
-                                "collection_exception_condition_oid": None,
-                                "vendor": {"attributes": []},
-                            }
-                        )
-                    detached = self.api.simple_post_to_api(
-                        f"{path}/{h_uid}/{child_key.replace('_', '-')}",
-                        kept_refs,
-                        params={"override": "true"},
-                    )
-                    self.log.info(
-                        "Detached %d stale item(s) from %s (%s): %s",
-                        len(contested),
-                        holder.get("oid") or h_uid,
-                        h_uid,
-                        "ok" if detached is not None else "FAILED",
-                    )
-                    if detached is not None:
-                        self.api.simple_approve(f"{path}/{h_uid}/approvals")
-                if stale_holders:
-                    if state == "unchanged":
-                        self.api.simple_post_to_api(f"{path}/{uid}/versions", {})
-                    refs_to_write = desired
-                    replace = True
-                    result = self.api.simple_post_to_api(
-                        f"{path}/{uid}/{child_key.replace('_', '-')}",
-                        refs_to_write,
-                        params={"override": "true"},
-                    )
-            elif result is None and not replace:
-                # Non-items relationship refused in append mode (e.g. a parent
-                # no longer in Draft): draft the parent and assert the desired
-                # set once.
-                self.api.simple_post_to_api(f"{path}/{uid}/versions", {})
-                refs_to_write = desired
-                replace = True
-                result = self.api.simple_post_to_api(
-                    f"{path}/{uid}/{child_key.replace('_', '-')}",
-                    refs_to_write,
-                    params={"override": "true"},
-                )
             if result is None:
                 self.census.stop(
                     kind,
                     ref,
                     f"{kind} {child_key} POST failed "
-                    f"({len(refs_to_write)} refs, override={replace})",
+                    f"({len(plan.rows)} refs, override={plan.override})",
                 )
                 return False
             return _approve(kind, path, uid, ref)
@@ -3958,7 +3901,7 @@ class Import360i(BaseImporter):
                     continue
                 group_oid = mapping.odm_oid("item_group", odm_study_id, group["refKey"])
                 body = {
-                    "name": group["name"][:200],
+                    "name": group["name"],
                     "oid": group_oid,
                     "repeating": "yes" if group.get("repeating") is True else "no",
                     "translated_texts": [
@@ -4006,13 +3949,6 @@ class Import360i(BaseImporter):
                             # exact x360i:source carrier for Leg C restoration.
                             "order_number": local_order,
                             "mandatory": "yes" if item.get("mandatory") else "no",
-                            "key_sequence": None,
-                            "method_oid": None,
-                            "imputation_method_oid": None,
-                            "role": None,
-                            "role_codelist_oid": None,
-                            "collection_exception_condition_oid": None,
-                            "vendor": {"attributes": []},
                         }
                     )
                 if not _sync_refs(
@@ -4046,7 +3982,7 @@ class Import360i(BaseImporter):
                 continue
             form_oid = mapping.odm_oid("form", odm_study_id, form["refKey"])
             body = {
-                "name": form["name"][:200],
+                "name": form["name"],
                 "oid": form_oid,
                 "sdtm_version": None,
                 "repeating": "yes" if form.get("repeating") is True else "no",
@@ -4084,8 +4020,6 @@ class Import360i(BaseImporter):
                     "uid": self.uid_map["item_groups"][group["refKey"]],
                     "order_number": group["orderNumber"],
                     "mandatory": "yes",
-                    "collection_exception_condition_oid": None,
-                    "vendor": {"attributes": []},
                 }
                 for group in form.get("itemGroups", [])
                 if group["refKey"] in self.uid_map["item_groups"]
@@ -4131,7 +4065,11 @@ class Import360i(BaseImporter):
                 self.census.stop("study_event", event_oid, reason)
                 self.census.block_release("study_event", event_oid, reason)
                 continue
-            existing = _find_by_oid("/odms/study-events", event_oid)
+            known, existing = _find_by_oid(
+                "study_event", "/odms/study-events", event_oid
+            )
+            if not known:
+                continue
             if not assignments:
                 if existing:
                     event_uid = existing["uid"]
@@ -4168,7 +4106,7 @@ class Import360i(BaseImporter):
                 continue
 
             event_body = {
-                "name": visit["name"][:200],
+                "name": visit["name"],
                 "oid": event_oid,
                 "description": f"Visit '{visit['name']}' imported from 360i study "
                 f"{study_id}; FORM_REFs are the visit's scheduled forms.",
@@ -4181,11 +4119,10 @@ class Import360i(BaseImporter):
                 )
                 if event_changed:
                     if (
-                        self.api.simple_post_to_api(
-                            f"/odms/study-events/{event_uid}/versions", {}
-                        )
-                        is None
-                    ):
+                        existing.get("status") or ""
+                    ).lower() != "draft" and self.api.simple_post_to_api(
+                        f"/odms/study-events/{event_uid}/versions", {}
+                    ) is None:
                         self.census.stop(
                             "study_event",
                             event_oid,
@@ -4244,8 +4181,6 @@ class Import360i(BaseImporter):
                         "mandatory": (
                             "yes" if assignment.get("required", True) else "no"
                         ),
-                        "locked": "No",
-                        "collection_exception_condition_oid": None,
                     }
                 )
             if _sync_refs(

@@ -216,7 +216,7 @@ def test_import_retry_keeps_exact_uuid_bytes_and_version(client):
     assert submitted[0] == submitted[1]
     body = json.loads(submitted[0])
     assert body["import_id"] == identifier
-    assert body["importer_version"] == IMPORTER_VERSION == "360i-importer/1.18"
+    assert body["importer_version"] == IMPORTER_VERSION == "360i-importer/1.19"
     assert body["uid_map"] == uid_map and body["census"] == census
 
 
