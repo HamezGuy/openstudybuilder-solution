@@ -1,7 +1,8 @@
 <script setup>
 import DefaultTheme from 'vitepress/theme'
-import { useData, useRoute } from 'vitepress'
-import { nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { dataSymbol, useData, useRoute } from 'vitepress'
+import { inject, nextTick, onMounted, onUnmounted, provide, watch } from 'vue'
+import { languageSwitchKey, portalData, updateNavigationLabels } from './language.mjs'
 import Viewer from 'viewerjs'
 import 'viewerjs/dist/viewer.css'
 import { createMermaidRenderer } from 'vitepress-mermaid-renderer'
@@ -9,7 +10,10 @@ import 'vitepress-mermaid-renderer/css'
 
 const { Layout } = DefaultTheme
 const route = useRoute()
-const { isDark } = useData()
+const source = useData()
+const { isDark } = source
+const { language, start, switchLanguage } = inject(languageSwitchKey)
+provide(dataSymbol, portalData(source, language))
 
 function initMermaid() {
   createMermaidRenderer({ theme: isDark.value ? 'dark' : 'default' })
@@ -33,6 +37,8 @@ function setupViewer() {
   destroyViewer()
   const container = document.querySelector('.vp-doc')
   if (!container) return
+  // The English article is independent of the surrounding navigation.
+  container.setAttribute('lang', 'en')
 
   viewer = new Viewer(container, {
     // Only screenshots, not inline icons or badges.
@@ -70,15 +76,71 @@ function setupViewer() {
 
 // Client-only: this runs during SSR otherwise, where `document` is undefined.
 onMounted(() => {
+  start(window)
+  watch(
+    [language, () => route.path],
+    () => nextTick(() => updateNavigationLabels(document, language.value)),
+    { immediate: true }
+  )
   initMermaid()
   watch(isDark, initMermaid)
   setupViewer()
-  watch(() => route.path, () => nextTick(setupViewer))
+  watch(
+    () => route.path,
+    () => nextTick(setupViewer)
+  )
 })
 
 onUnmounted(destroyViewer)
 </script>
 
 <template>
-  <Layout />
+  <Layout>
+    <template #nav-bar-content-after>
+      <button
+        class="portal-language"
+        type="button"
+        :lang="language === 'ja' ? 'en' : 'ja'"
+        :aria-label="language === 'ja' ? 'Switch to English' : '日本語に切り替える'"
+        @click="switchLanguage"
+      >
+        {{ language === 'ja' ? 'English' : '日本語' }}
+      </button>
+    </template>
+    <template #doc-before>
+      <p class="guide-language">
+        {{
+          language === 'ja'
+            ? '本文は英語の原文です。検索には英語のキーワードを使用してください。'
+            : 'Original guide in English'
+        }}
+      </p>
+    </template>
+  </Layout>
 </template>
+
+<style scoped>
+.portal-language {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 0.625rem;
+  margin-inline-start: 0.5rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  color: #193074;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.portal-language:hover,
+.portal-language:focus-visible {
+  background: var(--vp-c-brand-soft);
+}
+
+.guide-language {
+  margin-block-end: 1rem;
+  color: var(--vp-c-text-2);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+</style>

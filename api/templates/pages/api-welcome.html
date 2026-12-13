@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+{% set ja = request.query_params.getlist('ui') == ['ja'] %}
+<html lang="{{ 'ja' if ja else 'en' }}">
 
 <head>
     <meta charset="UTF-8">
     <title>{{data.app_name}}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
     <style>
         html,
         body {
@@ -24,6 +26,23 @@
             font-weight: 700;
             letter-spacing: 1.5px;
             box-shadow: 0 2px 8px rgba(24, 49, 116, 0.08);
+        }
+
+        .language {
+            display: inline-block;
+            margin: 0.25rem 1rem;
+            padding: 0.5rem 0.875rem;
+            border: 1px solid currentColor;
+            border-radius: 8px;
+            color: inherit;
+            font-size: 1rem;
+            letter-spacing: normal;
+            text-decoration: none;
+        }
+
+        .language:hover, .language:focus-visible {
+            color: #193074;
+            background: white;
         }
 
         .main {
@@ -56,8 +75,9 @@
             border-radius: 16px;
             box-shadow: 0 4px 24px rgba(24, 49, 116, 0.10);
             padding: 32px 28px 28px 28px;
-            min-width: 260px;
-            max-width: 320px;
+            box-sizing: border-box;
+            width: min(340px, calc(100% - 20px));
+            min-width: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -95,11 +115,16 @@
             color: #4b5563;
             margin-bottom: 22px;
             text-align: center;
+            text-wrap: balance;
             line-height: 1.5;
             min-height: 48px;
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        .language-note {
+            white-space: nowrap;
         }
 
         .card-link {
@@ -141,7 +166,12 @@
 
 <body>
     <div class="header">
-        {{data.app_name}} <span style="font-weight:400;">&mdash; Version {{data.version}}</span>
+        {{data.app_name}} <span style="font-weight:400;">&mdash; {{ 'バージョン' if ja else 'Version' }} {{data.version}}</span>
+        {% if ja %}
+        <a class="language" lang="en" hreflang="en" href="?ui=en">English</a>
+        {% else %}
+        <a class="language" lang="ja" hreflang="ja" href="?ui=ja">日本語</a>
+        {% endif %}
     </div>
     <div class="main">
         <div class="cards-section">
@@ -156,8 +186,10 @@
                         </svg>
                     </div>
                     <div class="card-title">Swagger UI</div>
-                    <div class="card-desc">Interactive API documentation</div>
-                    <a class="card-link" href="{{data.root_path}}/docs">Open Swagger UI</a>
+                    <div class="card-desc">
+                        <span>{{ '対話型の API ドキュメント' if ja else 'Interactive API documentation ' }}<span class="language-note">{{ '（英語）' if ja else '(English)' }}</span></span>
+                    </div>
+                    <a class="card-link" href="{{data.root_path}}/docs">{{ 'Swagger UI を開く' if ja else 'Open Swagger UI' }}</a>
                 </div>
                 <div class="card">
                     <div class="card-icon">
@@ -170,8 +202,10 @@
                         </svg>
                     </div>
                     <div class="card-title">ReDoc</div>
-                    <div class="card-desc">Readable API documentation</div>
-                    <a class="card-link" href="{{data.root_path}}/redoc">Open ReDoc</a>
+                    <div class="card-desc">
+                        <span>{{ '閲覧用の API ドキュメント' if ja else 'Readable API documentation ' }}<span class="language-note">{{ '（英語）' if ja else '(English)' }}</span></span>
+                    </div>
+                    <a class="card-link" href="{{data.root_path}}/redoc">{{ 'ReDoc を開く' if ja else 'Open ReDoc' }}</a>
                 </div>
                 <div class="card">
                     <div class="card-icon">
@@ -182,9 +216,9 @@
                                 stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </div>
-                    <div class="card-title">Health Check</div>
-                    <div class="card-desc">Check API system health and status</div>
-                    <a class="card-link" href="{{data.root_path}}/system/healthcheck">View Health Check</a>
+                    <div class="card-title">{{ '稼働状況' if ja else 'Health Check' }}</div>
+                    <div class="card-desc">{{ 'API の状態を確認します' if ja else 'Check API system health and status' }}</div>
+                    <a class="card-link" href="{{data.root_path}}/system/healthcheck">{{ '稼働状況を確認' if ja else 'View Health Check' }}</a>
                 </div>
                 <div class="card">
                     <div class="card-icon">
@@ -197,9 +231,9 @@
                             <circle cx="14" cy="12" r="1" fill="#193074" />
                         </svg>
                     </div>
-                    <div class="card-title">System Information</div>
-                    <div class="card-desc">Get API and system information</div>
-                    <a class="card-link" href="{{data.root_path}}/system/information">View Information</a>
+                    <div class="card-title">{{ 'システム情報' if ja else 'System Information' }}</div>
+                    <div class="card-desc">{{ 'API とシステムの情報を取得します' if ja else 'Get API and system information' }}</div>
+                    <a class="card-link" href="{{data.root_path}}/system/information">{{ 'システム情報を表示' if ja else 'View Information' }}</a>
                 </div>
             </div>
         </div>

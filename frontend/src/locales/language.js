@@ -6,6 +6,23 @@ export function uiLocale(value) {
 export const languageNames = Object.freeze({ en: 'English', ja: '日本語' })
 export const launchLanguageKey = 'accuratrials.uiLocale'
 
+// Help destinations come from configuration and static router metadata. Keep
+// guide anchors and send only the selected UI language, never the study URL.
+export function helpLanguageLink(destination, locale) {
+  if (typeof destination !== 'string') return undefined
+  const relative = /^\/(?![\\/])/.test(destination)
+  if (!relative && !/^https?:\/\//i.test(destination)) return undefined
+  try {
+    const url = new URL(destination, 'https://help.invalid')
+    if (url.username || url.password || url.pathname.startsWith('//'))
+      return undefined
+    url.search = '?ui=' + uiLocale(locale)
+    return relative ? url.pathname + url.search + url.hash : url.href
+  } catch {
+    return undefined
+  }
+}
+
 export function launchLocale(storage) {
   const key = launchLanguageKey
   try {

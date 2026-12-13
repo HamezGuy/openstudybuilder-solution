@@ -7,6 +7,22 @@ import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer, createServerModuleRunner } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { helpLanguageLink } from '../src/locales/language.js'
+
+test('Help links send only the UI language to configured web pages', () => {
+  assert.equal(
+    helpLanguageLink('/doc/guides/visits.html?study=fake&ui=en#new', 'ja'),
+    '/doc/guides/visits.html?ui=ja#new'
+  )
+  for (const invalid of [
+    undefined,
+    '//other.invalid',
+    'javascript:void(0)',
+    'https://user:secret@example.invalid',
+  ]) {
+    assert.equal(helpLanguageLink(invalid, 'ja'), undefined)
+  }
+})
 
 // Owner decision, 11 December 2026: English is the default and nobody sees Japanese without choosing it. The
 // interface language is the Command Center launch hand-off, then the stored preference, then English; the browser's
@@ -64,21 +80,28 @@ const doubles = {
     export async function renderBar() {
       // Render the real top bar and collect its actions. No Vuetify layout or network.
       const actions = new Map()
+      const links = new Map()
       const messages = []
       const app = createSSRApp(TopBar)
       app.use(plugin)
       app.provide(routerKey, {})
       app.provide('roles', {})
       app.provide('notificationHub', {add: message => messages.push(message)})
-      app.provide('$config', {OAUTH_ENABLED:true})
-      app.config.globalProperties.$config = {}
+      const config = {
+        OAUTH_ENABLED: true,
+        API_BASE_URL: 'https://api.invalid/api/',
+        DOC_BASE_URL: '/doc/',
+      }
+      app.provide('$config', config)
+      app.config.globalProperties.$config = config
       for (const name of ['v-app-bar','v-app-bar-nav-icon','v-btn','v-icon','v-toolbar-items','v-spacer','v-menu','v-list','v-list-item','v-list-item-title','v-list-item-subtitle','v-dialog','v-divider']) {
         app.component(name, {inheritAttrs:false, setup(_, {attrs,slots}) {
           if (attrs['data-cy']) actions.set(attrs['data-cy'],attrs.onClick)
+          if (attrs.href) links.set(attrs['data-cy'], attrs)
           return () => h('div', {}, slots.default?.())
         }})
       }
-      return {html: await renderToString(app), actions, messages}
+      return {html: await renderToString(app), actions, messages, links}
     }`,
   'api/preferences': `export default {
     getUserPreferences: () => globalThis.osbPreferenceBackend.get(),
@@ -369,14 +392,29 @@ test('the interface starts in English unless the reader chose Japanese', async (
     async () => {
       const account = backend()
       browser(['en-US'])
-      const { topbar, i18n } = await load(account)
+      const { topbar, i18n, store } = await load(account)
+      store.helpPath = 'visits.html#new'
       const { renderBar } = await topbar()
       const first = await renderBar()
+      assert.equal(
+        first.links.get('topbar-documentation-portal').href,
+        '/doc/?ui=en'
+      )
       assert.match(first.html, /日本語/)
       assert.match(first.html, /Studies/)
       await first.actions.get('topbar-language')()
       assert.equal(i18n.locale.value, 'ja')
       const next = await renderBar()
+      for (const [menu, target] of [
+        ['topbar-api', 'https://api.invalid/api/?ui=ja'],
+        ['topbar-documentation-portal', '/doc/?ui=ja'],
+        ['topbar-user-guide', '/doc/guides/visits.html?ui=ja#new'],
+      ]) {
+        const link = next.links.get(menu)
+        assert.equal(link.href, target)
+        assert.equal(link.rel, 'noopener noreferrer')
+        assert.equal(link.referrerpolicy, 'no-referrer')
+      }
       for (const label of ['English', '試験', 'ライブラリ', '管理'])
         assert.ok(next.html.includes(label), label)
       assert.deepEqual(account.writes, [{ language: 'ja' }])

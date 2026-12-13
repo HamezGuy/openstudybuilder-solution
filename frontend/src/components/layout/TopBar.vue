@@ -126,8 +126,10 @@
       <v-list density="compact">
         <v-list-item
           data-cy="topbar-api"
-          :href="$config.API_BASE_URL"
+          :href="helpLanguageLink($config.API_BASE_URL, locale)"
           target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
         >
           <template #prepend>
             <v-icon>mdi-script-text</v-icon>
@@ -136,8 +138,10 @@
         </v-list-item>
         <v-list-item
           data-cy="topbar-documentation-portal"
-          :href="documentationPortalUrl"
+          :href="helpLanguageLink($config.DOC_BASE_URL, locale)"
           target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
         >
           <template #prepend>
             <v-icon>mdi-book-open-outline</v-icon>
@@ -148,8 +152,10 @@
         </v-list-item>
         <v-list-item
           data-cy="topbar-user-guide"
-          :href="appStore.helpUrl"
+          :href="helpLanguageLink(appStore.helpUrl, locale)"
           target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
         >
           <template #prepend>
             <v-icon>mdi-book-open-outline</v-icon>
@@ -160,6 +166,8 @@
           data-cy="topbar-need-help"
           :href="$config.NEED_HELP_URL"
           target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
         >
           <template #prepend>
             <v-icon>mdi-book-open-outline</v-icon>
@@ -292,7 +300,7 @@
 import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { languageNames } from '@/locales/language'
+import { helpLanguageLink, languageNames } from '@/locales/language'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useAccessGuard } from '@/composables/accessGuard'
@@ -381,9 +389,6 @@ const preferencesDialog = ref(false)
 const showSelectForm = ref(false)
 const confirm = ref()
 
-const documentationPortalUrl = computed(() => {
-  return $config.DOC_BASE_URL
-})
 const username = computed(() => {
   if (!authStore.identityResolved) return ''
   return (
