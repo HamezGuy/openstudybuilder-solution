@@ -52,6 +52,7 @@ export const useAppStore = defineStore('app', {
   state: () => ({
     rowsPerPage: 10,
     languageRevision: 0,
+    signedOutLanguage: null,
     savingLanguage: false,
     drawer: true,
     sidebarAutoMinimize: false,
@@ -924,10 +925,26 @@ export const useAppStore = defineStore('app', {
         // Keep this choice through a sign-in redirect without writing an account preference.
         try {
           window.sessionStorage.setItem(launchLanguageKey, language)
+          this.signedOutLanguage = language
         } catch {
           // Storage can be unavailable. The current page still switches immediately.
         }
         return
+      }
+      // Authentication can finish in this page, without a redirect consuming the
+      // signed-out hint. A new explicit choice must also win on the next load.
+      if (this.signedOutLanguage) {
+        try {
+          if (
+            window.sessionStorage.getItem(launchLanguageKey) ===
+            this.signedOutLanguage
+          ) {
+            window.sessionStorage.removeItem(launchLanguageKey)
+          }
+        } catch {
+          // Saving the account preference is independent of browser storage.
+        }
+        this.signedOutLanguage = null
       }
       this.savingLanguage = true
       try {

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer, createServerModuleRunner } from 'vite'
+import vue from '@vitejs/plugin-vue'
 
 // Owner decision, 11 December 2026: English is the default and nobody sees Japanese without choosing it. The
 // interface language is the Command Center launch hand-off, then the stored preference, then English; the browser's
@@ -17,7 +18,41 @@ const src = posix.join(root.replace(/\\/g, '/'), 'src')
 const HAND_OFF = 'accuratrials.uiLocale'
 
 // The preferences API reads and writes one synthetic account on the fake backend of the running scenario.
+const hiddenDialog = 'export default { render: () => null }'
 const doubles = {
+  'components/layout/AboutPage.vue': hiddenDialog,
+  'components/layout/BackgroundJobsDialog.vue': hiddenDialog,
+  'components/tools/ConfirmDialog.vue': hiddenDialog,
+  'components/studies/StudyQuickSelectForm.vue': hiddenDialog,
+  'views/user/UserPreferences.vue': hiddenDialog,
+  'composables/accessGuard':
+    'export const useAccessGuard = () => ({checkPermission: () => true})',
+  'stores/auth':
+    'export const useAuthStore = () => ({identityResolved:true, userInfo:{name:"Test user", roles:[]}})',
+  'fixture-topbar': `import { createSSRApp, h } from 'vue'
+    import { renderToString } from 'vue/server-renderer'
+    import { routerKey } from 'vue-router'
+    import plugin from '@/plugins/i18n'
+    import TopBar from '@/components/layout/TopBar.vue'
+    export async function renderBar() {
+      // Render the real top bar and collect its actions. No Vuetify layout or network.
+      const actions = new Map()
+      const messages = []
+      const app = createSSRApp(TopBar)
+      app.use(plugin)
+      app.provide(routerKey, {})
+      app.provide('roles', {})
+      app.provide('notificationHub', {add: message => messages.push(message)})
+      app.provide('$config', {OAUTH_ENABLED:true})
+      app.config.globalProperties.$config = {}
+      for (const name of ['v-app-bar','v-app-bar-nav-icon','v-btn','v-icon','v-toolbar-items','v-spacer','v-menu','v-list','v-list-item','v-list-item-title','v-list-item-subtitle','v-dialog','v-divider']) {
+        app.component(name, {inheritAttrs:false, setup(_, {attrs,slots}) {
+          if (attrs['data-cy']) actions.set(attrs['data-cy'],attrs.onClick)
+          return () => h('div', {}, slots.default?.())
+        }})
+      }
+      return {html: await renderToString(app), actions, messages}
+    }`,
   'api/preferences': `export default {
     getUserPreferences: () => globalThis.osbPreferenceBackend.get(),
     updateUserPreferences: (payload) => globalThis.osbPreferenceBackend.update(payload),
@@ -27,7 +62,8 @@ const doubles = {
   'plugins/vuetify': `export const DEFAULT_THEME = 'NNCustomLightTheme'
     export const THEME_NAMES = ['NNCustomLightTheme']
     export function setApplicationTheme() {}`,
-  'utils/generalUtils': 'export default { extractStudyUidFromUrl: () => null }',
+  'utils/generalUtils':
+    'export const getAppEnv = () => null; export default { extractStudyUidFromUrl: () => null }',
   'stores/studies-general': `import { defineStore } from 'pinia'
     export const useStudiesGeneralStore = defineStore('studiesGeneral', {
       state: () => ({ selectedStudy: null }),
@@ -157,6 +193,7 @@ test('the interface starts in English unless the reader chose Japanese', async (
     },
     server: { middlewareMode: true, hmr: false, ws: false },
     plugins: [
+      vue(),
       {
         name: 'language-default-doubles',
         enforce: 'pre',
@@ -191,7 +228,10 @@ test('the interface starts in English unless the reader chose Japanese', async (
     })
     runners.push(runner)
     const { start } = await runner.import('/src/fixture-start.js')
-    return start()
+    return {
+      ...(await start()),
+      topbar: () => runner.import('/src/fixture-topbar.js'),
+    }
   }
   const english = 'My Preferences'
   const japanese = '個人設定'
@@ -238,6 +278,33 @@ test('the interface starts in English unless the reader chose Japanese', async (
   )
 
   await t.test(
+    'the rendered top bar rewords navigation and retains the active language on a failed save',
+    async () => {
+      const account = backend()
+      browser(['en-US'])
+      const { topbar, i18n } = await load(account)
+      const { renderBar } = await topbar()
+      const first = await renderBar()
+      assert.match(first.html, /日本語/)
+      assert.match(first.html, /Studies/)
+      await first.actions.get('topbar-language')()
+      assert.equal(i18n.locale.value, 'ja')
+      const next = await renderBar()
+      for (const label of ['English', '試験', 'ライブラリ', '管理'])
+        assert.ok(next.html.includes(label), label)
+      assert.deepEqual(account.writes, [{ language: 'ja' }])
+      account.update = async () => {
+        throw new Error('unavailable')
+      }
+      await next.actions.get('topbar-language')()
+      assert.equal(i18n.locale.value, 'en')
+      assert.deepEqual(next.messages, [
+        { type: 'error', msg: 'Failed to save preferences' },
+      ])
+    }
+  )
+
+  await t.test(
     'top bar updates only language, persists signed-in choices and retains the page on failure',
     async () => {
       const account = backend({ user: { rows_per_page: 37 } })
@@ -277,6 +344,21 @@ test('the interface starts in English unless the reader chose Japanese', async (
       assert.equal((await load(account)).i18n.locale.value, 'ja')
       assert.equal(session.has(HAND_OFF), false)
       assert.deepEqual(account.writes, [])
+    }
+  )
+
+  await t.test(
+    'a signed-in choice replaces a pending sign-in handoff in the same page',
+    async () => {
+      const account = backend()
+      const { session } = browser(['en-US'])
+      const first = await load(account)
+      await first.store.selectInterfaceLanguage('ja', false)
+      await first.store.selectInterfaceLanguage('en', true)
+      assert.equal(session.has(HAND_OFF), false)
+      browser(['ja-JP'], session)
+      assert.equal((await load(account)).i18n.locale.value, 'en')
+      assert.deepEqual(account.writes, [{ language: 'en' }])
     }
   )
 
