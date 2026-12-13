@@ -107,7 +107,7 @@ const props = defineProps({})
 // the text the filter sent before the choice was translated.
 const NO_CODELIST = '(none/blank)'
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -133,11 +133,11 @@ const actions = [
     icon: 'mdi-history',
     click: openCTValuesHistory,
   },
-]
+])
 
 const codelistAttributes = ref({})
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.library'), key: 'library_name' },
   {
@@ -175,7 +175,7 @@ const headers = [
     title: t('CodelistTermsView.attr_date'),
     key: 'attributes.start_date',
   },
-]
+])
 const historyItems = ref([])
 const historyHeaders = ref([])
 let historyType = ''

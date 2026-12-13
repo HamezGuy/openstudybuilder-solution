@@ -38,15 +38,19 @@ export default {
     return {
       codelistUid: null,
       dictionaryName: 'UCUM',
-      headers: [
+    }
+  },
+  computed: {
+    headers() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.$t('UCUM.code'), key: 'name' },
         { title: this.$t('UCUM.description'), key: 'definition' },
         { title: this.$t('_global.status'), key: 'status' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('_global.modified'), key: 'start_date' },
-      ],
-    }
+      ]
+    },
   },
   mounted() {
     dictionaries.getCodelists(this.dictionaryName).then((resp) => {

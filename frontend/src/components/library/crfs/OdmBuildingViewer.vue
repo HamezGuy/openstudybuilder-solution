@@ -311,7 +311,7 @@ const data = ref({
   target_type: 'form',
   target_uid: null,
   version: '',
-  stylesheet: [
+  stylesheet: computed(() => [
     {
       title: t('OdmViewer.html'),
       value: 'html',
@@ -324,7 +324,7 @@ const data = ref({
       title: t('OdmViewer.falcon'),
       value: 'falcon',
     },
-  ],
+  ]),
   selectedStylesheet: 'html',
 })
 const loadedOnce = ref(false)
@@ -332,12 +332,12 @@ const loading = ref(false)
 const xmlDownloadLoading = ref(false)
 const pdfDownloadLoading = ref(false)
 const htmlDownloadLoading = ref(false)
-const types = [
+const types = computed(() => [
   { name: t('OdmViewer.collection'), value: 'study_event' },
   { name: t('OdmViewer.form'), value: 'form' },
   { name: t('OdmViewer.item_group'), value: 'item_group' },
   { name: t('OdmViewer.item'), value: 'item' },
-]
+])
 // The version sent to the server: '' asks for the latest version. The field shows the label in the current
 // language, so changing the language never changes what is sent.
 const LATEST_VERSION = ''

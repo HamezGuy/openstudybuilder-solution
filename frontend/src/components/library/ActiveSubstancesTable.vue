@@ -118,7 +118,19 @@ export default {
   },
   data() {
     return {
-      actions: [
+      activeSubstances: [],
+      filters: {},
+      historyItems: [],
+      options: {},
+      selectedItem: null,
+      showForm: false,
+      showHistory: false,
+      total: 0,
+    }
+  },
+  computed: {
+    actions() {
+      return [
         {
           label: this.$t('_global.edit'),
           icon: 'mdi-pencil-outline',
@@ -178,10 +190,10 @@ export default {
           icon: 'mdi-history',
           click: this.openHistory,
         },
-      ],
-      activeSubstances: [],
-      filters: {},
-      headers: [
+      ]
+    },
+    headers() {
+      return [
         { title: '', key: 'actions', width: '5%' },
         {
           title: this.$t('ActiveSubstance.inn'),
@@ -202,16 +214,8 @@ export default {
         { title: this.$t('_global.modified'), key: 'start_date' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('_global.status'), key: 'status' },
-      ],
-      historyItems: [],
-      options: {},
-      selectedItem: null,
-      showForm: false,
-      showHistory: false,
-      total: 0,
-    }
-  },
-  computed: {
+      ]
+    },
     historyTitle() {
       if (this.selectedItem) {
         return this.$t('ActiveSubstanceTable.history_title', {

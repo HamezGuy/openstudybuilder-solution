@@ -62,7 +62,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NNTable from '@/components/tools/NNTable.vue'
 import crfs from '@/api/crfs'
@@ -82,7 +82,7 @@ const { t } = useI18n()
 const tableRef = ref()
 const confirmRef = ref()
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('CRFExtensions.edit_extension'),
     icon: 'mdi-pencil-outline',
@@ -152,8 +152,8 @@ const actions = [
     accessRole: roles.LIBRARY_WRITE,
     click: deleteNamespace,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.name'), key: 'name' },
   { title: t('CRFExtensions.prefix'), key: 'prefix' },
@@ -162,7 +162,7 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 const total = ref(0)
 const namespaces = ref([])
 const showCreateForm = ref(false)

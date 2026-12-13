@@ -263,97 +263,100 @@ const props = defineProps({
 const emit = defineEmits(['refresh'])
 const accessGuard = useAccessGuard()
 
-const actions = [
-  {
-    label: t('_global.add_pre_instance'),
-    icon: 'mdi-plus-circle-outline',
-    iconColor: 'primary',
-    condition: (item) =>
-      props.objectType !== 'timeframeTemplates' &&
-      !props.preInstanceMode &&
-      item.status === statuses.FINAL,
-    click: openPreInstanceForm,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.edit'),
-    icon: 'mdi-pencil-outline',
-    iconColor: 'primary',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'edit'),
-    click: editTemplate,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.approve'),
-    icon: 'mdi-check-decagram',
-    iconColor: 'success',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'approve'),
-    click: approveTemplate,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.new_version'),
-    icon: 'mdi-plus-circle-outline',
-    iconColor: 'primary',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'new_version'),
-    click: createNewVersion,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.duplicate'),
-    icon: 'mdi-content-copy',
-    iconColor: 'primary',
-    condition: (item) =>
-      props.preInstanceMode && item.status === statuses.FINAL,
-    click: duplicatePreInstance,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.inactivate'),
-    icon: 'mdi-close-octagon-outline',
-    iconColor: 'primary',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'inactivate'),
-    click: inactivateTemplate,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.reactivate'),
-    icon: 'mdi-undo-variant',
-    iconColor: 'primary',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'reactivate'),
-    click: reactivateTemplate,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.delete'),
-    icon: 'mdi-delete-outline',
-    iconColor: 'error',
-    condition: (item) =>
-      item.possible_actions.find((action) => action === 'delete'),
-    click: deleteTemplate,
-    accessRole: roles.LIBRARY_WRITE,
-  },
-  {
-    label: t('_global.history'),
-    icon: 'mdi-history',
-    click: openTemplateHistory,
-  },
-]
-if (props.withIndexingProperties) {
-  actions.unshift({
-    label: t('_global.edit_indexing'),
-    icon: 'mdi-pencil-outline',
-    iconColor: 'primary',
-    condition: (item) => item.status === statuses.FINAL,
-    click: editTemplateIndexing,
-    accessRole: roles.LIBRARY_WRITE,
-  })
-}
+const actions = computed(() => {
+  const items = [
+    {
+      label: t('_global.add_pre_instance'),
+      icon: 'mdi-plus-circle-outline',
+      iconColor: 'primary',
+      condition: (item) =>
+        props.objectType !== 'timeframeTemplates' &&
+        !props.preInstanceMode &&
+        item.status === statuses.FINAL,
+      click: openPreInstanceForm,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.edit'),
+      icon: 'mdi-pencil-outline',
+      iconColor: 'primary',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'edit'),
+      click: editTemplate,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.approve'),
+      icon: 'mdi-check-decagram',
+      iconColor: 'success',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'approve'),
+      click: approveTemplate,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.new_version'),
+      icon: 'mdi-plus-circle-outline',
+      iconColor: 'primary',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'new_version'),
+      click: createNewVersion,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.duplicate'),
+      icon: 'mdi-content-copy',
+      iconColor: 'primary',
+      condition: (item) =>
+        props.preInstanceMode && item.status === statuses.FINAL,
+      click: duplicatePreInstance,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.inactivate'),
+      icon: 'mdi-close-octagon-outline',
+      iconColor: 'primary',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'inactivate'),
+      click: inactivateTemplate,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.reactivate'),
+      icon: 'mdi-undo-variant',
+      iconColor: 'primary',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'reactivate'),
+      click: reactivateTemplate,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.delete'),
+      icon: 'mdi-delete-outline',
+      iconColor: 'error',
+      condition: (item) =>
+        item.possible_actions.find((action) => action === 'delete'),
+      click: deleteTemplate,
+      accessRole: roles.LIBRARY_WRITE,
+    },
+    {
+      label: t('_global.history'),
+      icon: 'mdi-history',
+      click: openTemplateHistory,
+    },
+  ]
+  if (props.withIndexingProperties) {
+    items.unshift({
+      label: t('_global.edit_indexing'),
+      icon: 'mdi-pencil-outline',
+      iconColor: 'primary',
+      condition: (item) => item.status === statuses.FINAL,
+      click: editTemplateIndexing,
+      accessRole: roles.LIBRARY_WRITE,
+    })
+  }
+  return items
+})
 
 let api
 

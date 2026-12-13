@@ -137,7 +137,17 @@ export default {
   },
   data() {
     return {
-      actions: [
+      historyItems: [],
+      historyHtmlFields: [`${this.type}_template.name`, 'name'],
+      studies: [],
+      showStudies: false,
+      showHistory: false,
+      selectedInstance: null,
+    }
+  },
+  computed: {
+    actions() {
+      return [
         {
           label: this.$t('_global.history'),
           icon: 'mdi-history',
@@ -148,8 +158,10 @@ export default {
           icon: 'mdi-dots-horizontal-circle-outline',
           click: this.showInstanceStudies,
         },
-      ],
-      headers: [
+      ]
+    },
+    headers() {
+      return [
         {
           title: '',
           key: 'actions',
@@ -171,16 +183,8 @@ export default {
         { title: this.$t('_global.status'), key: 'status' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('ObjectiveTable.studies_count'), key: 'study_count' },
-      ],
-      historyItems: [],
-      historyHtmlFields: [`${this.type}_template.name`, 'name'],
-      studies: [],
-      showStudies: false,
-      showHistory: false,
-      selectedInstance: null,
-    }
-  },
-  computed: {
+      ]
+    },
     historyTitle() {
       if (this.selectedInstance) {
         return this.$t('InstanceTable.item_history_title', {

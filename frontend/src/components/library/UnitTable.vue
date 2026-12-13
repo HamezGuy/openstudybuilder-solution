@@ -140,7 +140,7 @@ const historyTitle = computed(() => {
   return ''
 })
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.name'), key: 'name' },
   { title: t('UnitTable.master_unit'), key: 'master_unit' },
@@ -191,8 +191,8 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
-const actions = [
+])
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -248,7 +248,7 @@ const actions = [
     accessRole: roles.LIBRARY_READ,
     click: openUnitHistory,
   },
-]
+])
 const showForm = ref(false)
 const localFilters = ref('')
 const activeUnit = ref({})

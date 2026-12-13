@@ -385,7 +385,7 @@ const selectedFinding = ref({})
 const markingReviewed = ref(false)
 
 // The same two actions the finding queue offers, under the same conditions.
-const actions = [
+const actions = computed(() => [
   {
     label: t('StandardsImport.resolve'),
     icon: 'mdi-check-decagram',
@@ -401,7 +401,7 @@ const actions = [
     condition: canUndoFinding,
     click: undoResolution,
   },
-]
+])
 
 const isNew = computed(() => detail.value?.change_status === 'NEW')
 const changesByField = computed(
@@ -471,7 +471,7 @@ const shownTerms = computed(() =>
   )
 )
 
-const termHeaders = [
+const termHeaders = computed(() => [
   { title: t('StandardsImport.col_term'), key: 'term', sortable: false },
   { title: t('StandardsImport.col_change_type'), key: 'change_status' },
   {
@@ -483,7 +483,7 @@ const termHeaders = [
     key: 'findings',
     sortable: false,
   },
-]
+])
 
 function membershipChangeColor(change) {
   return change === 'ADDED' ? 'success' : 'error'

@@ -2,6 +2,7 @@
   "HelloExtension": {
     "menu_label": "Hello Extension",
     "title": "Hello Extension Title",
+    "welcome": "Welcome to my extension!",
     "description": "Description of what this extension does",
     "save": "Save",
     "cancel": "Cancel",

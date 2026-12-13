@@ -192,7 +192,7 @@ const headers = computed(() => [
   },
 ])
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('TrialSummaryParameters.view_or_edit'),
     icon: 'mdi-pencil-outline',
@@ -210,7 +210,7 @@ const actions = [
     icon: 'mdi-history',
     click: openCTValuesHistory,
   },
-]
+])
 
 const items = ref([])
 const total = ref(0)

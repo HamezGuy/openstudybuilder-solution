@@ -50,7 +50,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
@@ -63,7 +63,7 @@ const { t } = useI18n()
 const notificationHub = inject('notificationHub')
 const roles = inject('roles')
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -78,12 +78,12 @@ const actions = [
     accessRole: roles.LIBRARY_WRITE,
     click: deleteProgramme,
   },
-]
+])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('ClinicalProgrammes.name'), key: 'name' },
-]
+])
 
 const items = ref([])
 const total = ref(0)

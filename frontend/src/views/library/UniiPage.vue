@@ -186,7 +186,7 @@ const pclassCodelistName = 'MED-RT'
 const dictionaryName = 'UNII'
 let codelistUid = null
 const columnDataResource = 'dictionaries/substances'
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.approve'),
     icon: 'mdi-check-decagram',
@@ -241,9 +241,9 @@ const actions = [
     accessRole: roles.LIBRARY_WRITE,
     click: deleteTerm,
   },
-]
+])
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('DictionaryTermTable.unii_id'), key: 'dictionary_id' },
   { title: t('DictionaryTermTable.substance_name'), key: 'name' },
@@ -268,7 +268,7 @@ const headers = [
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.modified'), key: 'start_date' },
-]
+])
 
 const helpItems = [
   'DictionaryTermForm.dictionary_id',

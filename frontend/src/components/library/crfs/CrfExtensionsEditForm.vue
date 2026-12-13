@@ -193,17 +193,17 @@ const table = ref()
 
 const elements = ref([])
 const total = ref(0)
-const headers = [
+const headers = computed(() => [
   { title: t('_global.type'), key: 'type' },
   { title: t('_global.name'), key: 'name' },
   { title: t('CRFExtensions.compatible_types'), key: 'compatible_types' },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 const showAttributeForm = ref(false)
 const showElementForm = ref(false)
 const attributes = ref([])
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -267,7 +267,7 @@ const actions = [
     accessRole: roles.LIBRARY_WRITE,
     click: remove,
   },
-]
+])
 const elementToEdit = ref({})
 const parentType = ref('')
 const parentUid = ref('')

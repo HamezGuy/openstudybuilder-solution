@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataSupplierTable from '@/components/library/DataSupplierTable.vue'
 import RulesManager from '@/components/library/RulesManager.vue'
@@ -54,8 +54,8 @@ const accessGuard = useAccessGuard()
 const tab = ref('data-suppliers')
 const rulesManagerRef = ref(null)
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'data-suppliers', name: t('DataSupplierView.tab_data_suppliers') },
   { tab: 'rules-manager', name: t('DataSupplierView.tab_rules_manager') },
-]
+])
 </script>

@@ -88,7 +88,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import configApi from '@/api/standardsImport/config'
 
@@ -100,10 +100,10 @@ const loading = ref(false)
 const importEnabled = ref(false)
 const importLoading = ref(true)
 
-const headers = [
+const headers = computed(() => [
   { key: 'actions', title: '', width: '6%' },
   { key: 'catalogue_name', title: t('StandardsImportConfig.catalogue') },
-]
+])
 
 async function loadCatalogues() {
   loading.value = true

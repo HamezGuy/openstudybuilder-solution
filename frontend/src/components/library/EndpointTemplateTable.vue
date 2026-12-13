@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dataFormating from '@/utils/dataFormating'
 import EndpointTemplateForm from '@/components/library/EndpointTemplateForm.vue'
@@ -89,7 +89,7 @@ const { t } = useI18n()
 const indexingForm = ref()
 const table = ref()
 
-const headers = [
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -105,8 +105,8 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
-const defaultFilters = [
+])
+const defaultFilters = computed(() => [
   { title: t('_global.indications'), key: 'indications.name' },
   {
     title: t('EndpointTemplateTable.endpoint_cat'),
@@ -116,7 +116,7 @@ const defaultFilters = [
     title: t('EndpointTemplateTable.endpoint_sub_cat'),
     key: 'sub_categories.name.sponsor_preferred_name',
   },
-]
+])
 const historyExcludedHeaders = [
   'indications.name',
   'categories.name.sponsor_preferred_name',

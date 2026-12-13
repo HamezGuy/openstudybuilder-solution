@@ -15,7 +15,7 @@
     <v-card>
       <v-card-text>
         <!-- Your extension content here -->
-        <p>Welcome to my extension!</p>
+        <p>{{ $t('HelloExtension.welcome') }}</p>
       </v-card-text>
     </v-card>
   </div>

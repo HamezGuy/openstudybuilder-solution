@@ -285,7 +285,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'resolved'])
 
-const codelistHeaders = [
+const codelistHeaders = computed(() => [
   {
     title: t('StandardsImport.col_codelist'),
     key: 'submission_value',
@@ -306,9 +306,9 @@ const codelistHeaders = [
     noFilter: true,
   },
   { title: t('StandardsImport.col_review_state'), key: 'review' },
-]
+])
 
-const termHeaders = [
+const termHeaders = computed(() => [
   {
     title: t('StandardsImport.col_term'),
     key: 'preferred_term',
@@ -335,7 +335,7 @@ const termHeaders = [
     noFilter: true,
   },
   { title: t('StandardsImport.col_review_state'), key: 'review' },
-]
+])
 
 const entity = ref(props.entityType || 'CODELIST')
 // One table serves both halves, keyed on `entity` so switching remounts it: the two share
@@ -343,7 +343,7 @@ const entity = ref(props.entityType || 'CODELIST')
 // differ.
 const isCodelists = computed(() => entity.value === 'CODELIST')
 const headers = computed(() =>
-  isCodelists.value ? codelistHeaders : termHeaders
+  isCodelists.value ? codelistHeaders.value : termHeaders.value
 )
 const items = ref([])
 const total = ref(0)

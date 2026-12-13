@@ -164,7 +164,7 @@ const selectedSection = ref('studies')
 const confirm = ref()
 const showHistory = ref(false)
 const historyItems = ref([])
-const historyTitle = ref('')
+const historyFlag = ref('')
 const historyLoading = ref(false)
 const historyTotal = ref(0)
 // One dialog serves both the history of a single flag and of all flags.
@@ -173,7 +173,7 @@ const historyAllFlags = ref(false)
 // reopened for something else or paged on.
 let historyRequest = 0
 let historyOptions = { page: 1, itemsPerPage: 10 }
-let historySection = selectedSection.value
+const historySection = ref(selectedSection.value)
 
 // The flags and their history are open to anyone holding any role.
 const canReadAllHistory = Object.values(roles).some((role) =>
@@ -184,17 +184,17 @@ const displayedFlags = computed(() => {
   return flags.value.filter((flag) => flag.section === selectedSection.value)
 })
 
-const headers = [
+const headers = computed(() => [
   { key: 'menu', title: '', width: '4%' },
   { key: 'actions', title: '', width: '6%' },
   { key: 'feature', title: t('_global.feature'), width: '35%' },
   { key: 'name', title: t('_global.name'), width: '35%' },
   { key: 'status', title: t('_global.status'), width: '12%' },
-]
+])
 // The visible table shows `enabled` as a switch under the `actions` key and
 // hides the description behind a tooltip, so the history needs its own headers
 // rather than reusing `headers` -- the keys have to match the version payload.
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { key: 'feature', title: t('_global.feature') },
   { key: 'name', title: t('_global.name') },
   {
@@ -205,41 +205,50 @@ const historyHeaders = [
   { key: 'description', title: t('_global.description') },
   { key: 'status', title: t('_global.status') },
   { key: 'version', title: t('_global.version') },
-]
-const sections = [
+])
+const sections = computed(() => [
   { value: 'studies', label: t('_global.studies') },
   { value: 'library', label: t('_global.library') },
   { value: 'admin', label: t('Topbar.admin') },
-]
+])
 // The history of all flags mixes the three sections, so rows need to say which
 // section (and, via feature/name, which flag) they belong to.
-const allHistoryHeaders = [
+const allHistoryHeaders = computed(() => [
   {
     key: 'section_label',
     title: t('FeatureFlagsView.section'),
     changeKeys: ['section'],
   },
-  ...historyHeaders,
-]
+  ...historyHeaders.value,
+])
+const historyTitle = computed(() =>
+  historyAllFlags.value
+    ? t('FeatureFlagsView.all_history_title', {
+        section: sections.value
+          .find((section) => section.value === historySection.value)
+          .label.toLowerCase(),
+      })
+    : t('FeatureFlagsView.history_title', { name: historyFlag.value })
+)
 // The export reads raw item values and ignores header filters, so the readable
 // labels are put on the rows themselves.
 const historyRows = computed(() =>
   historyItems.value.map((item) => ({
     ...item,
     section_label:
-      sections.find((section) => section.value === item.section)?.label ??
+      sections.value.find((section) => section.value === item.section)?.label ??
       item.section,
     enabled_label: item.enabled ? t('_global.yes') : t('_global.no'),
   }))
 )
 const historyTableHeaders = computed(() =>
-  historyAllFlags.value ? allHistoryHeaders : historyHeaders
+  historyAllFlags.value ? allHistoryHeaders.value : historyHeaders.value
 )
 const historyExportName = computed(() =>
   historyAllFlags.value ? 'FeatureFlags' : 'FeatureFlag'
 )
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.inactivate'),
     icon: 'mdi-close-octagon-outline',
@@ -261,7 +270,7 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 
 async function loadFlags() {
   const resp = await featureFlagsApi.get({ include_retired: true })
@@ -291,9 +300,7 @@ async function openHistory(flag) {
     return
   }
   historyAllFlags.value = false
-  historyTitle.value = t('FeatureFlagsView.history_title', {
-    name: flag.name,
-  })
+  historyFlag.value = flag.name
   historyItems.value = resp.data
   historyTotal.value = resp.data.length
   showHistory.value = true
@@ -304,12 +311,7 @@ async function openHistory(flag) {
 // against the previous version of the same flag, also across pages.
 async function openAllHistory() {
   historyAllFlags.value = true
-  historySection = selectedSection.value
-  historyTitle.value = t('FeatureFlagsView.all_history_title', {
-    section: sections
-      .find((section) => section.value === historySection)
-      .label.toLowerCase(),
-  })
+  historySection.value = selectedSection.value
   historyItems.value = []
   historyTotal.value = 0
   historyOptions = { page: 1, itemsPerPage: 10 }
@@ -327,7 +329,7 @@ async function loadAllHistory() {
       page_size:
         historyOptions.itemsPerPage > 0 ? historyOptions.itemsPerPage : 0,
       total_count: true,
-      section: historySection,
+      section: historySection.value,
     })
     if (request !== historyRequest) {
       return

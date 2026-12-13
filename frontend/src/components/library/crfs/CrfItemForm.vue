@@ -711,7 +711,7 @@ const selectedFilteringTerms = ref([])
 const search = ref('')
 const termsFilterOperator = ref('or')
 
-const selectedCodelistHeaders = ref([
+const selectedCodelistHeaders = computed(() => [
   { title: t('CtCatalogueTable.concept_id'), key: 'codelist_uid' },
   { title: t('CtCatalogueTable.cd_name'), key: 'attributes.name' },
   {
@@ -729,7 +729,7 @@ const selectedCodelistHeaders = ref([
   { title: '', key: 'delete' },
 ])
 
-const codelistHeaders = ref([
+const codelistHeaders = computed(() => [
   { title: t('CtCatalogueTable.concept_id'), key: 'codelist_uid' },
   { title: t('CtCatalogueTable.cd_name'), key: 'attributes.name' },
   {
@@ -743,7 +743,7 @@ const codelistHeaders = ref([
   { title: '', key: 'actions' },
 ])
 
-const unitHeaders = ref([
+const unitHeaders = computed(() => [
   { title: t('CRFItemGroups.name'), key: 'name', width: '25%' },
   { title: t('CRFItems.sponsor_unit'), key: 'oid', width: '20%' },
   { title: t('UnitTable.ucum_unit'), key: 'ucum' },
@@ -752,7 +752,7 @@ const unitHeaders = ref([
   { title: '', key: 'delete' },
 ])
 
-const termsHeaders = ref([
+const termsHeaders = computed(() => [
   { title: t('CtCatalogueTable.concept_id'), key: 'term_uid' },
   { title: t('_global.name'), key: 'sponsor_preferred_name' },
   { title: '', key: 'add' },
@@ -763,7 +763,7 @@ function setJapaneseLabel(item, value) {
   item.display_text_translations = value?.trim() ? { [tag]: value } : null
 }
 
-const selectedTermsHeaders = ref([
+const selectedTermsHeaders = computed(() => [
   {
     title: '',
     key: 'order',

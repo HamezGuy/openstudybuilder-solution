@@ -119,7 +119,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NNTable from '@/components/tools/NNTable.vue'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
@@ -171,7 +171,7 @@ const STATUSES = ['OPEN', 'AUTO_RESOLVED', 'RESOLVED', 'IGNORED']
 
 // Actions first, then the expand toggle: what can be done with a finding, and the
 // way into its candidates, sit at the start of the row where the eye lands.
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', sortable: false, noFilter: true },
   {
     title: '',
@@ -192,7 +192,7 @@ const headers = [
     noFilter: true,
   },
   { title: t('StandardsImport.status'), key: 'status' },
-]
+])
 
 // The columns drawn before Type in the expanded row. Read from the rendered columns
 // rather than `headers`, since the reader can hide some; with Type hidden, none.
@@ -221,7 +221,7 @@ function statusDescription(status) {
   )
 }
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('StandardsImport.resolve'),
     icon: 'mdi-check-decagram',
@@ -237,7 +237,7 @@ const actions = [
     condition: canUndoFinding,
     click: undoResolution,
   },
-]
+])
 
 function load() {
   if (!props.effectiveDate) {

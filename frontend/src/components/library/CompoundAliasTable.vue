@@ -129,7 +129,19 @@ export default {
   },
   data() {
     return {
-      actions: [
+      compoundAliases: [],
+      filters: {},
+      historyItems: [],
+      options: {},
+      selectedItem: null,
+      showForm: false,
+      showHistory: false,
+      total: 0,
+    }
+  },
+  computed: {
+    actions() {
+      return [
         {
           label: this.$t('_global.edit'),
           icon: 'mdi-pencil-outline',
@@ -189,10 +201,10 @@ export default {
           icon: 'mdi-history',
           click: this.openHistory,
         },
-      ],
-      compoundAliases: [],
-      filters: {},
-      headers: [
+      ]
+    },
+    headers() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('CompoundAliasTable.compound_name'),
@@ -211,16 +223,8 @@ export default {
         { title: this.$t('_global.modified'), key: 'start_date' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('_global.status'), key: 'status' },
-      ],
-      historyItems: [],
-      options: {},
-      selectedItem: null,
-      showForm: false,
-      showHistory: false,
-      total: 0,
-    }
-  },
-  computed: {
+      ]
+    },
     historyTitle() {
       if (this.selectedItem) {
         return this.$t('CompoundAliasTable.history_title', {

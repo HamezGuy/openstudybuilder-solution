@@ -104,7 +104,7 @@
 </template>
 
 <script setup>
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DateTime } from 'luxon'
 import ChoiceField from '@/components/ui/ChoiceField.vue'
@@ -122,7 +122,7 @@ const loading = ref(false)
 
 let currentNotification = null
 
-const announcementTypes = [
+const announcementTypes = computed(() => [
   {
     value: constants.NOTIF_TYPE_INFO,
     title: t('SystemAnnouncementsView.type_informative'),
@@ -138,7 +138,7 @@ const announcementTypes = [
     title: t('SystemAnnouncementsView.type_error'),
     help: t('SystemAnnouncementsView.help_error'),
   },
-]
+])
 
 function getInitialFormContent() {
   return {

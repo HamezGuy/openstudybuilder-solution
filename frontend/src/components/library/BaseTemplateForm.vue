@@ -125,7 +125,7 @@ const originalForm = ref({})
 const parameters = ref([])
 const parameterTypes = ref([])
 const linkedParameterNames = ref(null)
-const steps = ref([])
+const editing = ref(false)
 const stepper = ref()
 const confirm = ref()
 const templateForm = ref()
@@ -133,17 +133,17 @@ const propertiesForm = ref()
 const changeForm = ref()
 
 const api = templatesApi(`/${props.objectType}-templates`)
-const createModeSteps = [
+const createModeSteps = computed(() => [
   { name: 'template', title: t('GenericTemplateForm.step1_add_title') },
   { name: 'testTemplate', title: t('GenericTemplateForm.step2_title') },
   { name: 'properties', title: t('GenericTemplateForm.step3_title') },
-]
-const editModeSteps = [
+])
+const editModeSteps = computed(() => [
   { name: 'template', title: t('GenericTemplateForm.step1_edit_title') },
   { name: 'testTemplate', title: t('GenericTemplateForm.step2_title') },
   { name: 'properties', title: t('GenericTemplateForm.step3_title') },
   { name: 'change', title: t('GenericTemplateForm.step4_title') },
-]
+])
 
 const translationKey = computed(() => {
   const parts = props.objectType.split('-')
@@ -175,7 +175,9 @@ const namePlainPreview = computed(() => {
   return ''
 })
 
-steps.value = createModeSteps
+const steps = computed(() =>
+  editing.value ? editModeSteps.value : createModeSteps.value
+)
 templateParameterTypes.getTypes().then((resp) => {
   parameterTypes.value = resp.data
 })
@@ -186,7 +188,7 @@ watch(
     if (value) {
       api.getTemplate(value.uid).then((resp) => {
         loadFormFromTemplate(resp.data)
-        steps.value = editModeSteps
+        editing.value = true
       })
       api.getParameters(value.uid).then((resp) => {
         linkedParameterNames.value = resp.data.map(
@@ -202,7 +204,7 @@ function close() {
   notificationHub.clearErrors()
   form.value = {}
   stepper.value.reset()
-  steps.value = createModeSteps
+  editing.value = false
   parameters.value = []
   linkedParameterNames.value = null
   emit('close')

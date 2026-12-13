@@ -22,21 +22,23 @@
               <div class="mt-4">
                 {{ $t('CTDashboardView.cdisc_codelist_count') }}
                 <span class="font-weight-bold">{{
-                  getCodelistCount('CDISC')
+                  getCodelistCount(cdiscLibrary)
                 }}</span
                 ><br />
                 {{ $t('CTDashboardView.sponsor_codelist_count') }}
                 <span class="font-weight-bold">{{
-                  getCodelistCount('Sponsor')
+                  getCodelistCount(sponsorLibrary)
                 }}</span>
               </div>
               <div class="mt-4">
                 {{ $t('CTDashboardView.cdisc_term_count') }}
-                <span class="font-weight-bold">{{ getTermCount('CDISC') }}</span
+                <span class="font-weight-bold">{{
+                  getTermCount(cdiscLibrary)
+                }}</span
                 ><br />
                 {{ $t('CTDashboardView.sponsor_term_count') }}
                 <span class="font-weight-bold">{{
-                  getTermCount('Sponsor')
+                  getTermCount(sponsorLibrary)
                 }}</span>
               </div>
               <div class="mt-4">
@@ -127,6 +129,9 @@ import StatusChip from '@/components/tools/StatusChip.vue'
 import HelpButton from '@/components/tools/HelpButton.vue'
 
 const { t } = useI18n()
+// Library identifiers in the statistics response stay the same in both languages.
+const cdiscLibrary = 'CDISC'
+const sponsorLibrary = 'Sponsor'
 
 const chartOptions = {
   responsive: true,
@@ -139,7 +144,7 @@ const chartOptions = {
     },
   },
 }
-const headers = [
+const headers = computed(() => [
   { title: t('_global.library'), value: 'library_name' },
   { title: t('CTDashboardView.concept_id'), value: 'codelist_uid' },
   {
@@ -169,7 +174,7 @@ const headers = [
     value: 'attributes.status',
   },
   { title: t('_global.modified'), value: 'attributes.start_date' },
-]
+])
 
 const stats = ref({})
 

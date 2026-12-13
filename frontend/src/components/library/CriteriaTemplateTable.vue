@@ -110,7 +110,7 @@ const studiesGeneralStore = useStudiesGeneralStore()
 const indexingForm = ref()
 const table = ref()
 
-const headers = [
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -131,8 +131,8 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
-const defaultFilters = [
+])
+const defaultFilters = computed(() => [
   { title: t('CriteriaTemplateTable.indications'), key: 'indications.name' },
   {
     title: t('CriteriaTemplateTable.criterion_cat'),
@@ -142,7 +142,7 @@ const defaultFilters = [
     title: t('CriteriaTemplateTable.criterion_sub_cat'),
     key: 'sub_categories.name.sponsor_preferred_name',
   },
-]
+])
 const historyExcludedHeaders = [
   'indications.name',
   'categories.name.sponsor_preferred_name',

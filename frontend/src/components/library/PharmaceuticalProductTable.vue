@@ -120,7 +120,7 @@ const selectedItem = ref(null)
 const confirm = ref()
 const savedFilters = ref()
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -180,8 +180,8 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '5%' },
   {
     title: t('PharmaceuticalProduct.title'),
@@ -201,7 +201,7 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 
 const historyTitle = computed(() => {
   if (selectedItem.value) {

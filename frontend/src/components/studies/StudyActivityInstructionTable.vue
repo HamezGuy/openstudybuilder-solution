@@ -267,7 +267,19 @@ export default {
   },
   data() {
     return {
-      actions: [
+      currentSelection: [],
+      expandAllRows: false,
+      instructionsPerStudyActivity: {},
+      rowsDisplayState: {},
+      showBatchForm: false,
+      showBatchEditForm: false,
+      studyActivityInstructions: [],
+      visitsPerStudyActivity: {},
+    }
+  },
+  computed: {
+    actions() {
+      return [
         {
           label: this.$t('_global.edit'),
           icon: 'mdi-pencil-outline',
@@ -282,16 +294,8 @@ export default {
           accessRole: this.$roles.STUDY_WRITE,
           click: this.deleteActivityInstruction,
         },
-      ],
-      currentSelection: [],
-      expandAllRows: false,
-      instructionsPerStudyActivity: {},
-      rowsDisplayState: {},
-      showBatchForm: false,
-      showBatchEditForm: false,
-      studyActivityInstructions: [],
-      visitsPerStudyActivity: {},
-    }
+      ]
+    },
   },
   async mounted() {
     await this.activitiesStore.fetchStudyActivities({

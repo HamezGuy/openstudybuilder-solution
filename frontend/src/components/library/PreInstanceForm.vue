@@ -97,10 +97,16 @@ const form = ref({})
 const helpItems = ref([])
 const originalParameters = ref([])
 const parameters = ref([])
-const steps = ref([
-  { name: 'setValues', title: t('PreInstanceForm.step1_title') },
-  { name: 'indexing', title: t('PreInstanceForm.step2_title') },
-])
+const steps = computed(() => {
+  const result = [
+    { name: 'setValues', title: t('PreInstanceForm.step1_title') },
+    { name: 'indexing', title: t('PreInstanceForm.step2_title') },
+  ]
+  if (props.preInstance) {
+    result.push({ name: 'change', title: t('GenericTemplateForm.step4_title') })
+  }
+  return result
+})
 const stepper = ref()
 const valuesForm = ref()
 const indexingForm = ref()
@@ -141,10 +147,6 @@ watch(
       form.value = { ...value }
       form.value.change_description = t('_global.work_in_progress')
       originalForm = JSON.parse(JSON.stringify(form.value))
-      steps.value.push({
-        name: 'change',
-        title: t('GenericTemplateForm.step4_title'),
-      })
     }
   },
   { immediate: true }

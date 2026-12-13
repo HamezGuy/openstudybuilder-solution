@@ -107,7 +107,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataExchangeStandardsModelsView from '@/components/library/DataExchangeStandardsModelsView.vue'
 import DataExchangeStandardsGuideView from '@/components/library/DataExchangeStandardsGuideView.vue'
@@ -116,7 +116,7 @@ import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 
 const { t } = useI18n()
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'models', name: t('DataModels.sdtm_models') },
   { tab: 'SDTMIG', name: t('DataModels.sdtm_ig') },
   { tab: 'SDTMIG__AP', name: t('DataModels.sdtmig_ap') },
@@ -125,12 +125,12 @@ const tabs = [
   { tab: 'SENDIG__AR', name: t('DataModels.sendig_ar') },
   { tab: 'SENDIG__DART', name: t('DataModels.sendig_dart') },
   { tab: 'SENDIG__GENETOX', name: t('DataModels.sendig_genetox') },
-]
+])
 
 const nvTabs = ref()
 const redirectModel = ref({})
 const redirectGuide = ref({})
-const modelsHeaders = ref([
+const modelsHeaders = computed(() => [
   { title: t('DataModels.ordinal'), key: 'dataset_class.ordinal' },
   { title: t('_global.name'), key: 'uid' },
   { title: t('DataModels.label'), key: 'label' },
@@ -147,7 +147,7 @@ const modelsHeaders = ref([
   { title: t('DataModels.c_code'), key: 'referenced_codelists.uid' },
   { title: t('DataModels.examples'), key: 'examples' },
 ])
-const igHeaders = ref([
+const igHeaders = computed(() => [
   { title: t('DataModels.ordinal'), key: 'dataset.ordinal' },
   { title: t('_global.name'), key: 'uid' },
   { title: t('DataModels.label'), key: 'label' },
@@ -163,7 +163,7 @@ const igHeaders = ref([
 
 function redirectToGuide(item) {
   redirectGuide.value = item
-  const tab = tabs.find((t) => t.tab === item.uid)
+  const tab = tabs.value.find((t) => t.tab === item.uid)
   if (tab) {
     nvTabs.value.tab = tab.tab
   }

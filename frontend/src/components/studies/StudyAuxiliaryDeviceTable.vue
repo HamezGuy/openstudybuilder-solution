@@ -148,7 +148,7 @@ const table = ref()
 const confirm = ref()
 
 // no edit action — backend has no PATCH-fields endpoint for auxiliary devices
-const actions = [
+const actions = computed(() => [
   {
     label: t('StudyAuxiliaryDeviceTable.remove_device'),
     icon: 'mdi-delete-outline',
@@ -162,8 +162,8 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: '#', key: 'order', width: '5%' },
   {
@@ -186,12 +186,14 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 const hiddenByDefault = ['order', 'start_date', 'author_username']
-const defaultHeaders = headers.filter((h) => !hiddenByDefault.includes(h.key))
+const defaultHeaders = computed(() =>
+  headers.value.filter((h) => !hiddenByDefault.includes(h.key))
+)
 // NNTable renders visible columns in headers order, selectedColumns is in pick order
 const sortModeColumns = computed(() =>
-  headers.filter((h) =>
+  headers.value.filter((h) =>
     table.value?.selectedColumns.some((c) => c.key === h.key)
   )
 )

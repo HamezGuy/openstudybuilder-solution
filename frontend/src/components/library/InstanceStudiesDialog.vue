@@ -104,8 +104,11 @@ export default {
     }
   },
   data() {
-    return {
-      headers: [
+    return {}
+  },
+  computed: {
+    headers() {
+      return [
         {
           title: this.$t('InstanceStudiesDialog.view'),
           key: 'redirect',
@@ -139,10 +142,8 @@ export default {
           title: this.$t('_global.status'),
           key: 'current_metadata.version_metadata.study_status',
         },
-      ],
-    }
-  },
-  computed: {
+      ]
+    },
     capitalizedType() {
       return this.type.charAt(0).toUpperCase() + this.type.slice(1)
     },

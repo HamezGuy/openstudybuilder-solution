@@ -109,7 +109,7 @@ const selectedStudy = computed(() =>
   studies.value.find((s) => s.uid === selectedTemplateStudy?.value?.study_uid)
 )
 
-const headers = [
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -157,7 +157,7 @@ const headers = [
     title: t('_global.status'),
     key: 'version_status',
   },
-]
+])
 
 onMounted(() => {
   studyTemplateApi.getStudyTemplate().then((resp) => {

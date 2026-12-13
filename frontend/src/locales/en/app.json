@@ -3978,6 +3978,9 @@
         "title": "Controlled Terminology Packages History"
     },
     "CtPackageHistory": {
+        "pick": "Select {date} for comparison",
+        "from": "From {date}",
+        "to": "To {date}",
         "new_codelist": "New code list | New code lists",
         "updated_codelist": "Changed code list | Changed code lists",
         "deleted_codelist": "Deleted code list | Deleted code lists",

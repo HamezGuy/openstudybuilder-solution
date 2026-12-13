@@ -271,9 +271,9 @@ const parametersForm = ref()
 const form = ref({})
 const showCodelistSelectionForm = ref(false)
 
-const steps = [
+const steps = computed(() => [
   { title: t('TrialSummaryParameterForm.add_title'), name: 'parameters' },
-]
+])
 
 const isCtTermDataType = computed(() => {
   const selected = semanticDataTypeOptions.value.find(

@@ -95,7 +95,7 @@ import AboutLicense from './AboutLicense.vue'
 import NNTable from '@/components/tools/NNTable.vue'
 import axios from 'axios'
 import system from '@/api/system'
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -107,14 +107,15 @@ const licenseText = ref(null)
 const licenseTitle = ref('')
 const sboms = ref({})
 const showLicense = ref(false)
-const headers = [
+const headers = computed(() => [
   { title: t('About.component'), key: 'name', width: '1%' },
   { title: t('About.description'), key: 'description', width: '1%' },
   { title: t('About.build_number'), key: 'build_number', width: '1%' },
   { title: t('About.license'), key: 'license', width: '1%' },
   { title: t('About.sbom'), key: 'sbom', width: '1%' },
-]
-const sbComponents = ref([
+])
+const databaseVersion = ref()
+const sbComponents = computed(() => [
   {
     name: t('About.studybuilder'),
     description: t('About.studybuilder_description'),
@@ -136,6 +137,7 @@ const sbComponents = ref([
   {
     name: t('About.database'),
     description: t('About.db_description'),
+    build_number: databaseVersion.value,
   },
   {
     name: t('About.import_sponsor_data'),
@@ -165,7 +167,7 @@ const sbComponents = ref([
 
 onMounted(() => {
   system.getInformation().then((response) => {
-    sbComponents.value[3].build_number = response.data.db_version
+    databaseVersion.value = response.data.db_version
   })
   fetchFiles()
 })

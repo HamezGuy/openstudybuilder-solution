@@ -108,7 +108,7 @@ const props = defineProps({
 
 const accessGuard = useAccessGuard()
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -168,19 +168,19 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 
 const compounds = ref([])
 const savedFilters = ref({})
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '5%' },
   { title: t('CompoundTable.compound_name'), key: 'name' },
   { title: t('_global.definition'), key: 'definition' },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 const historyItems = ref([])
 const selectedCompound = ref(null)
 const showCompoundForm = ref(false)

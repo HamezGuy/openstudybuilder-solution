@@ -3499,6 +3499,9 @@
     "title": "統制用語パッケージの履歴"
   },
   "CtPackageHistory": {
+    "pick": "比較する日付として{date}を選択",
+    "from": "開始日：{date}",
+    "to": "終了日：{date}",
     "new_codelist": "新しいコードリスト | 新しいコードリスト",
     "updated_codelist": "変更されたコードリスト | 変更されたコードリスト",
     "deleted_codelist": "削除されたコードリスト | 削除されたコードリスト",

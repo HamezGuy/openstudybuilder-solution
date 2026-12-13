@@ -422,7 +422,7 @@ const selectedFinding = ref({})
 const selectedCodelistId = ref(null)
 
 // The same two actions the finding queue offers, under the same conditions.
-const actions = [
+const actions = computed(() => [
   {
     label: t('StandardsImport.resolve'),
     icon: 'mdi-check-decagram',
@@ -438,7 +438,7 @@ const actions = [
     condition: canUndoFinding,
     click: undoResolution,
   },
-]
+])
 
 const isNew = computed(() => detail.value?.change_status === 'NEW')
 const isDropped = computed(() => !!detail.value && !detail.value.change_status)

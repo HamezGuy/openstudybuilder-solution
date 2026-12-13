@@ -33,7 +33,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NNTable from '@/components/tools/NNTable.vue'
 import studyApi from '@/api/study'
@@ -48,7 +48,7 @@ const readError = ref(false)
 const items = ref([])
 const total = ref(0)
 
-const headers = [
+const headers = computed(() => [
   { title: t('StudyStructuresOverview.arms'), key: 'arms' },
   {
     title: t('StudyStructuresOverview.pre_treatment_epochs'),
@@ -80,7 +80,7 @@ const headers = [
     key: 'study_ids',
     width: '600px',
   },
-]
+])
 
 function fetchStructures(filters, options, filtersUpdated) {
   const params = filteringParameters.prepareParameters(

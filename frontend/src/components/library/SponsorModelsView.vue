@@ -11,7 +11,7 @@
               <div
                 class="text-caption font-weight-bold text-medium-emphasis text-uppercase mt-3 mb-1 pl-2"
               >
-                {{ qualifier || 'Sponsor' }}
+                {{ qualifier || $t('Sidebar.library.sponsor') }}
               </div>
               <v-divider class="mb-1" />
               <v-timeline density="compact">
@@ -200,15 +200,14 @@ const DATASET_SELECT_HEADER = { key: 'select', title: '', width: '5%' }
 const UID_HEADER = { key: 'uid', title: 'UID', sortable: false }
 
 // Minimal, always-safe columns used when a schema cannot be loaded.
-const DATASET_FALLBACK_HEADERS = [
+const variableFallbackHeaders = computed(() => [
+  UID_HEADER,
+  { key: 'label', title: t('_global.label'), sortable: false },
+])
+const datasetFallbackHeaders = computed(() => [
   DATASET_SELECT_HEADER,
-  { key: 'uid', title: 'UID', sortable: false },
-  { key: 'label', title: t('_global.label'), sortable: false },
-]
-const VARIABLE_FALLBACK_HEADERS = [
-  { key: 'uid', title: 'UID', sortable: false },
-  { key: 'label', title: t('_global.label'), sortable: false },
-]
+  ...variableFallbackHeaders.value,
+])
 
 const activeModel = ref(null)
 const currentDatasetPage = ref(1)
@@ -326,14 +325,14 @@ function buildHeaders(
 }
 
 const datasetHeaders = computed(() => {
-  if (!activeSchema.value) return DATASET_FALLBACK_HEADERS
+  if (!activeSchema.value) return datasetFallbackHeaders.value
   return buildHeaders(activeSchema.value, 'dataset', {
     leadingHeaders: [DATASET_SELECT_HEADER, UID_HEADER],
   })
 })
 
 const datasetDefaultHeaders = computed(() => {
-  if (!activeSchema.value) return DATASET_FALLBACK_HEADERS
+  if (!activeSchema.value) return datasetFallbackHeaders.value
   return buildHeaders(activeSchema.value, 'dataset', {
     leadingHeaders: [DATASET_SELECT_HEADER, UID_HEADER],
     defaultOnly: true,
@@ -341,14 +340,14 @@ const datasetDefaultHeaders = computed(() => {
 })
 
 const variableHeaders = computed(() => {
-  if (!activeSchema.value) return VARIABLE_FALLBACK_HEADERS
+  if (!activeSchema.value) return variableFallbackHeaders.value
   return buildHeaders(activeSchema.value, 'dataset_variable', {
     leadingHeaders: [UID_HEADER],
   })
 })
 
 const variableDefaultHeaders = computed(() => {
-  if (!activeSchema.value) return VARIABLE_FALLBACK_HEADERS
+  if (!activeSchema.value) return variableFallbackHeaders.value
   return buildHeaders(activeSchema.value, 'dataset_variable', {
     leadingHeaders: [UID_HEADER],
     defaultOnly: true,

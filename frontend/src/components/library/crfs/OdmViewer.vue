@@ -281,7 +281,7 @@ const xmlString = ref('')
 const doc = ref(null)
 const data = ref({
   target_type: 'form',
-  stylesheet: [
+  stylesheet: computed(() => [
     {
       title: t('OdmViewer.html'),
       value: 'html',
@@ -294,7 +294,7 @@ const data = ref({
       title: t('OdmViewer.falcon'),
       value: 'falcon',
     },
-  ],
+  ]),
   selectedStylesheet: 'html',
 })
 const loading = ref(false)

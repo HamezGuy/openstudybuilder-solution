@@ -99,7 +99,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -123,7 +123,7 @@ const loading = ref(false)
 const discovering = ref(false)
 const apiKeyDialogOpen = ref(false)
 
-const headers = [
+const headers = computed(() => [
   { title: t('StandardsImport.effective_date'), key: 'effective_date' },
   { title: t('StandardsImport.status'), key: 'status' },
   { title: t('StandardsImport.files_staged'), key: 'files', sortable: false },
@@ -142,7 +142,7 @@ const headers = [
   { title: t('StandardsImport.analysed_at'), key: 'analyzed_at' },
   { title: t('StandardsImport.imported_at'), key: 'imported_at' },
   { title: '', key: 'actions', sortable: false },
-]
+])
 
 function startNewRelease() {
   router.push({

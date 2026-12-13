@@ -132,13 +132,15 @@ export default {
         'CompoundAliasForm.is_preferred_synonym',
       ],
       loadingCompounds: false,
-      steps: [
-        { name: 'compound', title: this.$t('CompoundAliasForm.step1_title') },
-        { name: 'alias', title: this.$t('CompoundAliasForm.step2_title') },
-      ],
     }
   },
   computed: {
+    steps() {
+      return [
+        { name: 'compound', title: this.$t('CompoundAliasForm.step1_title') },
+        { name: 'alias', title: this.$t('CompoundAliasForm.step2_title') },
+      ]
+    },
     title() {
       return this.compoundAlias
         ? this.$t('CompoundAliasForm.edit_title')

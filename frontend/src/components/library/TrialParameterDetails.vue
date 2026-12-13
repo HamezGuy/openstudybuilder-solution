@@ -516,7 +516,7 @@ const props = defineProps({
   },
 })
 
-const codelistHeaders = [
+const codelistHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%', sortable: false },
   { title: t('TrialSummaryParameters.term_library'), key: 'library_name' },
   { title: t('TrialSummaryParameters.codelist_name'), key: 'codelist_name' },
@@ -534,7 +534,7 @@ const codelistHeaders = [
   },
   { title: t('_global.order'), key: 'order' },
   { title: t('_global.modified'), key: 'start_date' },
-]
+])
 
 const showForm = ref(false)
 const editSection = ref('')

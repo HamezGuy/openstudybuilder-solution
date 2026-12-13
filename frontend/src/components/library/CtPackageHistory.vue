@@ -14,6 +14,10 @@
                     <div class="text-center">
                       <v-btn
                         icon
+                        :aria-label="
+                          $t('CtPackageHistory.pick', { date: shortDate(date) })
+                        "
+                        :aria-pressed="fromDate === date || toDate === date"
                         :color="getDateColor(date)"
                         size="x-small"
                         @click="selectDate(date)"
@@ -48,13 +52,13 @@
     </v-card>
     <div
       v-if="fromDate && toDate"
-      class="d-flex align-center bg-greyBackground py-4 px-16"
+      class="d-flex flex-wrap align-center ga-2 bg-greyBackground py-4 px-4 px-md-16"
     >
-      <v-btn icon color="secondary" size="x-small" class="mr-2" />
-      <span>From {{ shortDate(fromDate) }}</span>
-      <v-divider class="mx-10" />
-      <v-btn icon color="secondary" size="x-small" class="mr-2" />
-      <span>To {{ shortDate(toDate) }}</span>
+      <span>{{
+        $t('CtPackageHistory.from', { date: shortDate(fromDate) })
+      }}</span>
+      <v-divider class="mx-md-8" />
+      <span>{{ $t('CtPackageHistory.to', { date: shortDate(toDate) }) }}</span>
     </div>
     <div v-if="fromDate && toDate" class="pa-4">
       <v-progress-linear v-if="loading" indeterminate class="mx-4" />

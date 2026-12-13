@@ -313,18 +313,18 @@ const terminologyChangesLinks = computed(() =>
   }))
 )
 
-const pairingHeaders = [
+const pairingHeaders = computed(() => [
   { title: t('StandardsImport.source_file'), key: 'source_file' },
   { title: t('StandardsImport.pairings'), key: 'pairings' },
   { title: t('StandardsImport.skipped'), key: 'skipped', sortable: false },
-]
+])
 
-const changelogHeaders = [
+const changelogHeaders = computed(() => [
   { title: t('StandardsImport.catalogue'), key: 'catalogue' },
   { title: t('StandardsImport.source_file'), key: 'source_file' },
   { title: t('StandardsImport.changelog_entries'), key: 'entries' },
   { title: t('StandardsImport.changelog_collapsed'), key: 'collapsed' },
-]
+])
 
 const workbooks = ref([])
 const selectedPairingFile = ref(null)

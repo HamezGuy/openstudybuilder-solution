@@ -106,7 +106,15 @@ export default {
   },
   data() {
     return {
-      actions: [
+      total: 0,
+      items: [],
+      showTermForm: false,
+      formToEdit: {},
+    }
+  },
+  computed: {
+    actions() {
+      return [
         {
           label: this.$t('_global.approve'),
           icon: 'mdi-check-decagram',
@@ -161,8 +169,10 @@ export default {
           accessRole: this.$roles.LIBRARY_WRITE,
           click: this.deleteTerm,
         },
-      ],
-      defaultHeaders: [
+      ]
+    },
+    defaultHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.dictionaryName, key: 'dictionary_id' },
         { title: this.$t('_global.name'), key: 'name' },
@@ -177,14 +187,8 @@ export default {
         { title: this.$t('_global.status'), key: 'status' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('_global.modified'), key: 'start_date' },
-      ],
-      total: 0,
-      items: [],
-      showTermForm: false,
-      formToEdit: {},
-    }
-  },
-  computed: {
+      ]
+    },
     actualHeaders() {
       return this.headers ? this.headers : this.defaultHeaders
     },

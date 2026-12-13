@@ -115,7 +115,7 @@ studiesGeneralStore.fetchNullValues()
 const table = ref()
 const indexingForm = ref()
 
-const headers = [
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -131,8 +131,8 @@ const headers = [
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
-const defaultFilters = [
+])
+const defaultFilters = computed(() => [
   {
     title: t('FootnoteTemplateTable.indications'),
     key: 'indications.name',
@@ -149,7 +149,7 @@ const defaultFilters = [
     title: t('ActivityTemplateTable.activity_name'),
     key: 'activities',
   },
-]
+])
 const historyExcludedHeaders = [
   'indications.name',
   'categories.name.sponsor_preferred_name',

@@ -85,14 +85,14 @@ watch(study, async (newStudy) => {
   setCompletenessTags(newStudy)
 })
 
-const headers = [
+const headers = computed(() => [
   {
     key: 'actions',
     title: t('StudyDataCompleteness.admin_col_complete'),
     width: '50px',
   },
   { key: 'name', title: t('StudyDataCompleteness.admin_col_section') },
-]
+])
 
 async function setTagState(tag, value) {
   const previous = !value

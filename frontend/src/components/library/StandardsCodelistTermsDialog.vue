@@ -86,7 +86,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import controlledTerminology from '@/api/controlledTerminology'
@@ -107,7 +107,7 @@ const router = useRouter()
 const { t } = useI18n()
 
 const codelistAttributes = ref({})
-const headers = [
+const headers = computed(() => [
   { title: t('CtCatalogueTable.concept_id'), key: 'concept_id' },
   {
     title: t('CodelistTermsView.sponsor_name'),
@@ -121,7 +121,7 @@ const headers = [
     title: t('CodelistTermsView.attr_status'),
     key: 'attributes_status',
   },
-]
+])
 const terms = ref([])
 const total = ref(0)
 const panel = ref(0)

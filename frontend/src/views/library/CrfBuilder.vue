@@ -68,7 +68,7 @@ import CrfItemTable from '@/components/library/crfs/CrfItemTable.vue'
 import CrfTreeMain from '@/components/library/crfs/crfTreeComponents/CrfTreeMain.vue'
 import OdmBuildingViewer from '@/components/library/crfs/OdmBuildingViewer.vue'
 import CrfCompare from '@/components/library/crfs/crfCompare/CrfCompare.vue'
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useTabKeys } from '@/composables/tabKeys'
@@ -83,7 +83,7 @@ const tab = ref(null)
 const type = ref('')
 const uid = ref('')
 const updatedElement = ref({})
-const tabs = [
+const tabs = computed(() => [
   {
     tab: 'collections',
     name: t('CRFBuilder.tab1_title'),
@@ -111,10 +111,10 @@ const tabs = [
   { tab: 'crf-tree', name: t('CRFBuilder.tab5_title') },
   { tab: 'odm-viewer', name: t('CRFBuilder.tab6_title') },
   { tab: 'crf-compare', name: t('CRFBuilder.tab7_title') },
-]
+])
 
 watch(tab, (newValue) => {
-  const activeTab = newValue || tabs[0].tab
+  const activeTab = newValue || tabs.value[0].tab
   const params = { tab: activeTab }
   if (uid.value && type.value) {
     params.type = type.value
@@ -124,10 +124,15 @@ watch(tab, (newValue) => {
     name: 'CrfBuilder',
     params: params,
   })
-  const tabName = tabs.find((el) => el.tab === activeTab).name
+})
+
+watch([tabs, tab], () => {
+  const activeTab = tab.value || tabs.value[0].tab
+  const tabName = tabs.value.find((el) => el.tab === activeTab)?.name
+  if (!tabName) return
   appStore.addBreadcrumbsLevel(
     tabName,
-    { name: 'CrfBuilder', params: { tab: tabName } },
+    { name: 'CrfBuilder', params: { tab: activeTab } },
     3,
     true
   )
@@ -136,7 +141,7 @@ watch(tab, (newValue) => {
 watch(
   () => route.params.tab,
   (newValue) => {
-    tab.value = newValue || tabs[0].tab
+    tab.value = newValue || tabs.value[0].tab
     updateTabKey(newValue)
   }
 )

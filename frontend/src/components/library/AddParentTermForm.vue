@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import controlledTerminology from '@/api/controlledTerminology'
 import termsApi from '@/api/controlledTerminology/terms'
@@ -111,7 +111,7 @@ const parentHelpItems = [
 ]
 const selectedTerm = ref(null)
 const steps = ref(getInitialSteps())
-const termHeaders = [
+const termHeaders = computed(() => [
   { title: '', key: 'selection', sortable: false, noFilter: true, width: '8%' },
   {
     title: t('CodelistTermCreationForm.concept_id'),
@@ -126,7 +126,7 @@ const termHeaders = [
     key: 'attributes.nci_preferred_name',
   },
   { title: t('_global.definition'), key: 'attributes.definition' },
-]
+])
 const terms = ref([])
 const total = ref(0)
 const loading = ref(false)

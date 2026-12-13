@@ -243,7 +243,7 @@ const historyItems = ref([])
 const allCriteria = ref([])
 const sortMode = ref(false)
 
-const headers = [
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('StudyDesignPopulationTable.group_id'), key: 'group_id' },
   { title: t('StudyDesignPopulationTable.name'), key: 'name' },
@@ -261,20 +261,20 @@ const headers = [
   },
   { title: t('_global.modified'), key: 'start_date' },
   { title: t('_global.modified_by'), key: 'author_username' },
-]
+])
 
 // The criteria columns are derived from the criteria selections, which have
 // their own audit trail, so they cannot be shown on a design population
 // history record.
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { title: t('_global.uid'), key: 'uid' },
   { title: t('StudyDesignPopulationTable.group_id'), key: 'group_id' },
   { title: t('StudyDesignPopulationTable.name'), key: 'name' },
   { title: t('StudyDesignPopulationTable.definition'), key: 'definition' },
   { title: t('StudyDesignPopulationTable.notes'), key: 'notes' },
-]
+])
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -304,7 +304,7 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
+])
 
 const exportDataUrl = computed(
   () =>

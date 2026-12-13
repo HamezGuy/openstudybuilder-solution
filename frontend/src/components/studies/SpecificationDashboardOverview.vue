@@ -1112,7 +1112,34 @@ export default {
     return {
       tabs: [0],
       barChartKey: 0,
-      defaultValues: [
+      doughnutChartOptions: {
+        responsive: true,
+        maintainAspectRatio: false,
+        legend: {
+          display: false,
+        },
+      },
+      barChartOptions: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          yAxes: [
+            {
+              stacked: true,
+            },
+          ],
+          xAxes: [
+            {
+              stacked: true,
+            },
+          ],
+        },
+      },
+    }
+  },
+  computed: {
+    defaultValues() {
+      return [
         {
           title: this.$t('SpecificationDashboard.specification_tab'),
           key: '23',
@@ -1138,31 +1165,10 @@ export default {
           key: '6',
           class: 'font-weight-bold text-grey',
         },
-      ],
-      doughnutChartOptions: {
-        responsive: true,
-        maintainAspectRatio: false,
-        legend: {
-          display: false,
-        },
-      },
-      barChartOptions: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          yAxes: [
-            {
-              stacked: true,
-            },
-          ],
-          xAxes: [
-            {
-              stacked: true,
-            },
-          ],
-        },
-      },
-      doughnutChartData: {
+      ]
+    },
+    doughnutChartData() {
+      return {
         labels: [
           this.$t('SpecificationDashboard.not_applicable'),
           this.$t('SpecificationDashboard.completed'),
@@ -1176,8 +1182,10 @@ export default {
             label: this.$t('SpecificationDashboard.status_overview'),
           },
         ],
-      },
-      barChartData: {
+      }
+    },
+    barChartData() {
+      return {
         labels: [
           this.$t('SpecificationDashboard.subject_info'),
           this.$t('SpecificationDashboard.efficacy'),
@@ -1206,10 +1214,8 @@ export default {
             label: this.$t('SpecificationDashboard.body_measurements'),
           },
         ],
-      },
-    }
-  },
-  computed: {
+      }
+    },
     barChartStyles() {
       return {
         position: 'relative',

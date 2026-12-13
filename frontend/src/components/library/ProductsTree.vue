@@ -177,7 +177,7 @@ const props = defineProps({
 })
 const accessGuard = useAccessGuard()
 const loading = ref(false)
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -237,8 +237,8 @@ const actions = [
     icon: 'mdi-history',
     click: openHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: t('_global.name'), key: 'name' },
   { title: t('MedicinalProduct.compound'), key: 'compound.name' },
   { title: t('MedicinalProduct.dose'), key: 'dose_values_label' },
@@ -247,9 +247,9 @@ const headers = [
   { title: t('MedicinalProduct.dispenser'), key: 'dispenser.name' },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 
-const filters = [
+const filters = computed(() => [
   { title: t('MedicinalProduct.compound'), key: 'compound.name' },
   { title: t('_global.name'), key: 'name' },
   { title: t('MedicinalProduct.dose'), key: 'dose_values.label' },
@@ -258,7 +258,7 @@ const filters = [
   { title: t('MedicinalProduct.dispenser'), key: 'dispenser.name' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 
 const medicinalProducts = ref([])
 const totalProducts = ref(0)
@@ -285,9 +285,9 @@ const historyTitle = computed(() => {
 
 const historyHeaders = computed(() => {
   if (selectedItem.value) {
-    return headers
+    return headers.value
   }
-  const result = [...headers]
+  const result = [...headers.value]
   result.unshift({
     title: t('_global.uid'),
     key: 'uid',

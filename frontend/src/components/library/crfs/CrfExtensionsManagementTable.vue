@@ -296,21 +296,21 @@ const emit = defineEmits(['setExtensions'])
 const elements = ref([])
 const total = ref(0)
 const selectedExtensions = ref([])
-const extensionsHeaders = [
+const extensionsHeaders = computed(() => [
   { title: t('_global.type'), key: 'type' },
   { title: t('_global.name'), key: 'name' },
   { title: t('CRFExtensions.namespace'), key: 'vendor_namespace.name' },
   { title: t('CRFExtensions.data_type'), key: 'data_type' },
   { title: '', key: 'add' },
-]
-const selectedExtensionsHeaders = [
+])
+const selectedExtensionsHeaders = computed(() => [
   { title: t('_global.type'), key: 'type' },
   { title: t('_global.name'), key: 'name' },
   { title: t('CRFExtensions.namespace'), key: 'vendor_namespace.name' },
   { title: t('CRFExtensions.data_type'), key: 'data_type' },
   { title: t('_global.value'), key: 'value' },
   { title: '', key: 'delete' },
-]
+])
 
 function groupByNamespace(items) {
   const sorted = [...items].sort((a, b) => {

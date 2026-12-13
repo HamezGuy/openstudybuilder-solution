@@ -76,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dataFormating from '@/utils/dataFormating'
 import ObjectiveTemplateForm from '@/components/library/ObjectiveTemplateForm.vue'
@@ -89,7 +89,7 @@ const { t } = useI18n()
 const table = ref()
 const indexingForm = ref()
 
-const headers = ref([
+const headers = computed(() => [
   {
     title: '',
     key: 'actions',
@@ -106,7 +106,7 @@ const headers = ref([
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
 ])
-const defaultFilters = ref([
+const defaultFilters = computed(() => [
   { title: t('_global.indications'), key: 'indications.name' },
   {
     title: t('ObjectiveTemplateTable.objective_cat'),

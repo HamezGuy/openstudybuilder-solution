@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import controlledTerminology from '@/api/controlledTerminology'
 import codelistsApi from '@/api/controlledTerminology/codelists'
@@ -106,7 +106,7 @@ const helpItems = [
 ]
 const selection = ref([])
 const steps = ref(getInitialSteps())
-const codelistHeaders = [
+const codelistHeaders = computed(() => [
   {
     title: t('CodelistTermAddToCodelistsForm.concept_id'),
     key: 'codelist_uid',
@@ -120,7 +120,7 @@ const codelistHeaders = [
     key: 'attributes.submission_value',
   },
   { title: t('_global.definition'), key: 'attributes.definition' },
-]
+])
 const codelists = ref([])
 const total = ref(0)
 const loading = ref(false)

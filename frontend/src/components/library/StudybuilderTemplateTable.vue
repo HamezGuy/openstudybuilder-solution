@@ -10,7 +10,7 @@
         <GenericSponsorTemplateTable
           ref="sponsorTable"
           key="sponsorTable"
-          :headers="headers"
+          :headers="tableHeaders"
           v-bind="$attrs"
           :url-prefix="urlPrefix"
           :object-type="objectType"
@@ -29,7 +29,7 @@
         <GenericSponsorTemplateTable
           ref="preInstanceTable"
           key="preInstanceTable"
-          :headers="headers"
+          :headers="tableHeaders"
           v-bind="$attrs"
           pre-instance-mode
           :url-prefix="preInstanceUrlPrefix"
@@ -65,26 +65,7 @@ const { tabKeys, updateTabKey } = useTabKeys({ persist: true })
 const props = defineProps({
   headers: {
     type: Array,
-    default: () => {
-      const { t } = useI18n()
-      return [
-        {
-          title: '',
-          key: 'actions',
-          width: '1%',
-        },
-        { title: t('_global.sequence_number'), key: 'sequence_id' },
-        {
-          title: t('_global.template'),
-          key: 'name',
-          width: '30%',
-          filteringName: 'name_plain',
-        },
-        { title: t('_global.modified'), key: 'start_date' },
-        { title: t('_global.status'), key: 'status' },
-        { title: t('_global.version'), key: 'version' },
-      ]
-    },
+    default: null,
   },
   withPreInstances: {
     type: Boolean,
@@ -116,20 +97,39 @@ const props = defineProps({
 const emit = defineEmits(['refresh'])
 const appStore = useAppStore()
 
+const tableHeaders = computed(
+  () =>
+    props.headers ?? [
+      { title: '', key: 'actions', width: '1%' },
+      { title: t('_global.sequence_number'), key: 'sequence_id' },
+      {
+        title: t('_global.template'),
+        key: 'name',
+        width: '30%',
+        filteringName: 'name_plain',
+      },
+      { title: t('_global.modified'), key: 'start_date' },
+      { title: t('_global.status'), key: 'status' },
+      { title: t('_global.version'), key: 'version' },
+    ]
+)
+
 const tab = ref()
-const tabs = ref([
-  { tab: 'parent', name: t('GenericTemplateTable.sponsor_tab') },
-  { tab: 'user', name: t('GenericTemplateTable.user_tab') },
-])
+const tabs = computed(() => {
+  const values = [
+    { tab: 'parent', name: t('GenericTemplateTable.sponsor_tab') },
+    { tab: 'user', name: t('GenericTemplateTable.user_tab') },
+  ]
+  if (props.withPreInstances) {
+    values.splice(1, 0, {
+      tab: 'pre-instances',
+      name: t('GenericTemplateTable.pre_instances_tab'),
+    })
+  }
+  return values
+})
 const sponsorTable = ref(null)
 const preInstanceTable = ref(null)
-
-if (props.withPreInstances) {
-  tabs.value.splice(1, 0, {
-    tab: 'pre-instances',
-    name: t('GenericTemplateTable.pre_instances_tab'),
-  })
-}
 
 const preInstanceUrlPrefix = computed(() => {
   return props.urlPrefix.replace('-templates', '-pre-instances')
@@ -150,22 +150,20 @@ watch(tab, (newValue) => {
     params,
   })
   updateTabKey(newValue)
-  if (!props.doubleBreadcrumb) {
-    const tabName = newValue
-      ? tabs.value.find((el) => el.tab === newValue).name
-      : tabs.value[0].name
-    appStore.addBreadcrumbsLevel(tabName, undefined, 3, true)
-  } else {
-    let tabName = ''
-    if (tabs.value.find((el) => el.tab === newValue)) {
-      tabName = tabs.value.find((el) => el.tab === newValue).name
-    } else {
-      tabName = tabs.value[0].name
-    }
-    appStore.addBreadcrumbsLevel(tabName, undefined, 4, true)
-  }
   emit('refresh', newValue)
 })
+
+function updateTabBreadcrumb() {
+  const active =
+    tabs.value.find((item) => item.tab === tab.value) ?? tabs.value[0]
+  appStore.addBreadcrumbsLevel(
+    active.name,
+    undefined,
+    props.doubleBreadcrumb ? 4 : 3,
+    true
+  )
+}
+watch([tabs, tab], updateTabBreadcrumb)
 
 onMounted(() => {
   if (route.params.tab) {
@@ -173,24 +171,7 @@ onMounted(() => {
   } else {
     tab.value = tabs.value[0].tab
   }
-  if (!props.doubleBreadcrumb) {
-    const tabName = tab.value
-      ? tabs.value.find((el) => el.tab === tab.value).name
-      : tabs.value[0].name
-    setTimeout(() => {
-      appStore.addBreadcrumbsLevel(tabName, undefined, 3, true)
-    }, 100)
-  } else {
-    setTimeout(() => {
-      let tabName = ''
-      if (tabs.value.find((el) => el.tab === tab.value)) {
-        tabName = tabs.value.find((el) => el.tab === tab.value).name
-      } else {
-        tabName = tabs.value[0].name
-      }
-      appStore.addBreadcrumbsLevel(tabName, undefined, 4, true)
-    }, 100)
-  }
+  setTimeout(updateTabBreadcrumb, 100)
 })
 
 function restoreTab() {

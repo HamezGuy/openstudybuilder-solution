@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import ActiveSubstancesTable from '@/components/library/ActiveSubstancesTable.vue'
@@ -58,13 +58,13 @@ const compoundsTabClickedAt = ref(0)
 const activeSubstancesTabClickedAt = ref(0)
 const pharmaProductsTabClickedAt = ref(0)
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'compounds', name: t('InterventionsView.tab1_title') },
   { tab: 'compound-aliases', name: t('InterventionsView.tab2_title') },
   { tab: 'active-substances', name: t('InterventionsView.tab3_title') },
   { tab: 'pharmaceutical-products', name: t('InterventionsView.tab4_title') },
   { tab: 'medicinal-products', name: t('InterventionsView.tab5_title') },
-]
+])
 watch(tab, (newValue) => {
   switch (newValue) {
     case 'compounds':
@@ -83,12 +83,17 @@ watch(tab, (newValue) => {
       medicinalProductsTabClickedAt.value = Date.now()
       break
   }
-  const newTab = newValue || tabs[0].tab
+  const newTab = newValue || tabs.value[0].tab
   router.push({
     name: 'Interventions',
     params: { tab: newTab },
   })
-  const tabName = tabs.find((el) => el.tab === newTab).name
+})
+
+watch([tabs, tab], () => {
+  const newTab = tab.value || tabs.value[0].tab
+  const tabName = tabs.value.find((el) => el.tab === newTab)?.name
+  if (!tabName) return
   appStore.addBreadcrumbsLevel(
     tabName,
     { name: 'Interventions', params: { tab: newTab } },
@@ -98,6 +103,6 @@ watch(tab, (newValue) => {
 })
 
 onMounted(() => {
-  tab.value = route.params.tab ? route.params.tab : tabs[0].tab
+  tab.value = route.params.tab ? route.params.tab : tabs.value[0].tab
 })
 </script>

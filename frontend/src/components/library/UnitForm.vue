@@ -64,7 +64,7 @@
           <v-col cols="12" md="4">
             <v-select
               v-model="form.unit_subsets"
-              label="Unit Subset"
+              :label="$t('UnitTable.unit_subsets')"
               data-cy="unit-subset"
               :items="unitSubsets"
               item-title="sponsor_preferred_name"

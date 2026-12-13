@@ -106,7 +106,7 @@ const dataSupplierHistoryTitle = computed(() => {
   return ''
 })
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -139,8 +139,8 @@ const actions = [
     icon: 'mdi-history',
     click: openDataSupplierHistory,
   },
-]
-const headers = [
+])
+const headers = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.name'), key: 'name' },
   { title: t('_global.description'), key: 'description' },
@@ -173,7 +173,7 @@ const headers = [
   },
   { title: t('_global.version'), key: 'version' },
   { title: t('_global.status'), key: 'status' },
-]
+])
 const showForm = ref(false)
 const showDataSupplierHistory = ref(false)
 const selectedDataSupplier = ref(null)

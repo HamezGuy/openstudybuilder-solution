@@ -29,7 +29,11 @@ export default {
     return {
       codelistUid: null,
       dictionaryName: 'SNOMED',
-      headers: [
+    }
+  },
+  computed: {
+    headers() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         {
           title: this.$t('DictionaryTermTable.snomed_id'),
@@ -51,8 +55,8 @@ export default {
         { title: this.$t('_global.status'), key: 'status' },
         { title: this.$t('_global.version'), key: 'version' },
         { title: this.$t('_global.modified'), key: 'start_date' },
-      ],
-    }
+      ]
+    },
   },
   mounted() {
     dictionaries.getCodelists(this.dictionaryName).then((resp) => {

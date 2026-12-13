@@ -289,14 +289,6 @@ export default {
   },
   data() {
     return {
-      activityInstructionHeaders: [
-        { title: this.$t('Study.study_id'), key: 'study_uid' },
-        {
-          title: this.$t('StudyActivityInstructionBatchForm.instruction_text'),
-          key: 'activity_instruction_name',
-        },
-        { title: this.$t('_global.actions'), key: 'actions', width: '5%' },
-      ],
       creationMode: 'select',
       extraStudyActivityInstructionFilters: {},
       form: {},
@@ -306,16 +298,44 @@ export default {
       parameterTypes: [],
       preInstanceMode: true,
       selectedInstructions: [],
-      selectedInstructionsHeaders: [
+      selectedStudies: [],
+      studies: [],
+      templateForm: {},
+      templatesFetched: false,
+      templates: [],
+      templatesTotal: 0,
+      templatesFilters: {},
+      templatesOptions: {},
+    }
+  },
+  computed: {
+    steps() {
+      if (this.creationMode === 'template') return this.createFromTemplateSteps
+      if (this.creationMode === 'select') return this.selectFromStudiesSteps
+      return this.scratchModeSteps
+    },
+    activityInstructionHeaders() {
+      return [
         { title: this.$t('Study.study_id'), key: 'study_uid' },
         {
           title: this.$t('StudyActivityInstructionBatchForm.instruction_text'),
           key: 'activity_instruction_name',
         },
         { title: this.$t('_global.actions'), key: 'actions', width: '5%' },
-      ],
-      selectedStudies: [],
-      selectFromStudiesSteps: [
+      ]
+    },
+    selectedInstructionsHeaders() {
+      return [
+        { title: this.$t('Study.study_id'), key: 'study_uid' },
+        {
+          title: this.$t('StudyActivityInstructionBatchForm.instruction_text'),
+          key: 'activity_instruction_name',
+        },
+        { title: this.$t('_global.actions'), key: 'actions', width: '5%' },
+      ]
+    },
+    selectFromStudiesSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t(
@@ -332,8 +352,10 @@ export default {
             'StudyActivityInstructionBatchForm.select_from_studies_title'
           ),
         },
-      ],
-      createFromTemplateSteps: [
+      ]
+    },
+    createFromTemplateSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t(
@@ -348,8 +370,10 @@ export default {
           name: 'createInstructionText',
           title: this.$t('StudyActivityInstructionBatchForm.create_text_title'),
         },
-      ],
-      scratchModeSteps: [
+      ]
+    },
+    scratchModeSteps() {
+      return [
         {
           name: 'creationMode',
           title: this.$t(
@@ -366,16 +390,10 @@ export default {
           name: 'createInstructionText',
           title: this.$t('StudyActivityInstructionBatchForm.create_text_title'),
         },
-      ],
-      steps: [],
-      studies: [],
-      templateForm: {},
-      templatesFetched: false,
-      templates: [],
-      templatesTotal: 0,
-      templatesFilters: {},
-      templatesOptions: {},
-      tplHeaders: [
+      ]
+    },
+    tplHeaders() {
+      return [
         { title: '', key: 'actions', width: '1%' },
         { title: this.$t('_global.sequence_number'), key: 'sequence_id' },
         { title: this.$t('_global.indications'), key: 'indications.name' },
@@ -394,10 +412,8 @@ export default {
           filteringName: 'name',
           width: '30%',
         },
-      ],
-    }
-  },
-  computed: {
+      ]
+    },
     selectedTemplateName() {
       return this.form.activity_instruction_template
         ? this.form.activity_instruction_template.name
@@ -441,15 +457,6 @@ export default {
     },
   },
   watch: {
-    creationMode(value) {
-      if (value === 'template') {
-        this.steps = this.createFromTemplateSteps
-      } else if (value === 'select') {
-        this.steps = this.selectFromStudiesSteps
-      } else {
-        this.steps = this.scratchModeSteps
-      }
-    },
     preInstanceMode(value) {
       this.apiEndpoint = value
         ? this.preInstanceApi
@@ -458,7 +465,6 @@ export default {
     },
   },
   created() {
-    this.steps = this.selectFromStudiesSteps
     this.preInstanceApi = templatePreInstances('activity-instruction')
     this.apiEndpoint = this.preInstanceApi
   },

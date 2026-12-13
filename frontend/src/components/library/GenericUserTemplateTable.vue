@@ -84,16 +84,6 @@ export default {
   },
   data() {
     return {
-      headers: [
-        {
-          title: this.$t('_global.template'),
-          key: 'name',
-          width: '70%',
-          filteringName: 'name_plain',
-        },
-        { title: this.$t('_global.modified'), key: 'start_date' },
-        { title: this.$t('_global.modified_by'), key: 'author_username' },
-      ],
       options: {},
       selected: [],
       templates: [],
@@ -102,6 +92,18 @@ export default {
     }
   },
   computed: {
+    headers() {
+      return [
+        {
+          title: this.$t('_global.template'),
+          key: 'name',
+          width: '70%',
+          filteringName: 'name_plain',
+        },
+        { title: this.$t('_global.modified'), key: 'start_date' },
+        { title: this.$t('_global.modified_by'), key: 'author_username' },
+      ]
+    },
     extendedColumnDataParameters() {
       const result = this.columnDataParameters
         ? { ...this.columnDataParameters }

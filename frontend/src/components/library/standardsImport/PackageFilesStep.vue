@@ -86,7 +86,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import packagesApi from '@/api/standardsImport/packages'
 
@@ -105,14 +105,14 @@ const props = defineProps({
 })
 const emit = defineEmits(['effectiveDateDetected', 'uploaded'])
 
-const headers = [
+const headers = computed(() => [
   { title: t('StandardsImport.catalogue'), key: 'catalogue' },
   { title: t('StandardsImport.package_name'), key: 'package_name' },
   { title: t('StandardsImport.codelist_count'), key: 'codelist_count' },
   { title: t('StandardsImport.term_count'), key: 'term_count' },
   { title: t('StandardsImport.size'), key: 'size_bytes' },
   { title: t('StandardsImport.uploaded_at'), key: 'uploaded_at' },
-]
+])
 
 const files = ref([])
 const selectedFiles = ref([])

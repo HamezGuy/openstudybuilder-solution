@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataExchangeStandardsModelsView from '@/components/library/DataExchangeStandardsModelsView.vue'
 import DataExchangeStandardsGuideView from '@/components/library/DataExchangeStandardsGuideView.vue'
@@ -43,15 +43,15 @@ import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 
 const { t } = useI18n()
 
-const tabs = [
+const tabs = computed(() => [
   { tab: 'models', name: t('DataModels.cdash_models') },
   { tab: 'guide', name: t('DataModels.cdash_ig') },
-]
+])
 
 const nvTabs = ref()
 const redirectModel = ref({})
 const redirectGuide = ref({})
-const modelsHeaders = ref([
+const modelsHeaders = computed(() => [
   { title: t('DataModels.ordinal'), key: 'dataset_class.ordinal' },
   { title: t('_global.name'), key: 'uid' },
   { title: t('DataModels.label'), key: 'label' },
@@ -64,7 +64,7 @@ const modelsHeaders = ref([
   { title: t('DataModels.mapping_targets'), key: 'has_mapping_target.uid' },
   { title: t('DataModels.code_list'), key: 'referenced_codelists.uid' },
 ])
-const igHeaders = ref([
+const igHeaders = computed(() => [
   { title: t('DataModels.ordinal'), key: 'dataset.ordinal' },
   { title: t('_global.name'), key: 'uid' },
   { title: t('DataModels.label'), key: 'label' },

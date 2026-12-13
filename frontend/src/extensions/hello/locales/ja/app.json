@@ -2,6 +2,7 @@
   "HelloExtension": {
     "menu_label": "サンプル拡張機能",
     "title": "サンプル拡張機能",
+    "welcome": "サンプル拡張機能へようこそ。",
     "description": "この拡張機能の説明",
     "save": "保存",
     "cancel": "キャンセル",

@@ -16,11 +16,14 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import OdmViewer from '@/components/library/crfs/OdmViewer.vue'
 import { useI18n } from 'vue-i18n'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 
 const { t } = useI18n()
 
-const tabs = [{ tab: 'odm-viewer', name: t('CRFViewer.tab1_title') }]
+const tabs = computed(() => [
+  { tab: 'odm-viewer', name: t('CRFViewer.tab1_title') },
+])
 </script>
