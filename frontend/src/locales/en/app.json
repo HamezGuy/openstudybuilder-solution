@@ -19,6 +19,27 @@
         "admin_work": "Manage configuration and access.",
         "more": "More about this section"
     },
+    "SignIn": {
+        "checking": "Completing sign-in…",
+        "failed": "Sign-in could not be completed. Please sign in again.",
+        "demo_title": "Demo sign-in",
+        "demo_intro": "This OpenStudyBuilder demo runs in your browser. Choose a display name and the access groups to simulate.",
+        "demo_local": "Your choices are stored in this browser. The demo does not authenticate you or connect to a server.",
+        "display_name": "Display name",
+        "presets": "Presets",
+        "read_only": "Read-only",
+        "library_editor": "Library editor",
+        "study_editor": "Study editor",
+        "full_access": "Full access",
+        "groups": "Access groups",
+        "library_read": "Read library",
+        "library_write": "Edit library",
+        "study_read": "Read studies",
+        "study_write": "Edit studies",
+        "admin_read": "Read administration settings",
+        "admin_write": "Edit administration settings",
+        "submit": "Sign in"
+    },
     "_global": {
         "retry": "Retry",
         "listing_read_failed": "The study listing could not be loaded.",

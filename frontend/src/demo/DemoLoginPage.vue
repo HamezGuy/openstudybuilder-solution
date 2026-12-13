@@ -2,17 +2,15 @@
   <div class="demo-login-overlay">
     <div class="demo-login-card">
       <div class="demo-login-header">
-        <div class="demo-login-title">Demo sign-in</div>
+        <h1 class="demo-login-title">{{ $t('SignIn.demo_title') }}</h1>
         <div class="demo-login-subtitle">
-          This is an OpenStudyBuilder demo running entirely in your browser — no
-          real authentication or backend. Pick a display name and the access
-          groups you want to simulate, and you'll be signed in for this session.
+          {{ $t('SignIn.demo_intro') }}
         </div>
       </div>
 
       <div class="demo-login-body">
         <label class="demo-login-label" for="demo-displayName">
-          Display name
+          {{ $t('SignIn.display_name') }}
         </label>
         <input
           id="demo-displayName"
@@ -22,7 +20,7 @@
           autocomplete="off"
         />
 
-        <div class="demo-login-section-label">Presets</div>
+        <div class="demo-login-section-label">{{ $t('SignIn.presets') }}</div>
         <div class="demo-login-presets">
           <button
             v-for="preset in presets"
@@ -31,20 +29,20 @@
             class="demo-login-preset"
             @click="applyPreset(preset.roles)"
           >
-            {{ preset.label }}
+            {{ $t(preset.label) }}
           </button>
         </div>
 
-        <div class="demo-login-section-label">Access groups</div>
+        <div class="demo-login-section-label">{{ $t('SignIn.groups') }}</div>
         <div class="demo-login-roles">
           <label v-for="role in allRoles" :key="role" class="demo-login-role">
             <input v-model="selectedRoles" type="checkbox" :value="role" />
-            <span>{{ role }}</span>
+            <span>{{ $t(roleLabels[role]) }}</span>
           </label>
         </div>
 
         <div class="demo-login-hint">
-          Stored locally — no real authentication happens.
+          {{ $t('SignIn.demo_local') }}
         </div>
       </div>
 
@@ -55,7 +53,7 @@
           :disabled="!displayName.trim()"
           @click="signIn"
         >
-          Sign in
+          {{ $t('SignIn.submit') }}
         </button>
       </div>
     </div>
@@ -73,22 +71,23 @@ import { saveDemoUser } from '@/demo/demoAuth'
 const router = useRouter()
 const authStore = useAuthStore()
 
-const allRoles = [
-  roles.LIBRARY_READ,
-  roles.LIBRARY_WRITE,
-  roles.STUDY_READ,
-  roles.STUDY_WRITE,
-  roles.ADMIN_READ,
-  roles.ADMIN_WRITE,
-]
+const roleLabels = {
+  [roles.LIBRARY_READ]: 'SignIn.library_read',
+  [roles.LIBRARY_WRITE]: 'SignIn.library_write',
+  [roles.STUDY_READ]: 'SignIn.study_read',
+  [roles.STUDY_WRITE]: 'SignIn.study_write',
+  [roles.ADMIN_READ]: 'SignIn.admin_read',
+  [roles.ADMIN_WRITE]: 'SignIn.admin_write',
+}
+const allRoles = Object.keys(roleLabels)
 
 const presets = [
   {
-    label: 'Read-only',
+    label: 'SignIn.read_only',
     roles: [roles.LIBRARY_READ, roles.STUDY_READ, roles.ADMIN_READ],
   },
   {
-    label: 'Library editor',
+    label: 'SignIn.library_editor',
     roles: [
       roles.LIBRARY_READ,
       roles.LIBRARY_WRITE,
@@ -97,7 +96,7 @@ const presets = [
     ],
   },
   {
-    label: 'Study editor',
+    label: 'SignIn.study_editor',
     roles: [
       roles.STUDY_READ,
       roles.STUDY_WRITE,
@@ -106,7 +105,7 @@ const presets = [
       roles.ADMIN_READ,
     ],
   },
-  { label: 'Full access', roles: [...allRoles] },
+  { label: 'SignIn.full_access', roles: [...allRoles] },
 ]
 
 const displayName = ref('Demo User')
@@ -138,14 +137,13 @@ async function signIn() {
 
 <style scoped>
 .demo-login-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
+  /* Leave the shared language control in the app bar available on sign-in. */
+  min-height: calc(100dvh - var(--v-layout-top, 70px));
   background: #f3f2f1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: clamp(12px, 4vw, 24px);
   font-family:
     'Segoe UI',
     system-ui,
@@ -161,7 +159,7 @@ async function signIn() {
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.13),
     0 0.5px 1.8px rgba(0, 0, 0, 0.1);
-  padding: 44px 44px 32px;
+  padding: clamp(16px, 6vw, 44px) clamp(16px, 6vw, 44px) 32px;
 }
 
 .demo-login-header {
@@ -192,6 +190,7 @@ async function signIn() {
 }
 
 .demo-login-input {
+  min-width: 0;
   height: 32px;
   padding: 0 8px;
   border: 1px solid #605e5c;
@@ -233,7 +232,7 @@ async function signIn() {
 
 .demo-login-roles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 6px 12px;
 }
 

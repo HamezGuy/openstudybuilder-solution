@@ -29,6 +29,33 @@ const doubles = {
     'export const useAccessGuard = () => ({checkPermission: () => true})',
   'stores/auth':
     'export const useAuthStore = () => ({identityResolved:true, userInfo:{name:"Test user", roles:[]}})',
+  'fixture-login': `import { createSSRApp, h } from 'vue'
+    import { renderToString } from 'vue/server-renderer'
+    import { routerKey } from 'vue-router'
+    import plugin from '@/plugins/i18n'
+    import DemoLogin from '@/demo/DemoLoginPage.vue'
+    import Login from '@/views/LoginPage.vue'
+    import AuthCallback from '@/views/AuthCallback.vue'
+    export function renderLogin(page, state = {}) {
+      const component = { demo: DemoLogin, login: Login, callback: AuthCallback }[page]
+      const app = createSSRApp(page === 'callback'
+        ? { ...component, data: () => ({ ...component.data(), ...state }) }
+        : component)
+      app.use(plugin)
+      app.provide(routerKey, {})
+      app.component('v-container', {setup(_, {slots}) {return () => h('main', slots.default?.())}})
+      app.component('v-alert', {setup(_, {attrs}) {return () => h('div', attrs.text)}})
+      return renderToString(app)
+    }
+    export async function callback(oauthLoginCallback) {
+      const redirects = []
+      const state = {
+        ...AuthCallback.data(), $auth: { oauthLoginCallback },
+        $router: { push: route => redirects.push(route) },
+      }
+      await AuthCallback.mounted.call(state)
+      return {failed: state.failed, redirects}
+    }`,
   'fixture-topbar': `import { createSSRApp, h } from 'vue'
     import { renderToString } from 'vue/server-renderer'
     import { routerKey } from 'vue-router'
@@ -231,6 +258,7 @@ test('the interface starts in English unless the reader chose Japanese', async (
     return {
       ...(await start()),
       topbar: () => runner.import('/src/fixture-topbar.js'),
+      login: () => runner.import('/src/fixture-login.js'),
     }
   }
   const english = 'My Preferences'
@@ -274,6 +302,65 @@ test('the interface starts in English unless the reader chose Japanese', async (
           Settings.defaultLocale = undefined
         }
       }
+    }
+  )
+
+  await t.test(
+    'sign-in pages reword the controls without changing demo permissions or exposing a provider failure',
+    async () => {
+      const account = backend()
+      const { session } = browser(['en'])
+      const { login, store } = await load(account)
+      const { renderLogin, callback } = await login()
+      const english = await renderLogin('demo')
+      assert.match(english, /Demo sign-in/)
+      assert.match(await renderLogin('login'), /Loading/)
+      const codes = (html) =>
+        Array.from(
+          html.matchAll(/value="((?:Study|Library|Admin)\.[^"]+)"/g),
+          (match) => match[1]
+        )
+      assert.equal(codes(english).length, 6)
+      const next = { name: 'Study', params: { study_id: 'SYN-試験' } }
+      session.set('next', next.name)
+      session.set('nextParams', JSON.stringify(next.params))
+      const failure = await callback(async () => {
+        throw { response: { data: { error_description: 'private details' } } }
+      })
+      assert.deepEqual(failure, { failed: true, redirects: [] })
+      assert.match(
+        await renderLogin('callback', failure),
+        /Sign-in could not be completed/
+      )
+      await store.selectInterfaceLanguage('ja', false)
+      assert.match(await renderLogin('login'), /読み込み中/)
+      const japanese = await renderLogin('demo')
+      for (const label of [
+        'デモにログイン',
+        '試験編集者',
+        'ライブラリの閲覧',
+        '管理設定の編集',
+      ])
+        assert.ok(japanese.includes(label), label)
+      assert.deepEqual(codes(japanese), codes(english))
+      const alert = await renderLogin('callback', failure)
+      assert.match(alert, /ログインできませんでした/)
+      assert.doesNotMatch(alert, /private details/)
+      assert.match(await renderLogin('callback'), /ログイン処理中/)
+      assert.equal(
+        (
+          await callback(() => {
+            throw new Error('offline')
+          })
+        ).failed,
+        true
+      )
+      assert.deepEqual(await callback(async () => {}), {
+        failed: false,
+        redirects: [next],
+      })
+      assert.equal(session.has('nextParams'), false)
+      assert.deepEqual(account.writes, [])
     }
   )
 

@@ -1,12 +1,13 @@
 <template>
   <v-container fluid>
     <v-alert
-      v-if="error"
-      :text="error"
+      v-if="failed"
+      :text="$t('SignIn.failed')"
       prominent
       type="error"
       icon="mdi-cloud-alert"
     />
+    <p v-else role="status">{{ $t('SignIn.checking') }}</p>
   </v-container>
 </template>
 
@@ -14,40 +15,25 @@
 export default {
   data() {
     return {
-      error: null,
+      failed: false,
     }
   },
-  mounted() {
-    this.$auth
-      .oauthLoginCallback()
-      .then(() => {
-        const next = sessionStorage.getItem('next')
-        if (next) {
-          const params = JSON.parse(sessionStorage.getItem('nextParams'))
-          sessionStorage.removeItem('next')
-          sessionStorage.removeItem('nextParams')
-          this.$router.push({ name: next, params })
-        } else {
-          this.$router.push('/')
-        }
-      })
-      .catch((error) => {
-        let message
-        if (error.response && error.response.data) {
-          const data = error.response.data
-          if (data.error_description) {
-            message = data.error_description
-          } else {
-            message = `${data.error} `
-            if (data.error_codes) {
-              message += data.error_codes.join(' ')
-            }
-          }
-          this.error = message
-        } else {
-          this.error = error
-        }
-      })
+  async mounted() {
+    try {
+      await this.$auth.oauthLoginCallback()
+      const next = sessionStorage.getItem('next')
+      if (next) {
+        const params = JSON.parse(sessionStorage.getItem('nextParams'))
+        sessionStorage.removeItem('next')
+        sessionStorage.removeItem('nextParams')
+        await this.$router.push({ name: next, params })
+      } else {
+        await this.$router.push('/')
+      }
+    } catch {
+      // Provider responses can include private details. Only display our own message.
+      this.failed = true
+    }
   },
 }
 </script>

@@ -1,5 +1,5 @@
 <template>
-  <div />
+  <p role="status" class="pa-4">{{ $t('_global.loading') }}</p>
 </template>
 
 <script>

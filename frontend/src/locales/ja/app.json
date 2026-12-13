@@ -19,6 +19,27 @@
     "admin_work": "構成とアクセス権を管理します。",
     "more": "このセクションの詳細"
   },
+  "SignIn": {
+    "checking": "ログイン処理中です…",
+    "failed": "ログインできませんでした。もう一度ログインしてください。",
+    "demo_title": "デモにログイン",
+    "demo_intro": "このOpenStudyBuilderのデモはブラウザー上で動作します。表示名を入力し、試したいアクセス権を選択してください。",
+    "demo_local": "設定はこのブラウザーに保存されます。デモでは本人認証やサーバーへの接続は行いません。",
+    "display_name": "表示名",
+    "presets": "権限の組み合わせ",
+    "read_only": "閲覧のみ",
+    "library_editor": "ライブラリ編集者",
+    "study_editor": "試験編集者",
+    "full_access": "すべての権限",
+    "groups": "アクセス権",
+    "library_read": "ライブラリの閲覧",
+    "library_write": "ライブラリの編集",
+    "study_read": "試験の閲覧",
+    "study_write": "試験の編集",
+    "admin_read": "管理設定の閲覧",
+    "admin_write": "管理設定の編集",
+    "submit": "ログイン"
+  },
   "_global": {
     "retry": "再試行",
     "listing_read_failed": "試験一覧を読み込めませんでした。",

@@ -1244,6 +1244,7 @@ const routes = [
         : import('../views/LoginPage.vue'),
     meta: {
       authRequired: true,
+      layoutTemplate: 'empty',
     },
   },
   {
