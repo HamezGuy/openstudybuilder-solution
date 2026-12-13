@@ -2,7 +2,11 @@ import { defineStore } from 'pinia'
 import { computed, inject } from 'vue'
 
 import { i18n, takeLaunchLocale } from '@/plugins/i18n'
-import { preferenceLocale, uiLocale } from '@/locales/language'
+import {
+  launchLanguageKey,
+  preferenceLocale,
+  uiLocale,
+} from '@/locales/language'
 import {
   DEFAULT_THEME,
   THEME_NAMES,
@@ -47,6 +51,8 @@ let ctLibrariesPromise = null
 export const useAppStore = defineStore('app', {
   state: () => ({
     rowsPerPage: 10,
+    languageRevision: 0,
+    savingLanguage: false,
     drawer: true,
     sidebarAutoMinimize: false,
     theme: DEFAULT_THEME,
@@ -910,7 +916,38 @@ export const useAppStore = defineStore('app', {
       })()
       return ctLibrariesPromise
     },
+    async selectInterfaceLanguage(language, authenticated) {
+      if (this.savingLanguage || !['en', 'ja'].includes(language)) return
+      this.languageRevision++
+      i18n.locale.value = language
+      if (!authenticated) {
+        // Keep this choice through a sign-in redirect without writing an account preference.
+        try {
+          window.sessionStorage.setItem(launchLanguageKey, language)
+        } catch {
+          // Storage can be unavailable. The current page still switches immediately.
+        }
+        return
+      }
+      this.savingLanguage = true
+      try {
+        const { data } = await preferencesApi.updateUserPreferences({
+          language,
+        })
+        if (data.preferences?.language !== language) {
+          throw new Error('Language preference was not saved')
+        }
+      } finally {
+        this.savingLanguage = false
+      }
+    },
     async initialize() {
+      // A click while the initial preferences are loading takes precedence over their response.
+      const revision = this.languageRevision
+      const initialLanguage = (data, launch) =>
+        revision === this.languageRevision
+          ? preferenceLocale(data, launch)
+          : i18n.locale.value
       const studiesGeneralStore = useStudiesGeneralStore()
       const section = localStorage.getItem('section')
       const breadcrumbs = localStorage.getItem('breadcrumbs')
@@ -935,12 +972,12 @@ export const useAppStore = defineStore('app', {
         const resp = await preferencesApi.getUserPreferences()
         this.applyPreferences({
           ...resp.data.preferences,
-          language: preferenceLocale(resp.data, launch),
+          language: initialLanguage(resp.data, launch),
         })
       } catch (error) {
         console.error('Failed to load preferences:', error)
         // No stored preference to read: the launch hand-off, else English.
-        i18n.locale.value = preferenceLocale({}, launch)
+        i18n.locale.value = initialLanguage({}, launch)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
         this.drawer = true

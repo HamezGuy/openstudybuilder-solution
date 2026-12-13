@@ -54,6 +54,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { languageNames } from '@/locales/language'
 import { APP_THEMES, THEME_NAMES } from '@/plugins/vuetify'
 
 const { t, te } = useI18n()
@@ -92,7 +93,7 @@ const enumItems = computed(() => {
     value,
     title:
       props.preferenceKey === 'language'
-        ? ({ en: 'English', ja: '日本語' }[value] ?? value)
+        ? (languageNames[value] ?? value)
         : value,
   }))
 })

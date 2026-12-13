@@ -183,6 +183,8 @@ test('the interface starts in English unless the reader chose Japanese', async (
   })
   // A page load: a fresh module runner evaluates the i18n plugin (which takes the hand-off) and the store again.
   async function load(account) {
+    // A replacement page releases the previous module runner and its Vite listeners.
+    await runners.pop()?.close()
     globalThis.osbPreferenceBackend = account
     const runner = createServerModuleRunner(server.environments.ssr, {
       hmr: false,
@@ -232,6 +234,64 @@ test('the interface starts in English unless the reader chose Japanese', async (
           Settings.defaultLocale = undefined
         }
       }
+    }
+  )
+
+  await t.test(
+    'top bar updates only language, persists signed-in choices and retains the page on failure',
+    async () => {
+      const account = backend({ user: { rows_per_page: 37 } })
+      const { page } = browser(['ja-JP'])
+      const { store, i18n } = await load(account)
+      await store.selectInterfaceLanguage('ja', true)
+      await settled()
+      assert.equal(page.documentElement.lang, 'ja')
+      assert.equal(i18n.t('_global.studies'), '試験')
+      assert.equal(store.rowsPerPage, 37)
+      assert.deepEqual(account.writes, [{ language: 'ja' }])
+      const second = await load(account)
+      assert.equal(second.i18n.locale.value, 'ja')
+      account.update = async () => {
+        throw new Error('unavailable')
+      }
+      await assert.rejects(
+        second.store.selectInterfaceLanguage('en', true),
+        /unavailable/
+      )
+      assert.equal(second.store.savingLanguage, false)
+      assert.equal(second.i18n.locale.value, 'en')
+      assert.equal(second.store.rowsPerPage, 37)
+    }
+  )
+
+  await t.test(
+    'top bar signed-out choice survives a redirect once without saving to an account',
+    async () => {
+      const account = backend()
+      const { session } = browser(['en-US'])
+      const first = await load(account)
+      await first.store.selectInterfaceLanguage('ja', false)
+      assert.equal(first.i18n.locale.value, 'ja')
+      assert.equal(session.get(HAND_OFF), 'ja')
+      browser(['en-US'], session)
+      assert.equal((await load(account)).i18n.locale.value, 'ja')
+      assert.equal(session.has(HAND_OFF), false)
+      assert.deepEqual(account.writes, [])
+    }
+  )
+
+  await t.test(
+    'a stale preferences response cannot undo a later toggle',
+    async () => {
+      const account = backend()
+      browser(['en-US'])
+      const { store, i18n } = await load(account)
+      const old = await account.get()
+      account.get = async () => old
+      const initializing = store.initialize()
+      await store.selectInterfaceLanguage('ja', true)
+      await initializing
+      assert.equal(i18n.locale.value, 'ja')
     }
   )
 

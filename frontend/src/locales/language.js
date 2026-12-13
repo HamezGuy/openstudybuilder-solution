@@ -3,8 +3,11 @@ export function uiLocale(value) {
   return /^ja(?:-JP)?$/i.test(value) ? 'ja' : 'en'
 }
 
+export const languageNames = Object.freeze({ en: 'English', ja: '日本語' })
+export const launchLanguageKey = 'accuratrials.uiLocale'
+
 export function launchLocale(storage) {
-  const key = 'accuratrials.uiLocale'
+  const key = launchLanguageKey
   try {
     const hint = storage.getItem(key)
     storage.removeItem(key)

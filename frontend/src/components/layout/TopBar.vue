@@ -1,5 +1,5 @@
 <template>
-  <v-app-bar color="primary" elevation="1" height="70">
+  <v-app-bar class="app-topbar" color="primary" elevation="1" height="70">
     <v-app-bar-nav-icon
       v-if="!props.hideAppBarNavIcon"
       data-cy="topbar-menu-button"
@@ -7,10 +7,15 @@
       @click="appStore.drawer = !appStore.drawer"
     />
     <div data-cy="topbar-logo" class="d-flex action" @click="navigateToRoot">
-      <img class="mx-6" :src="sbLogoUrl" width="190" alt="StudyBuilder" />
+      <img
+        class="mx-2 mx-lg-6 app-brand"
+        :src="sbLogoUrl"
+        width="190"
+        alt="StudyBuilder"
+      />
       <div
         v-if="appEnv"
-        class="mr-6 font-weight-black"
+        class="mr-2 mr-lg-6 font-weight-black app-environment"
         style="font-size: xx-large"
       >
         {{ appEnv }}
@@ -22,28 +27,44 @@
         v-for="app in availableApps"
         :key="app.name"
         :data-cy="app.name"
+        :aria-label="$t(app.label)"
+        :title="$t(app.label)"
         class="text-capitalize"
         :to="{ name: app.name }"
         variant="text"
       >
         <v-icon class="mr-1" :icon="app.icon" />
-        {{ app.name }}
+        <span class="d-none d-lg-inline">{{ $t(app.label) }}</span>
       </v-btn>
       <v-btn
         v-if="isAuthenticated && checkPermission(roles.ADMIN_READ)"
         class="text-capitalize"
+        :aria-label="$t('_global.reports')"
+        :title="$t('_global.reports')"
         href="/neodash/"
         target="_blank"
         variant="text"
       >
         <v-icon icon="mdi-file-chart-outline" />
-        {{ $t('_global.reports') }}
+        <span class="d-none d-lg-inline">{{ $t('_global.reports') }}</span>
         <template #append>
           <v-icon icon="mdi-open-in-new" />
         </template>
       </v-btn>
     </v-toolbar-items>
     <v-spacer />
+    <v-btn
+      type="button"
+      class="px-2 text-none"
+      data-cy="topbar-language"
+      variant="text"
+      :title="t('PreferenceField.labels.language')"
+      :disabled="appStore.savingLanguage"
+      @click="switchLanguage"
+    >
+      <span class="d-sr-only">{{ t('PreferenceField.labels.language') }} </span>
+      <span :lang="nextLanguage">{{ languageNames[nextLanguage] }}</span>
+    </v-btn>
     <div v-if="isAuthenticated">
       <v-btn
         variant="flat"
@@ -175,7 +196,7 @@
           v-bind="props"
         >
           <v-icon right class="mx-2"> mdi-account-outline </v-icon>
-          {{ username }}
+          <span class="account-name text-truncate">{{ username }}</span>
         </v-btn>
       </template>
       <v-list density="compact">
@@ -212,7 +233,7 @@
       <v-icon>mdi-login</v-icon>
       {{ $t('_global.login') }}
     </v-btn>
-    <div class="d-flex">
+    <div class="d-none d-xl-flex">
       <img
         class="mr-4 mb-2"
         :src="companyLogoUrl"
@@ -270,6 +291,8 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { languageNames } from '@/locales/language'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useAccessGuard } from '@/composables/accessGuard'
@@ -294,6 +317,22 @@ const $config = inject('$config')
 const isHovered = ref(false)
 
 const appStore = useAppStore()
+const { t, locale } = useI18n()
+const notificationHub = inject('notificationHub')
+const nextLanguage = computed(() => (locale.value === 'ja' ? 'en' : 'ja'))
+async function switchLanguage() {
+  try {
+    await appStore.selectInterfaceLanguage(
+      nextLanguage.value,
+      isAuthenticated.value
+    )
+  } catch {
+    notificationHub.add({
+      msg: t('UserPreferencesView.save_error'),
+      type: 'error',
+    })
+  }
+}
 const authStore = useAuthStore()
 const studiesGeneralStore = useStudiesGeneralStore()
 const { checkPermission } = useAccessGuard()
@@ -317,17 +356,20 @@ const apps = [
   {
     icon: 'mdi-stethoscope',
     name: 'Studies',
+    label: '_global.studies',
     needsAuthentication: true,
   },
   {
     icon: 'mdi-bookshelf',
     name: 'Library',
+    label: '_global.library',
     needsAuthentication: true,
     requiredRole: roles.LIBRARY_READ,
   },
   {
     icon: 'mdi-wrench-outline',
     name: 'Administration',
+    label: 'Workspace.administration',
     needsAuthentication: true,
     requiredRole: roles.ADMIN_WRITE,
   },
@@ -395,6 +437,26 @@ function reloadPage() {
 
 <style scoped lang="scss">
 @use 'vuetify/settings';
+.app-topbar :deep(.v-toolbar__content) {
+  overflow-x: auto;
+  > * {
+    flex-shrink: 0;
+  }
+}
+.account-name {
+  max-width: 12vw;
+}
+@media (max-width: 960px) {
+  .app-brand {
+    width: 108px;
+  }
+  .app-environment {
+    font-size: 1rem !important;
+  }
+  .account-name {
+    max-width: 0;
+  }
+}
 .action {
   cursor: pointer;
 }
