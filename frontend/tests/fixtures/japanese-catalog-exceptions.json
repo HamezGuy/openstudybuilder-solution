@@ -4,6 +4,11 @@
       "app:_help.StudyForm.number"
     ],
     "acronyms, codes, null flavours and standard or product names": [
+      "app:CRFCompare.sdtm",
+      "app:CRFCompare.filters.sdtm",
+      "app:CRFCompare.attributes.oid",
+      "app:CRFCompare.field.sdtm",
+      "app:CRFCompare.field.oid",
       "app:_global.oid",
       "app:_global.ok",
       "app:_global.order_short",

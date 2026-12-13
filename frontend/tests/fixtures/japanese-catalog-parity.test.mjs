@@ -439,7 +439,7 @@ test('a message missing from Japanese falls back to the bundled English', () => 
   assert.equal(global.t('_global.save'), '保存')
 })
 
-test('reports the English messages that still have no Japanese', (t) => {
+test('all nonempty English messages have a Japanese catalog entry', (t) => {
   for (const c of catalogs) {
     const english = leaves(c.enMessages)
     const missing = english
@@ -449,9 +449,15 @@ test('reports the English messages that still have no Japanese', (t) => {
       `${c.name}: ${english.length - missing.length} of ${english.length} English messages have Japanese, ${missing.length} do not` +
         (missing.length ? ` (${missing.slice(0, 10).join(', ')})` : '')
     )
-    for (const id of missing) {
-      if (id in EXCEPTIONS.untranslated) continue
-      t.diagnostic(`${id} has no Japanese yet`)
+    assert.deepEqual(
+      missing.filter((id) => !Object.hasOwn(EXCEPTIONS.untranslated, id)),
+      [],
+      'New interface messages require Japanese translations'
+    )
+    for (const { path, value } of english) {
+      if (Object.hasOwn(EXCEPTIONS.untranslated, idOf(c, path))) {
+        assert.equal(value, '', 'Only empty source messages may be omitted')
+      }
     }
   }
 })
