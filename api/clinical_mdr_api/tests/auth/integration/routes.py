@@ -3013,6 +3013,7 @@ PLATFORM_ROUTES = {
     ("/integrations/platform-control/native-study-bindings/{receipt_id}", "GET"),
     ("/integrations/platform-control/commands/{command_id}/receipt", "GET"),
     ("/integrations/platform-control/native-study-roots", "GET"),
+    ("/integrations/platform-control/native-study-roots/capabilities", "GET"),
     ("/integrations/platform-control/native-study-roots/create-or-bind", "POST"),
     ("/integrations/platform-control/commands/conformance", "POST"),
     ("/integrations/platform-control/artifacts/osb-candidate-requests", "POST"),

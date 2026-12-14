@@ -52,8 +52,10 @@ class StudyDesignPopulationService:
     _repos: MetaRepository
 
     def __init__(self):
-        self._repos = MetaRepository()
+        # The repository stamps this author on every StudyAction it writes; a
+        # bare MetaRepository() stamped "unknown-user" (OSBN-2).
         self.author = user().id()
+        self._repos = MetaRepository(self.author)
 
     def check_if_study_exists(self, study_uid: str):
         exceptions.NotFoundException.raise_if_not(

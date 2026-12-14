@@ -80,6 +80,7 @@ from clinical_mdr_api.services.integrations.mapping_decision_v1 import (
 )
 from clinical_mdr_api.services.integrations.native_identity import (
     Neo4jOsbNativeIdentityStoreV1,
+    native_identity_capabilities,
 )
 from clinical_mdr_api.services.integrations.native_package_artifact_custody import (
     encode_artifact_reference_header,
@@ -252,7 +253,8 @@ processor = NativeIdentityCommandProcessorV1(
     namespaces=("accuratrials-osb",),
     object_types=("study-draft-root",),
     allowed_roles=("Admin.Write", "Study.Write", "service"),
-    store=Neo4jOsbNativeIdentityStoreV1(),
+    # A new root or binding only while the database enforces one per study.
+    store=Neo4jOsbNativeIdentityStoreV1(require_enforced_uniqueness=True),
     publisher=_native_identity_publisher(),
 )
 platform_command_store = Neo4jOsbPlatformCommandStore()
@@ -597,6 +599,24 @@ def inventory_native_study_roots() -> dict[str, Any]:
             "roots": roots,
         },
     }
+
+
+@router.get(
+    "/native-study-roots/capabilities",
+    dependencies=[platform_security],
+    summary="State what this OSB accepts in a study-root intent beyond contract 1.0.0",
+)
+def get_native_study_root_capabilities() -> dict[str, Any]:
+    """Read before building an intent: an older OSB answers 404 here and ignores
+    requestedBy, so Command Center sends the member only where it is stated."""
+    principal = user()
+    if (
+        principal.purpose != "workflow-orchestration"
+        or "native-identity:bind" not in principal.capabilities
+        or not principal.tenant_id
+    ):
+        raise HTTPException(status_code=403, detail="OSB_PLATFORM_COMMAND_SCOPE_DENIED")
+    return {"ok": True, "data": native_identity_capabilities()}
 
 
 @router.post(

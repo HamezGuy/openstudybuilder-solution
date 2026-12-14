@@ -738,7 +738,8 @@ def fixture_milestones(monkeypatch, env):
     repo = FakeMilestoneRepo()
     meta = MagicMock()
     meta.study_disease_milestone_repository = repo
-    monkeypatch.setattr(milestone_service, "MetaRepository", lambda: meta)
+    # The service builds its repositories with the caller as author (OSBN-2).
+    monkeypatch.setattr(milestone_service, "MetaRepository", lambda author_id: meta)
     monkeypatch.setattr(
         milestone_service, "user", lambda: MagicMock(id=lambda: "synthetic-user")
     )

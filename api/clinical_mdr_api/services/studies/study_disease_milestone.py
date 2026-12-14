@@ -47,9 +47,11 @@ from common.exceptions import BusinessLogicException, ValidationException
 
 class StudyDiseaseMilestoneService:
     def __init__(self):
-        self._repos = MetaRepository()
-        self.repo = self._repos.study_disease_milestone_repository
+        # The repository stamps this author on every StudyAction it writes; a
+        # bare MetaRepository() stamped "unknown-user" (OSBN-2).
         self.author = user().id()
+        self._repos = MetaRepository(self.author)
+        self.repo = self._repos.study_disease_milestone_repository
         self._create_ctlist_map()
 
     def _create_ctlist_map(self):

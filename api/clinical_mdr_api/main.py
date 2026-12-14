@@ -49,6 +49,20 @@ async def lifespan(_app: FastAPI):
         )
 
         ensure_platform_command_schema()
+    if (
+        settings.governed_study_creation_enabled
+        or settings.review_workspace_identity_enabled
+        or settings.native_identity_endpoint_enabled
+    ):
+        # One binding per study needs the identity uniqueness constraints; the
+        # fork migration that declares them was never applied to the estate
+        # graph. Idempotent; a violation is logged by name and holds only
+        # create-or-bind, never the rest of the API.
+        from clinical_mdr_api.services.integrations.native_identity import (
+            ensure_native_identity_schema,
+        )
+
+        ensure_native_identity_schema()
     if settings.oauth_enabled:
         # Reconfiguring Swagger UI settings with OpenID Connect discovery
         await reconfigure_with_openid_discovery()

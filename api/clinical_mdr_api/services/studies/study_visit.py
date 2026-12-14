@@ -130,9 +130,11 @@ class StudyVisitService(StudySelectionMixin):
         study_value_version: str | None = None,
         load_terms: bool = True,
     ):
-        self._repos = MetaRepository()
-        self.repo = self._repos.study_visit_repository
+        # The study definition repository stamps this author on the manual visit
+        # mode StudyActions; a bare MetaRepository() stamped "unknown-user".
         self.author = user().id()
+        self._repos = MetaRepository(self.author)
+        self.repo = self._repos.study_visit_repository
 
         self.check_if_study_exists(study_uid=study_uid)
 

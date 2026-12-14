@@ -16,7 +16,8 @@
         "OSB_PLATFORM_COMMAND_SIGNING_URL": "https://host.docker.internal:8766/v1/sign-command-receipt",
         "OSB_PLATFORM_SIGNING_TOKEN_FILE": "/run/production-signing/osb-package.token",
         "SSL_CERT_FILE": "/run/production-signing/ca-bundle.pem",
-        "REQUESTS_CA_BUNDLE": "/run/production-signing/ca-bundle.pem"
+        "REQUESTS_CA_BUNDLE": "/run/production-signing/ca-bundle.pem",
+        "OSB_GOVERNED_STUDY_CREATION_ENABLED": "${OSB_GOVERNED_STUDY_CREATION_ENABLED:-false}"
       },
       "volumes": [
         {

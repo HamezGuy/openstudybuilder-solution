@@ -33,8 +33,10 @@ from common.exceptions import BusinessLogicException
 
 class StudyAuxiliaryDeviceService:
     def __init__(self):
-        self.repo = MetaRepository().study_auxiliary_device_repository
+        # The repository stamps this author on every StudyAction it writes; a
+        # bare MetaRepository() stamped "unknown-user" (OSBN-2).
         self.author = user().id()
+        self.repo = MetaRepository(self.author).study_auxiliary_device_repository
 
     def _transform_to_response_model(
         self,

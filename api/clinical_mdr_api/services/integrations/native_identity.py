@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
 from collections.abc import Callable
 from typing import Any, TypeVar
 from uuid import uuid4
@@ -39,6 +41,179 @@ PLATFORM_REQUIRED_CT_CATALOGUES = ("DDF CT", "SDTM CT", "CDASH CT")
 T = TypeVar("T")
 NAMESPACE = "accuratrials-osb"
 OBJECT_TYPE = "study-draft-root"
+log = logging.getLogger(__name__)
+
+# WHO ASKED FOR THIS ROOT (capability requested-by@1).
+#
+# Command Center's worker creates every OSB root under its own service identity,
+# so the person who registered the study was recorded nowhere in OSB (OSBN-1):
+# an intent could carry requestedInitialState.requestedBy, hash-bound, and OSB
+# read only projectNumber, studyNumber, studyAcronym and description. OSB now
+# stores the three values on the binding, the identity audit and the study's
+# first StudyAction, and returns them as receipt evidence refs. Provenance only:
+# no code reads them as a role, an author of later edits or a grant. An intent
+# without the member is processed byte for byte as before.
+REQUESTED_BY_CAPABILITY = "requested-by@1"
+NATIVE_IDENTITY_CAPABILITIES = (REQUESTED_BY_CAPABILITY,)
+# (intent member, stored property, receipt evidence-ref prefix)
+_REQUESTED_BY_FIELDS = (
+    ("subject", "requested_by_subject", "requested-by-subject"),
+    ("createDecisionId", "requested_by_create_decision_id", "requested-by-create-decision"),
+    ("registrationHash", "requested_by_registration_hash", "requested-by-registration"),
+)
+_DECISION_ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+_REGISTRATION_HASH = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def requested_by_of(initial: dict[str, Any]) -> dict[str, str] | None:
+    """The intent's requestedBy, exactly as signed; None when it sends none."""
+    if "requestedBy" not in initial:
+        return None
+    value = initial["requestedBy"]
+    members = {member for member, _, _ in _REQUESTED_BY_FIELDS}
+    if (
+        not isinstance(value, dict)
+        or set(value) != members
+        or not all(isinstance(value[member], str) for member in members)
+        or not value["subject"]
+        or value["subject"] != value["subject"].strip()
+        or len(value["subject"]) > 1024
+        or not value["subject"].isprintable()
+        or not _DECISION_ID.fullmatch(value["createDecisionId"])
+        or not _REGISTRATION_HASH.fullmatch(value["registrationHash"])
+    ):
+        raise NativeIdentityCommandError(
+            "IDENTITY_REQUESTED_BY_INVALID",
+            "requestedBy names exactly subject, createDecisionId (a UUID) and registrationHash (sha256:<hex>).",
+            422,
+        )
+    return {member: value[member] for member, _, _ in _REQUESTED_BY_FIELDS}
+
+
+def requested_by_evidence_refs(requested_by: dict[str, str] | None) -> list[str]:
+    if not requested_by:
+        return []
+    return [f"{prefix}:{requested_by[member]}" for member, _, prefix in _REQUESTED_BY_FIELDS]
+
+
+def native_identity_capabilities() -> dict[str, Any]:
+    """What this OSB accepts in a study-root intent beyond contract 1.0.0."""
+    return {
+        "contractVersion": "osb-native-identity-capabilities/1.0",
+        "system": "osb",
+        "namespace": NAMESPACE,
+        "objectType": OBJECT_TYPE,
+        "capabilities": list(NATIVE_IDENTITY_CAPABILITIES),
+    }
+
+
+# EXACTLY-ONCE NEEDS THESE CONSTRAINTS.
+#
+# The lock, platform-key and native-key writes below are MERGEs and the effect
+# and audit writes CREATEs: two concurrent transactions can both perform them
+# unless the database refuses the second, and the result is a second root or a
+# second binding for one platform study, for good. The constraints are those of
+# the fork migration migration_accuratrial_004 (a test pins them equal), which
+# nothing ever applied to the estate graph: on 13 Dec 2026 SHOW CONSTRAINTS
+# answered none for any PlatformNative* label (OSBN-9). So the API creates them
+# at startup, as it does the platform command constraints, and the governed
+# store admits a new identity effect only while every one of them is enforced.
+NATIVE_IDENTITY_CONSTRAINTS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
+    ("constraint_PlatformNativeIdentityLock_key", "PlatformNativeIdentityLock", ("key",), "NODE KEY"),
+    ("constraint_PlatformNativeStudyPlatformKey_key", "PlatformNativeStudyPlatformKey", ("key",), "NODE KEY"),
+    ("constraint_PlatformNativeStudyNativeKey_key", "PlatformNativeStudyNativeKey", ("key",), "NODE KEY"),
+    ("constraint_PlatformNativeStudyBinding_binding_id", "PlatformNativeStudyBinding", ("binding_id",), "NODE KEY"),
+    ("constraint_PlatformNativeIdentityEffect_intent_id", "PlatformNativeIdentityEffect", ("intent_id",), "NODE KEY"),
+    (
+        "constraint_PlatformNativeIdentityEffect_idempotency_scope",
+        "PlatformNativeIdentityEffect",
+        ("tenant_id", "namespace", "object_type", "idempotency_key"),
+        "NODE KEY",
+    ),
+    (
+        "constraint_PlatformNativeIdentityEffect_creation_scope",
+        "PlatformNativeIdentityEffect",
+        ("tenant_id", "creation_effect_id"),
+        "NODE KEY",
+    ),
+    ("constraint_PlatformNativeIdentityAudit_audit_id", "PlatformNativeIdentityAudit", ("audit_id",), "NODE KEY"),
+    ("constraint_PlatformNativeIdentityAudit_event_hash", "PlatformNativeIdentityAudit", ("event_hash",), "UNIQUE"),
+)
+# SHOW CONSTRAINTS type names, across Neo4j versions, that enforce each kind.
+_ENFORCING_TYPES = {"NODE KEY": {"NODE_KEY"}, "UNIQUE": {"NODE_KEY", "UNIQUENESS", "NODE_PROPERTY_UNIQUENESS"}}
+
+
+def native_identity_constraint_statement(name: str, label: str, properties: tuple[str, ...], kind: str) -> str:
+    keys = ", ".join(f"n.{prop}" for prop in properties)
+    return f"CREATE CONSTRAINT {name} IF NOT EXISTS FOR (n:{label}) REQUIRE ({keys}) IS {kind}"
+
+
+def _constraint_violation(query: Callable, label: str, properties: tuple[str, ...], kind: str) -> str | None:
+    """What in the existing nodes would make the constraint fail, or None."""
+    problems = []
+    if kind == "NODE KEY":
+        absent = " OR ".join(f"n.`{prop}` IS NULL" for prop in properties)
+        rows, _ = query(f"MATCH (n:`{label}`) WHERE {absent} RETURN count(n)")
+        if rows and rows[0][0]:
+            problems.append(f"{rows[0][0]} node(s) lack {', '.join(properties)}")
+    present = " AND ".join(f"n.`{prop}` IS NOT NULL" for prop in properties)
+    keys = ", ".join(f"n.`{prop}`" for prop in properties)
+    rows, _ = query(
+        f"MATCH (n:`{label}`) WHERE {present} WITH [{keys}] AS key, count(n) AS copies "
+        "WHERE copies > 1 RETURN count(key), sum(copies)"
+    )
+    if rows and rows[0][0]:
+        problems.append(f"{rows[0][1]} node(s) share {rows[0][0]} key value(s)")
+    return "; ".join(problems) or None
+
+
+def native_identity_uniqueness_gaps(query: Callable | None = None) -> list[str]:
+    """Names of the required constraints the database does not enforce now."""
+    rows, _ = (query or db.cypher_query)("SHOW CONSTRAINTS YIELD name, type, labelsOrTypes, properties")
+    enforced = [(str(row[1]), tuple(row[2] or ()), tuple(sorted(row[3] or ()))) for row in rows]
+    return [
+        name
+        for name, label, properties, kind in NATIVE_IDENTITY_CONSTRAINTS
+        if not any(
+            kind_type in _ENFORCING_TYPES[kind] and labels == (label,) and keys == tuple(sorted(properties))
+            for kind_type, labels, keys in enforced
+        )
+    ]
+
+
+def ensure_native_identity_schema(query: Callable | None = None) -> dict[str, str]:
+    """Create the identity uniqueness constraints; report each one by name.
+
+    Idempotent: the statements are migration_accuratrial_004's, IF NOT EXISTS.
+    A constraint whose existing nodes would violate it is not attempted; it is
+    reported "violated" with what is wrong, and the governed store refuses new
+    identity effects naming it until an operator resolves those nodes and
+    restarts the API. Never raises, so the rest of OSB keeps serving.
+    """
+    run = query or db.cypher_query
+    report: dict[str, str] = {}
+    for name, label, properties, kind in NATIVE_IDENTITY_CONSTRAINTS:
+        try:
+            violation = _constraint_violation(run, label, properties, kind)
+            if violation:
+                report[name] = f"violated: {violation}"
+                continue
+            run(native_identity_constraint_statement(name, label, properties, kind))
+        except Exception as error:  # noqa: BLE001 - reported by name, never hidden
+            report[name] = f"failed: {type(error).__name__}"
+    try:
+        gaps, unread = set(native_identity_uniqueness_gaps(run)), None
+    except Exception as error:  # noqa: BLE001 - reported by name, never hidden
+        gaps, unread = {name for name, *_ in NATIVE_IDENTITY_CONSTRAINTS}, type(error).__name__
+    for name, *_ in NATIVE_IDENTITY_CONSTRAINTS:
+        # What the database enforces is the answer, whoever created it.
+        if name not in gaps:
+            report[name] = "enforced"
+        elif name not in report:
+            report[name] = f"unverified: {unread}" if unread else "missing"
+        if report[name] != "enforced":
+            log.error("OSB_NATIVE_IDENTITY_CONSTRAINT_NOT_ENFORCED %s %s", name, report[name])
+    return report
 
 
 def _text(value: Any, name: str, *, required: bool = True) -> str | None:
@@ -66,10 +241,12 @@ def _native_key(tenant_id: str, native_study_id: str) -> str:
 
 
 class Neo4jOsbNativeIdentityTransactionV1:
-    def __init__(self, tenant_id: str, platform_study_id: str):
+    def __init__(self, tenant_id: str, platform_study_id: str, uniqueness_gaps: tuple[str, ...] = ()):
         self.tenant_id = tenant_id
         self.platform_study_id = platform_study_id
         self.actor_subject: str | None = None
+        self.requested_by: dict[str, str] | None = None
+        self.uniqueness_gaps = uniqueness_gaps
 
     @staticmethod
     def _published(row: list[Any] | None) -> dict[str, Any] | None:
@@ -224,6 +401,23 @@ class Neo4jOsbNativeIdentityTransactionV1:
             raise NativeIdentityCommandError("IDENTITY_NATIVE_ROOT_NOT_FOUND", "Exact OSB root does not exist.", 404)
         return binding_id
 
+    @staticmethod
+    def _record_requested_by(requested_by: dict[str, str], match: str, parameters: dict[str, Any]) -> None:
+        """Write the signed requestedBy on exactly one node the match names."""
+        rows, _ = db.cypher_query(
+            match
+            + " SET "
+            + ", ".join(f"target.{column} = ${column}" for _, column, _ in _REQUESTED_BY_FIELDS)
+            + " RETURN count(target)",
+            {**parameters, **{column: requested_by[member] for member, column, _ in _REQUESTED_BY_FIELDS}},
+        )
+        if not rows or rows[0][0] != 1:
+            raise NativeIdentityCommandError(
+                "IDENTITY_REQUESTED_BY_NOT_RECORDED",
+                "OSB could not record who requested this root on exactly one node; nothing was created.",
+                500,
+            )
+
     def _rollover(self, intent: ExternalIdentityCreateIntentV1, initial: dict[str, Any], active: dict[str, Any] | None) -> dict[str, Any]:
         native_identity = _text(initial.get("nativeIdentity"), "nativeIdentity")
         native_version = _text(initial.get("nativeVersion"), "nativeVersion")
@@ -279,6 +473,12 @@ class Neo4jOsbNativeIdentityTransactionV1:
             raise NativeIdentityCommandError(
                 "IDENTITY_VERSION_ROLLOVER_PRECONDITION_FAILED", "Active OSB binding changed concurrently."
             )
+        if self.requested_by:
+            self._record_requested_by(
+                self.requested_by,
+                "MATCH (target:PlatformNativeStudyBinding {binding_id: $binding_id})",
+                {"binding_id": binding_id},
+            )
         return {
             "nativeIdentity": native_identity,
             "nativeVersion": native_version,
@@ -291,11 +491,23 @@ class Neo4jOsbNativeIdentityTransactionV1:
                 "status": actual_status,
                 "domainBindingId": binding_id,
             },
+            **({"evidenceRefs": requested_by_evidence_refs(self.requested_by)} if self.requested_by else {}),
         }
 
     def apply_intent(self, intent: ExternalIdentityCreateIntentV1) -> dict[str, Any]:
+        if self.uniqueness_gaps:
+            raise NativeIdentityCommandError(
+                "IDENTITY_UNIQUENESS_NOT_ENFORCED",
+                "OSB does not enforce the identity uniqueness constraints "
+                + ", ".join(self.uniqueness_gaps)
+                + ", so it creates and binds no study root; nothing was created. An OSB operator restarts the"
+                " OSB API with the identity switch on, which creates them, after resolving any nodes its"
+                " OSB_NATIVE_IDENTITY_CONSTRAINT_NOT_ENFORCED log line names.",
+                503,
+            )
         self.actor_subject = intent["actorSubject"]
         initial = _state(intent)
+        self.requested_by = requested_by_of(initial)
         review_migration = initial.get("reviewOnly") is True or "reviewWorkspaceMigrationId" in initial
         if review_migration:
             assert_review_workspace_claim(intent, self.tenant_id, self.platform_study_id, db.cypher_query)
@@ -348,6 +560,22 @@ class Neo4jOsbNativeIdentityTransactionV1:
                 "Requested OSB native version differs from the exact root checkpoint.",
             )
         binding_id = self._create_binding(native_identity, native_version)
+        if self.requested_by:
+            self._record_requested_by(
+                self.requested_by,
+                "MATCH (target:PlatformNativeStudyBinding {binding_id: $binding_id})",
+                {"binding_id": binding_id},
+            )
+            if effect_type == "created":
+                # The study's first StudyAction is the Create of its StudyValue
+                # (StudyDefinitionRepositoryImpl._create). Its author stays the
+                # caller that created it; requestedBy records who asked.
+                self._record_requested_by(
+                    self.requested_by,
+                    "MATCH (:StudyRoot {uid: $study_uid})-[:AUDIT_TRAIL]->"
+                    "(target:StudyAction:Create)-[:AFTER]->(:StudyValue)",
+                    {"study_uid": native_identity},
+                )
         return {
             "nativeIdentity": native_identity,
             "nativeVersion": native_version,
@@ -359,7 +587,11 @@ class Neo4jOsbNativeIdentityTransactionV1:
                 "status": native_status,
                 "domainBindingId": binding_id,
             },
-            "evidenceRefs": [f"osb-study:{native_identity}", *standards_refs],
+            "evidenceRefs": [
+                f"osb-study:{native_identity}",
+                *standards_refs,
+                *requested_by_evidence_refs(self.requested_by),
+            ],
         }
 
     def _select_required_standards(self, native_identity: str) -> list[str]:
@@ -413,6 +645,9 @@ class Neo4jOsbNativeIdentityTransactionV1:
             "actorSubject": self.actor_subject,
             "outcome": "succeeded",
         }
+        if self.requested_by:
+            event["requestedBy"] = self.requested_by
+        audit_id = str(uuid4())
         rows, _ = db.cypher_query(
             """CREATE (effect:PlatformNativeIdentityEffect {
                  intent_id: $intent_id, tenant_id: $tenant_id,
@@ -442,7 +677,7 @@ class Neo4jOsbNativeIdentityTransactionV1:
                 "creation_effect_id": receipt["creationEffectId"],
                 "receipt_json": canonical_json(receipt),
                 "envelope_json": canonical_json(result["signedReceiptEnvelope"]),
-                "audit_id": str(uuid4()),
+                "audit_id": audit_id,
                 "event_hash": canonical_hash(event),
                 "actor_subject": self.actor_subject,
                 "receipt_id": receipt["receiptId"],
@@ -450,15 +685,37 @@ class Neo4jOsbNativeIdentityTransactionV1:
         )
         if not rows:
             raise NativeIdentityCommandError("IDENTITY_PUBLICATION_FAILED", "OSB identity publication failed.", 500)
+        if self.requested_by:
+            self._record_requested_by(
+                self.requested_by,
+                "MATCH (target:PlatformNativeIdentityAudit {audit_id: $audit_id})",
+                {"audit_id": audit_id},
+            )
 
 
 class Neo4jOsbNativeIdentityStoreV1:
+    def __init__(self, *, require_enforced_uniqueness: bool = False) -> None:
+        # The governed route sets this: a NEW identity effect is admitted only
+        # while the database enforces NATIVE_IDENTITY_CONSTRAINTS. A replay of a
+        # published intent is still answered, since it writes nothing.
+        self.require_enforced_uniqueness = require_enforced_uniqueness
+
+    @staticmethod
+    def _uniqueness_gaps() -> tuple[str, ...]:
+        # Read as its own statement before the write transaction opens; an
+        # unreadable answer refuses new effects by name, never admits them.
+        try:
+            return tuple(native_identity_uniqueness_gaps())
+        except Exception as error:  # noqa: BLE001 - becomes a named refusal of new effects
+            return (f"(SHOW CONSTRAINTS unreadable: {type(error).__name__})",)
+
     def serializable(
         self,
         tenant_id: str,
         platform_study_id: str,
         callback: Callable[[Neo4jOsbNativeIdentityTransactionV1], T],
     ) -> T:
+        gaps = self._uniqueness_gaps() if self.require_enforced_uniqueness else ()
         with db.transaction:
             db.cypher_query(
                 """MERGE (lock:PlatformNativeIdentityLock {key: $key})
@@ -467,7 +724,12 @@ class Neo4jOsbNativeIdentityStoreV1:
                    RETURN lock.revision""",
                 {"key": f"{tenant_id}|{platform_study_id}"},
             )
-            return callback(Neo4jOsbNativeIdentityTransactionV1(tenant_id, platform_study_id))
+            return callback(Neo4jOsbNativeIdentityTransactionV1(tenant_id, platform_study_id, gaps))
 
 
-__all__ = ["Neo4jOsbNativeIdentityStoreV1"]
+__all__ = [
+    "NATIVE_IDENTITY_CONSTRAINTS",
+    "Neo4jOsbNativeIdentityStoreV1",
+    "ensure_native_identity_schema",
+    "native_identity_capabilities",
+]
