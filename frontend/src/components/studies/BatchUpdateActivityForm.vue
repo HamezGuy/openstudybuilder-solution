@@ -335,13 +335,13 @@
                 size="small"
               >
                 <div class="text-nnTrueBlue">
-                  {{ item.activity.status }}
+                  {{ recordStateWord(item.activity.status) }}
                 </div>
               </v-chip>
               &#8594;
               <v-chip color="red" density="compact" size="small">
                 <div class="text-nnTrueBlue">
-                  {{ item.latest_activity.status }}
+                  {{ recordStateWord(item.latest_activity.status) }}
                 </div>
               </v-chip>
             </span>
@@ -415,6 +415,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'

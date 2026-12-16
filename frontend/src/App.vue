@@ -69,7 +69,19 @@ const notificationHub = inject('notificationHub')
 const $config = inject('$config')
 const { ENABLE_SCREEN_RECORDER } = $config
 
-const breadcrumbs = computed(() => appStore.breadcrumbs)
+// The first level is the section, kept in the store by its route name and drawn as the top bar names it.
+const sectionLabels = {
+  Studies: '_global.studies',
+  Library: '_global.library',
+  Administration: 'Workspace.administration',
+}
+const breadcrumbs = computed(() =>
+  appStore.breadcrumbs.map((item, level) =>
+    level === 0 && Object.hasOwn(sectionLabels, item.title)
+      ? { ...item, title: t(sectionLabels[item.title]) }
+      : item
+  )
+)
 const userInfo = computed(() => authStore.userInfo)
 const displayWelcomeMsg = computed(() => authStore.displayWelcomeMsg)
 const systemAnnouncement = computed(() => appStore.systemAnnouncement)

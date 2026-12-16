@@ -320,7 +320,9 @@
                 #[`item.${header.key}`]="{ item }"
               >
                 <template
-                  v-for="(cellValue, cellIndex) in [getCellValue(item, header)]"
+                  v-for="(cellValue, cellIndex) in [
+                    getDrawnValue(item, header),
+                  ]"
                   :key="cellIndex"
                 >
                   <v-tooltip
@@ -521,6 +523,7 @@ function removeRangesFromSharedHighlight(ranges) {
 </script>
 
 <script setup>
+import { isRecordStateColumn, recordStateWord } from '@/utils/recordStateWords'
 import { computed, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -1172,6 +1175,10 @@ function getCellValue(item, header) {
   }
   return value
 }
+function getDrawnValue(item, header) {
+  const value = getCellValue(item, header)
+  return isRecordStateColumn(header.key) ? recordStateWord(value) : value
+}
 function getHeaderSlotName(header) {
   return `header.${header.key}`
 }
@@ -1285,39 +1292,42 @@ function filterTable(options) {
   }
   // Coalesce Vuetify's option updates in the current turn. Only text input
   // needs time between keystrokes before issuing its read.
-  timeout = setTimeout(() => {
-    lastReadSearch = requestedSearch
-    if (options.sortBy === undefined) {
-      options.sortBy = sortBy.value
-    }
-    for (const elem of apiParams.entries()) {
-      if (elem[1].length === 0) {
-        apiParams.delete(elem[0])
+  timeout = setTimeout(
+    () => {
+      lastReadSearch = requestedSearch
+      if (options.sortBy === undefined) {
+        options.sortBy = sortBy.value
       }
-    }
-    const filterObj = {}
-    for (const [key, values] of apiParams.entries()) {
-      if (values.length === 0) continue
-      filterObj[key] = { v: values }
-    }
-    const dateKeys = [
-      'start_date',
-      'name.start_date',
-      'attributes.start_date',
-      'Timestamp',
-    ]
-    for (const key of dateKeys) {
-      if (filterObj[key]) {
-        const vals = apiParams.get(key)
-        filterObj[key].op = vals[0] === vals[1] ? 'co' : 'bw'
+      for (const elem of apiParams.entries()) {
+        if (elem[1].length === 0) {
+          apiParams.delete(elem[0])
+        }
       }
-    }
-    const newFilters = JSON.stringify(filterObj)
-    const filtersUpdated =
-      savedFilters.value && newFilters !== savedFilters.value
-    savedFilters.value = newFilters
-    emit('filter', savedFilters.value, options, filtersUpdated)
-  }, requestedSearch === lastReadSearch ? 0 : 500)
+      const filterObj = {}
+      for (const [key, values] of apiParams.entries()) {
+        if (values.length === 0) continue
+        filterObj[key] = { v: values }
+      }
+      const dateKeys = [
+        'start_date',
+        'name.start_date',
+        'attributes.start_date',
+        'Timestamp',
+      ]
+      for (const key of dateKeys) {
+        if (filterObj[key]) {
+          const vals = apiParams.get(key)
+          filterObj[key].op = vals[0] === vals[1] ? 'co' : 'bw'
+        }
+      }
+      const newFilters = JSON.stringify(filterObj)
+      const filtersUpdated =
+        savedFilters.value && newFilters !== savedFilters.value
+      savedFilters.value = newFilters
+      emit('filter', savedFilters.value, options, filtersUpdated)
+    },
+    requestedSearch === lastReadSearch ? 0 : 500
+  )
 }
 async function confirmExport(resolve) {
   if (!selected.value.length) {

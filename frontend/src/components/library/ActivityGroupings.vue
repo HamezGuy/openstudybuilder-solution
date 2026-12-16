@@ -44,7 +44,7 @@
               <div class="text-body-small text-grey-darken-1">
                 {{ versionLine(item.group_version) }}
                 <span v-if="item.group_status" class="ml-2"
-                  >- {{ item.group_status }}</span
+                  >- {{ recordStateWord(item.group_status) }}</span
                 >
               </div>
             </template>
@@ -64,7 +64,7 @@
               <div class="text-body-small text-grey-darken-1">
                 {{ versionLine(item.subgroup_version) }}
                 <span v-if="item.subgroup_status" class="ml-2"
-                  >- {{ item.subgroup_status }}</span
+                  >- {{ recordStateWord(item.subgroup_status) }}</span
                 >
               </div>
             </template>
@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

@@ -100,6 +100,7 @@ import _get from 'lodash/get'
 import _isEmpty from 'lodash/isEmpty'
 import columnData from '@/api/columnData'
 import SelectMenuSearch from '@/components/tools/SelectMenuSearch.vue'
+import { isRecordStateColumn, recordStateWord } from '@/utils/recordStateWords'
 import { useDate } from 'vuetify'
 
 const { t } = useI18n()
@@ -392,7 +393,7 @@ function choiceTitle(value) {
   if (booleanChoices.value?.includes(value)) {
     return t(value === 'Yes' ? '_global.yes' : '_global.no')
   }
-  return value
+  return isRecordStateColumn(ownFilterKey()) ? recordStateWord(value) : value
 }
 
 function optionTitle(value) {

@@ -358,10 +358,10 @@
             </router-link>
           </td>
           <td>{{ parent.attributes.concept_id }}</td>
-          <td>{{ parent.name.status }}</td>
+          <td>{{ recordStateWord(parent.name.status) }}</td>
           <td>{{ parent.name.version }}</td>
           <td>{{ $filters.date(parent.name.start_date) }}</td>
-          <td>{{ parent.attributes.status }}</td>
+          <td>{{ recordStateWord(parent.attributes.status) }}</td>
           <td>{{ parent.attributes.version }}</td>
           <td>{{ $filters.date(parent.attributes.start_date) }}</td>
           <td>
@@ -448,10 +448,10 @@
             </router-link>
           </td>
           <td>{{ child.attributes.concept_id }}</td>
-          <td>{{ child.name.status }}</td>
+          <td>{{ recordStateWord(child.name.status) }}</td>
           <td>{{ child.name.version }}</td>
           <td>{{ $filters.date(child.name.start_date) }}</td>
-          <td>{{ child.attributes.status }}</td>
+          <td>{{ recordStateWord(child.attributes.status) }}</td>
           <td>{{ child.attributes.version }}</td>
           <td>{{ $filters.date(child.attributes.start_date) }}</td>
           <td>
@@ -621,6 +621,7 @@
 </template>
 
 <script>
+import { recordStateWord } from '@/utils/recordStateWords'
 import controlledTerminology from '@/api/controlledTerminology'
 import CodelistTermAttributesForm from '@/components/library/CodelistTermAttributesForm.vue'
 import CodelistTermAddToCodelistsForm from '@/components/library/CodelistTermAddToCodelistsForm.vue'
@@ -656,6 +657,7 @@ export default {
     const accessGuard = useAccessGuard()
     return {
       ...accessGuard,
+      recordStateWord,
     }
   },
   data() {

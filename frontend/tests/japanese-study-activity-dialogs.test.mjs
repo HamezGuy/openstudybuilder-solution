@@ -1791,10 +1791,10 @@ test('the Study Activities page dialogs read in Japanese and English', async (t)
           '-',
           'Blood pressure <sub2> → Body size <sub4>',
         ])
-        // Statuses are the server's own status codes, drawn as read.
+        // A status code is worded in Japanese; English draws the code as read.
         assert.deepEqual(await column(body, u.activity_status), [
           '-',
-          'Final → Retired',
+          `${m.RecordStates.final} → ${m.RecordStates.retired}`,
           '-',
         ])
         // Each "visible in the SoA" mark is a named image: the activity shown, the old group and subgroup shown.

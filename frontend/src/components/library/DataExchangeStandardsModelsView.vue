@@ -29,7 +29,7 @@
                   {{ $t('DataModels.status') }}
                 </div>
                 <p class="font-weight-regular">
-                  {{ activeModel.status }}
+                  {{ recordStateWord(activeModel.status) }}
                 </p>
               </v-col>
               <v-col cols="3">
@@ -124,6 +124,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { onMounted, ref, watch } from 'vue'
 import standards from '@/api/standards'
 

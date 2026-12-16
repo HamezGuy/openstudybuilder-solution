@@ -108,6 +108,8 @@ async function startServer(t) {
     '/filters.js': filters,
     '/terms.js': terms,
     '@/api/columnData': columnData,
+    '@/plugins/i18n':
+      'export const i18n = { get locale() { return window.fixture.i18n.global.locale }, t: (key) => window.fixture.i18n.global.t(key) }',
     '@/api/controlledTerminology/terms': termsApi,
     '@/api/controlledTerminology': 'export default {}',
     '@/components/tools/NNTable.vue': table,

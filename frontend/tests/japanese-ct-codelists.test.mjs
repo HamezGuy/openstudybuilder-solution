@@ -731,14 +731,14 @@ const codelistCells = (m) => [
     'Standard',
     m._global.yes,
     m._global.no,
-    'Draft',
+    m.RecordStates.draft,
     'CTCodelist_PINE_1',
     'PINEFRQ',
     'Pine Dosing Frequency <fir>',
     'Dosing Frequency',
     'Pine dosing code <oak>',
     m._global.yes,
-    'Final',
+    m.RecordStates.final,
   ],
   [
     '',
@@ -747,14 +747,14 @@ const codelistCells = (m) => [
     'Response',
     m._global.no,
     m._global.yes,
-    'Final',
+    m.RecordStates.final,
     'C66742',
     'NY',
     'No Yes Response',
     'CDISC SDTM Yes No Response Terminology',
     '',
     m._global.no,
-    'Final',
+    m.RecordStates.final,
   ],
 ]
 const withoutDates = (row) =>
@@ -942,7 +942,7 @@ test('the CT code list pages read in Japanese and English and keep server values
               'Pine dosing frequency <pine>',
               m._global.yes,
               'Renamed <oak>',
-              'Draft',
+              m.RecordStates.draft,
               '0.2',
             ],
             [
@@ -950,7 +950,7 @@ test('the CT code list pages read in Japanese and English and keep server values
               'Pine dosing frequency',
               m._global.no,
               'Initial version',
-              'Draft',
+              m.RecordStates.draft,
               '0.1',
             ],
           ]
@@ -1322,7 +1322,7 @@ test('the CT code list pages read in Japanese and English and keep server values
             [
               m.CodeListDetail.sponsor_pref_name,
               'Pine dosing frequency <pine>',
-              'Draft',
+              m.RecordStates.draft,
               '0.2',
               '',
             ],
@@ -1345,7 +1345,7 @@ test('the CT code list pages read in Japanese and English and keep server values
             [
               m.CodeListDetail.codelist_name,
               'Pine Dosing Frequency <fir>',
-              'Final',
+              m.RecordStates.final,
               '1.0',
               '',
             ],
@@ -1393,7 +1393,7 @@ test('the CT code list pages read in Japanese and English and keep server values
       await expect
         .poll(() => o.notices())
         .toEqual([{ msg: JA.CodeListDetail.sponsor_values_approve_success }])
-      await expect(tables.nth(0).locator('tbody tr').first()).toContainText('Final')
+      await expect(tables.nth(0).locator('tbody tr').first()).toContainText(JA.RecordStates.final)
       await o.setLanguage('en')
       await button(tables.nth(1), EN.CodeListDetail.new_attributes_version).click()
       await expect
@@ -1435,8 +1435,8 @@ test('the CT code list pages read in Japanese and English and keep server values
             m._global.version,
           ],
           (m) => [
-            ['Pine dosing frequency <pine>', m._global.yes, 'Standard', m._global.no, 'Draft', '0.2'],
-            ['Pine dosing frequency', m._global.no, 'Standard', m._global.yes, 'Draft', '0.1'],
+            ['Pine dosing frequency <pine>', m._global.yes, 'Standard', m._global.no, m.RecordStates.draft, '0.2'],
+            ['Pine dosing frequency', m._global.no, 'Standard', m._global.yes, m.RecordStates.draft, '0.1'],
           ],
         ],
         [
@@ -1459,7 +1459,7 @@ test('the CT code list pages read in Japanese and English and keep server values
               'Dosing Frequency',
               m._global.yes,
               'How often pinetide is taken <oak>',
-              'Final',
+              m.RecordStates.final,
               '1.0',
             ],
           ],
@@ -1785,12 +1785,12 @@ test('the CT code list pages read in Japanese and English and keep server values
               m._global.date_null,
               'Sponsor',
               'Once daily <pine>',
-              'Final',
+              m.RecordStates.final,
               '',
               'Once Daily',
               'Taken once each day <oak>',
               'Once in 24 hours <pine>',
-              'Draft',
+              m.RecordStates.draft,
             ],
             [
               '',
@@ -1799,12 +1799,12 @@ test('the CT code list pages read in Japanese and English and keep server values
               cells[1][4],
               'CDISC',
               'Twice daily',
-              'Final',
+              m.RecordStates.final,
               'C64496',
               'Twice Daily <fir>',
               'Two times per day',
               '',
-              'Final',
+              m.RecordStates.final,
             ],
           ]
         )
@@ -1870,7 +1870,7 @@ test('the CT code list pages read in Japanese and English and keep server values
             m._global.status,
             m._global.version,
           ],
-          ['Once daily <pine>', 'once daily', '1', 'Final', '1.0'],
+          (m) => ['Once daily <pine>', 'once daily', '1', m.RecordStates.final, '1.0'],
         ],
         [
           (m) => m.CodelistTermTable.open_ct_history,
@@ -1884,7 +1884,7 @@ test('the CT code list pages read in Japanese and English and keep server values
             m._global.status,
             m._global.version,
           ],
-          ['', 'Once Daily', 'Taken once each day <oak>', 'Once in 24 hours <pine>', 'Draft', '0.1'],
+          (m) => ['', 'Once Daily', 'Taken once each day <oak>', 'Once in 24 hours <pine>', m.RecordStates.draft, '0.1'],
         ],
       ]) {
         await o.setLanguage('ja')
@@ -1909,7 +1909,7 @@ test('the CT code list pages read in Japanese and English and keep server values
           ])
           assert.deepEqual(
             (await rows(historyTable)).map((row) => row.slice(0, shown.length)),
-            [cells]
+            [cells(m)]
           )
         }
         assert.equal((await o.reads()).length, reads)

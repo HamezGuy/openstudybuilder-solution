@@ -9,11 +9,12 @@
     class="text-none"
     style="pointer-events: none; cursor: default"
   >
-    {{ status }}
+    {{ recordStateWord(status) }}
   </v-btn>
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed } from 'vue'
 import statuses from '@/constants/statuses'
 

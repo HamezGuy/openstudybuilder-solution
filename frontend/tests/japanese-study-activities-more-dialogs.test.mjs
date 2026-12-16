@@ -1570,7 +1570,7 @@ test('the other Study Activities page dialogs read in Japanese and English', asy
       assert.equal(await o.injected(), 0)
       assert.deepEqual(o.errors, [])
 
-      // A retired library version: the statuses as read, and it can only be declined.
+      // A retired library version: its statuses, and it can only be declined.
       const r = await open('updateRetired')
       const retired = dialog(r.page)
       await expect(retired.locator('.dialog-title')).toHaveText(
@@ -1584,10 +1584,10 @@ test('the other Study Activities page dialogs read in Japanese and English', asy
             .locator('.label')
             .filter({ hasText: exactly(m._global.status) })
         ).toHaveCount(1)
-        // Statuses are the server's own status codes, drawn as read.
+        // A status code is worded in Japanese; English draws the code as read.
         assert.deepEqual(await chips(retired), [
-          ['Final', true],
-          ['Retired', false],
+          [m.RecordStates.final, true],
+          [m.RecordStates.retired, false],
         ])
         await expect(retired.getByText(u.accept_change)).toHaveCount(0)
         await expect(button(retired, u.accept)).toHaveCount(0)

@@ -48,7 +48,7 @@
           <template #[`item.status`]="{ item }">
             <div class="d-flex align-center ga-1">
               <v-chip size="small" :color="statusColor(item.status)" label>
-                {{ item.status }}
+                {{ recordStateWord(item.status) }}
               </v-chip>
               <v-btn
                 icon="mdi-information-outline"
@@ -105,7 +105,7 @@
                 :color="statusColor(jobDetails.status)"
                 label
               >
-                {{ jobDetails.status }}
+                {{ recordStateWord(jobDetails.status) }}
               </v-chip>
             </v-col>
             <v-col cols="12" md="4">
@@ -157,6 +157,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import jobsApi from '@/api/jobs'

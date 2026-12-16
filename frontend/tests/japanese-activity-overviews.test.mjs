@@ -635,7 +635,7 @@ test('the activity overviews read in Japanese and English and keep server values
         await expect(
           groupings.locator('td .text-body-small').first()
         ).toHaveText(
-          `${fill(m.ActivityInstanceOverview.grouping_item_version, { version: '1.0' })} - Final`
+          `${fill(m.ActivityInstanceOverview.grouping_item_version, { version: '1.0' })} - ${m.RecordStates.final}`
         )
         await expect(groupings.locator('tbody')).toContainText(
           m.ActivityOverview.no_instances
@@ -1015,7 +1015,7 @@ test('the activity overviews read in Japanese and English and keep server values
           language === 'ja' ? '2026/3/31 00:00' : '3/31/2026, 12:00 AM',
           'pine.reviewer@example.org',
           '0.1',
-          'Draft',
+          m.RecordStates.draft,
         ])
         await expect(
           instanceClasses.getByRole('textbox', { name: m._global.search })
@@ -1130,7 +1130,7 @@ test('the activity overviews read in Japanese and English and keep server values
           language === 'ja' ? '2025/6/2 09:30' : '6/2/2025, 09:30 AM',
           AUTHOR,
           '1.0',
-          'Final',
+          m.RecordStates.final,
         ])
       }
       assert.equal((await reads()).length, before)

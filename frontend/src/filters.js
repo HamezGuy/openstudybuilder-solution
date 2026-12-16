@@ -48,9 +48,13 @@ export default {
    ** Return a relative human readable version of the given date string (e.g. "3 hours ago").
    */
   dateRelative(value) {
-    return DateTime.fromISO(value)
+    const relative = DateTime.fromISO(value)
       .setLocale(dateLocale(import.meta.env.VUE_APP_I18N_LOCALE || 'en'))
       .toRelative()
+    // The locale data writes "11 か月前"; the interface text has no space between a number and its counter.
+    return i18n.locale.value === 'ja'
+      ? relative?.replace(/(\d) (?=\D)/g, '$1')
+      : relative
   },
 
   /*

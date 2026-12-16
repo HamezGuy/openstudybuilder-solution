@@ -28,7 +28,7 @@
                 {{ $t('DataModels.status') }}
               </div>
               <p class="font-weight-regular">
-                {{ activeGuide.status }}
+                {{ recordStateWord(activeGuide.status) }}
               </p>
             </v-col>
             <v-col cols="3">
@@ -218,6 +218,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { onMounted, ref, watch } from 'vue'
 import standards from '@/api/standards'
 import _isEmpty from 'lodash/isEmpty'

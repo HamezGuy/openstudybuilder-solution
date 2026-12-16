@@ -534,7 +534,7 @@ test('the interface starts in English unless the reader chose Japanese', async (
       assert.equal(second.i18n.locale.value, 'ja')
       assert.equal(reload.page.documentElement.lang, 'ja')
       assert.equal(second.i18n.t('UserPreferencesView.title'), japanese)
-      assert.equal(second.filters.dateRelative(hoursAgo(3)), '3 時間前')
+      assert.equal(second.filters.dateRelative(hoursAgo(3)), '3時間前')
       assert.deepEqual(account.writes, [{ language: 'ja' }])
 
       // Choosing English again is just as explicit, and also survives a reload.

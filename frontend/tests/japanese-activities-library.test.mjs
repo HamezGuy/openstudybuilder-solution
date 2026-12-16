@@ -496,7 +496,7 @@ test('the activities library and its tables read in Japanese and English and kee
       await expect(
         table.getByText('Haematology <i>panel</i>', { exact: true })
       ).toBeVisible()
-      await expect(table.getByText('Final', { exact: true })).toBeVisible()
+      await expect(table.getByText(JA.RecordStates.final, { exact: true })).toBeVisible()
       await expect(table.getByText('C64849', { exact: true })).toBeVisible()
       // A relative date and its full date in the interface language.
       const modified = table.locator('tbody td span').filter({ hasText: /前$/ })
@@ -941,12 +941,12 @@ test('the activities library and its tables read in Japanese and English and kee
         await expect(
           groupings.locator('td .text-body-small').first()
         ).toHaveText(
-          `${fill(o.grouping_item_version, { version: '1.0' })} - Final`
+          `${fill(o.grouping_item_version, { version: '1.0' })} - ${m.RecordStates.final}`
         )
         await expect(
           groupings.locator('td .text-body-small').nth(1)
         ).toHaveText(
-          `${fill(o.grouping_item_version, { version: '2.0' })} - Draft`
+          `${fill(o.grouping_item_version, { version: '2.0' })} - ${m.RecordStates.draft}`
         )
         await expect(
           page.getByText(m._global.change_description, { exact: true })

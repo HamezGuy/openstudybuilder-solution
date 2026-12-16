@@ -119,14 +119,14 @@
               <span>
                 <v-chip color="red" class="crossed-out">
                   <div class="text-nnTrueBlue">
-                    {{ shown.activity.status }}
+                    {{ recordStateWord(shown.activity.status) }}
                   </div>
                 </v-chip>
                 &#8594;
               </span>
               <v-chip color="warning">
                 <div class="text-nnTrueBlue">
-                  {{ shown.latest_activity.status }}
+                  {{ recordStateWord(shown.latest_activity.status) }}
                 </div>
               </v-chip>
             </v-col>
@@ -169,6 +169,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import SimpleFormDialog from '@/components/tools/SimpleFormDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useStudiesGeneralStore } from '@/stores/studies-general'

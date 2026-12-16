@@ -924,11 +924,11 @@ test('the Study page panels, their forms and the protocol source records read in
           AUTHOR,
           AUTHOR,
         ])
-        // The status codes stay as read.
+        // A status code is worded in Japanese; English draws the code as read.
         for (const [status, times] of [
-          ['DRAFT', 1],
-          ['RELEASED', 2],
-          ['LOCKED', 1],
+          [language === 'ja' ? JA.RecordStates.draft : 'DRAFT', 1],
+          [language === 'ja' ? JA.RecordStates.released : 'RELEASED', 2],
+          [language === 'ja' ? JA.RecordStates.locked : 'LOCKED', 1],
         ])
           await expect(
             table(page).getByRole('button', { name: status, exact: true })
@@ -991,9 +991,9 @@ test('the Study page panels, their forms and the protocol source records read in
         )
         for (const title of FORM_COLUMNS(m))
           await expect(header(form, title), title).toHaveCount(1)
-        // The study being changed, as read.
+        // The study being changed: its status in the reader's language, the rest as read.
         for (const value of [
-          'DRAFT',
+          language === 'ja' ? JA.RecordStates.draft : 'DRAFT',
           'PINE <programme>',
           'PRJ-204',
           'Pine <project>',

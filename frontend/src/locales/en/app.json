@@ -6712,5 +6712,27 @@
         "field": "Field",
         "value_a": "Version A value",
         "value_b": "Version B value"
+    },
+    "RecordStates": {
+        "draft": "Draft",
+        "final": "Final",
+        "retired": "Retired",
+        "released": "Released",
+        "locked": "Locked",
+        "deleted": "Deleted",
+        "reviewed": "Reviewed",
+        "review_needed": "Review needed",
+        "review_not_needed": "Review not needed",
+        "add_instance": "Add instance",
+        "remove_instance": "Remove instance",
+        "not_applicable": "Not applicable",
+        "running": "Running",
+        "completed": "Completed",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "open": "Open",
+        "resolved": "Resolved",
+        "auto_resolved": "Auto resolved",
+        "ignored": "Ignored"
     }
 }

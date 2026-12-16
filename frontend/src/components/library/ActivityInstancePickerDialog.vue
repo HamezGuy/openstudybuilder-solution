@@ -79,7 +79,7 @@
             variant="flat"
             class="text-white"
           >
-            {{ item.status }}
+            {{ recordStateWord(item.status) }}
           </v-chip>
         </template>
         <template #[`item.activity_name`]="{ item }">
@@ -93,6 +93,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import activitiesApi from '@/api/activities'

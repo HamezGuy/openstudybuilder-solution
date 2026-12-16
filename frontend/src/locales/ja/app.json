@@ -6711,5 +6711,27 @@
     "summary": "バージョン{a}と{b}の比較：{sections}セクションに差分あり",
     "value_a": "バージョンAの値",
     "value_b": "バージョンBの値"
+  },
+  "RecordStates": {
+    "draft": "下書き",
+    "final": "確定",
+    "retired": "廃止済み",
+    "released": "リリース済み",
+    "locked": "ロック済み",
+    "deleted": "削除済み",
+    "reviewed": "レビュー済み",
+    "review_needed": "レビューが必要",
+    "review_not_needed": "レビュー不要",
+    "add_instance": "インスタンスの追加が必要",
+    "remove_instance": "インスタンスの削除が必要",
+    "not_applicable": "該当なし",
+    "running": "実行中",
+    "completed": "完了",
+    "succeeded": "成功",
+    "failed": "失敗",
+    "open": "未解決",
+    "resolved": "解決済み",
+    "auto_resolved": "自動解決済み",
+    "ignored": "無視"
   }
 }

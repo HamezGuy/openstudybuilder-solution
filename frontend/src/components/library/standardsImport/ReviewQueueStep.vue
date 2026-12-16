@@ -38,7 +38,7 @@
               variant="tonal"
               class="mr-2"
             >
-              {{ status }}
+              {{ recordStateWord(status) }}
             </v-chip>
             {{ statusDescription(status) }}
           </div>
@@ -53,7 +53,7 @@
       </template>
       <template #[`item.status`]="{ item }">
         <v-chip size="small" :color="statusColor(item.status)" variant="tonal">
-          {{ item.status }}
+          {{ recordStateWord(item.status) }}
         </v-chip>
       </template>
       <template #[`item.actions`]="{ item }">
@@ -119,6 +119,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NNTable from '@/components/tools/NNTable.vue'

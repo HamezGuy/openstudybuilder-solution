@@ -136,7 +136,7 @@
             : ''
         "
       >
-        {{ item.state }}
+        {{ recordStateWord(item.state) }}
       </div>
     </template>
     <template #[`item.is_reviewed`]="{ item }">
@@ -346,6 +346,7 @@
   <ConfirmDialog ref="confirmRef" :text-cols="6" :action-cols="5" />
 </template>
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStudiesGeneralStore } from '@/stores/studies-general'

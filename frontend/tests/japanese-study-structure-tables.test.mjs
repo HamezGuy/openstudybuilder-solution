@@ -702,7 +702,7 @@ test('the study list and the study structure tables read in Japanese and English
       )
       await expect(rows.first()).toContainText('Locked <for> review')
       await expect(
-        rows.first().getByText('DRAFT', { exact: true })
+        rows.first().getByText(JA.RecordStates.draft, { exact: true })
       ).toBeVisible()
       // The selected study shows a check mark; the other study offers the select button.
       await expect(

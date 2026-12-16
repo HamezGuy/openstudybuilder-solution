@@ -21,8 +21,22 @@ export const APP_THEMES = Object.fromEntries(
 
 export const THEME_NAMES = Object.keys(APP_THEMES)
 
+// Tables drawn by Vuetify's own footer read as the application's table footer does (NNTable).
+const jaMessages = {
+  ...ja,
+  dataFooter: {
+    ...ja.dataFooter,
+    itemsPerPageText: '1ページあたりの行数：',
+    pageText: '{2}件中{0}～{1}件',
+  },
+}
+
 const vuetify = createVuetify({
-  locale: { locale: i18n.locale.value, fallback: 'en', messages: { ja } },
+  locale: {
+    locale: i18n.locale.value,
+    fallback: 'en',
+    messages: { ja: jaMessages },
+  },
   date: { locale: { ja: 'ja-JP' } },
   defaults: {
     VBtn: {

@@ -148,7 +148,8 @@
                     <div class="text-body-small text-grey-darken-1">
                       {{ groupingVersion(item.activity_group_version) }}
                       <span v-if="item.activity_group_status" class="ml-2"
-                        >- {{ item.activity_group_status }}</span
+                        >-
+                        {{ recordStateWord(item.activity_group_status) }}</span
                       >
                     </div>
                   </template>
@@ -169,7 +170,10 @@
                     <div class="text-body-small text-grey-darken-1">
                       {{ groupingVersion(item.activity_subgroup_version) }}
                       <span v-if="item.activity_subgroup_status" class="ml-2"
-                        >- {{ item.activity_subgroup_status }}</span
+                        >-
+                        {{
+                          recordStateWord(item.activity_subgroup_status)
+                        }}</span
                       >
                     </div>
                   </template>
@@ -190,7 +194,7 @@
                     <div class="text-body-small text-grey-darken-1">
                       {{ groupingVersion(item.activity_version) }}
                       <span v-if="item.activity_status" class="ml-2"
-                        >- {{ item.activity_status }}</span
+                        >- {{ recordStateWord(item.activity_status) }}</span
                       >
                     </div>
                   </template>
@@ -284,6 +288,7 @@
 </template>
 
 <script setup>
+import { recordStateWord } from '@/utils/recordStateWords'
 import { ref, onMounted, watch, computed, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

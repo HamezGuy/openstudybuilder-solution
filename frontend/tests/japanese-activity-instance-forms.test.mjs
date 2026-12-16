@@ -1679,7 +1679,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
         await expect(pick(m, glucose.name)).toBeChecked()
         await expect(search(m)).toHaveValue('gluc')
         // The activity, topic code and status as read.
-        for (const text of [FASTING.name, glucose.topic_code, 'Final'])
+        for (const text of [FASTING.name, glucose.topic_code, m.RecordStates.final])
           await expect(scope.getByText(text, { exact: true })).toBeVisible()
         await expect(
           button(scope, m.ActivityInstancePicker.add_selected)

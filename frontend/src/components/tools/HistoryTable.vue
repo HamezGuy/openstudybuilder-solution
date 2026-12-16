@@ -26,9 +26,9 @@
               <div :class="getCellClasses(header, item)">
                 <span
                   v-if="htmlFields && htmlFields.indexOf(header.key) !== -1"
-                  v-html="sanitizeHTML(getDisplay(item, header))"
+                  v-html="sanitizeHTML(getDrawn(item, header))"
                 />
-                <span v-else>{{ getDisplay(item, header) }}</span>
+                <span v-else>{{ getDrawn(item, header) }}</span>
               </div>
             </td>
           </tr>
@@ -87,6 +87,7 @@
 </template>
 
 <script setup>
+import { isRecordStateColumn, recordStateWord } from '@/utils/recordStateWords'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DataTableExportButton from '@/components/tools/DataTableExportButton.vue'
@@ -373,6 +374,12 @@ function getTextClass(item) {
     return ''
   }
 }
+// What a cell draws. Versions are compared by getDisplay, whose state codes are as read.
+function getDrawn(item, header) {
+  const value = getDisplay(item, header)
+  return isRecordStateColumn(header.key) ? recordStateWord(value) : value
+}
+
 function getDisplay(item, header) {
   const accessor = header.key
   const accessList = accessor.split('.')

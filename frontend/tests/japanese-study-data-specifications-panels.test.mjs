@@ -888,13 +888,13 @@ test('the Study Data Specifications page panels and dialogs read in Japanese and
           s.origin_source,
         ])
           await expect(header(dataTable(page), title), title).toHaveCount(1)
-        // The state is the server's code, drawn as read in both languages.
+        // The state code is worded in Japanese; English draws the code as read.
         assert.deepEqual(await column(page, s.state_actions), [
-          'Review needed',
-          'Reviewed',
-          'Add instance',
-          'Not applicable',
-          'Remove instance',
+          m.RecordStates.review_needed,
+          m.RecordStates.reviewed,
+          m.RecordStates.add_instance,
+          m.RecordStates.not_applicable,
+          m.RecordStates.remove_instance,
         ])
         assert.deepEqual(await column(page, m.StudyActivity.activity), [
           'HbA1c <lab>',
@@ -1036,11 +1036,11 @@ test('the Study Data Specifications page panels and dialogs read in Japanese and
       await expect
         .poll(() => column(page, JA.StudyActivityInstances.state_actions))
         .toEqual([
-          'Review needed',
-          'Review needed',
-          'Add instance',
-          'Not applicable',
-          'Remove instance',
+          JA.RecordStates.review_needed,
+          JA.RecordStates.review_needed,
+          JA.RecordStates.add_instance,
+          JA.RecordStates.not_applicable,
+          JA.RecordStates.remove_instance,
         ])
       assert.equal(await o.injected(), 0)
       assert.deepEqual(o.errors, [])
@@ -1663,8 +1663,8 @@ test('the Study Data Specifications page panels and dialogs read in Japanese and
           m._global.status,
         ])
         await expect(retiredBody.locator('.v-chip')).toHaveText([
-          'Final',
-          'Retired',
+          m.RecordStates.final,
+          m.RecordStates.retired,
         ])
         await expect(button(retiredBody, u.decline_keep)).toBeVisible()
         await expect(button(retiredBody, u.accept)).toHaveCount(0)
@@ -1731,7 +1731,7 @@ test('the Study Data Specifications page panels and dialogs read in Japanese and
         ])
         assert.deepEqual(await column(body, m._global.status), [
           '-',
-          'Final → Retired',
+          `${m.RecordStates.final} → ${m.RecordStates.retired}`,
         ])
         for (const [key, instance] of [
           ['accept_instance', 'HbA1c in whole blood <ai1n>'],
