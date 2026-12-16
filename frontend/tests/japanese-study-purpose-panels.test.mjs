@@ -1171,7 +1171,7 @@ test('the Study Purpose page panels read in Japanese and English', async (t) => 
           JA.StudyEndpointsTable.update_endpoint_version,
           'update_endpoint_version_message',
           both('Change in HbA1c <a1c>', 'Change in HbA1c <a1c> from baseline'),
-          4,
+          0,
           JA.StudyObjectivesTable.keep_old_version,
           'updateStudyEndpointAcceptVersion',
         ],

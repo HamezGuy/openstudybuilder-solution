@@ -92,7 +92,7 @@ const INSTANCE = {
 const NSV = {
   uid: 'ActivityItemClass_PINE_NSV1',
   name: 'Fasting <status>',
-  display_name: 'Fasting & "fed"',
+  label: 'Fasting & "fed"',
   non_standard_variable: {
     code: 'LBFAST',
     is_multiple: false,
@@ -108,7 +108,7 @@ const NSV = {
 const ITEM_CLASS = {
   uid: 'ActivityItemClass_PINE_2',
   name: 'unit_dimension',
-  display_name: 'Unit <dimension>',
+  label: 'Unit <dimension>',
   definition: 'The dimension of a unit & "scale"',
   nci_concept_id: 'C70834',
   start_date: '2025-06-02T09:30:00Z',
@@ -798,7 +798,7 @@ test('the activities library and its tables read in Japanese and English and kee
       table.getByRole('link', { name: NSV.name, exact: true })
     ).toBeVisible()
     await expect(
-      table.getByText(NSV.display_name, { exact: true })
+      table.getByText(NSV.label, { exact: true })
     ).toBeVisible()
     const tabs = page.locator('.layoutSelector .v-btn')
     await tabs.filter({ hasText: JA._global.final }).click()
@@ -854,7 +854,7 @@ test('the activities library and its tables read in Japanese and English and kee
         classes.getByRole('link', { name: INSTANCE_CLASS.name, exact: true })
       ).toBeVisible()
       await expect(
-        items.getByText(ITEM_CLASS.display_name, { exact: true })
+        items.getByText(ITEM_CLASS.label, { exact: true })
       ).toBeVisible()
       // Open the history of the item class from its row actions.
       await items.locator('[data-cy="table-item-action-button"]').click()
@@ -872,7 +872,7 @@ test('the activities library and its tables read in Japanese and English and kee
       ]) {
         await setLanguage(language)
         for (const title of [
-          m.ActivityItemClassTable.display_name,
+          m.ActivityItemClassTable.label,
           m.ActivityItemClassTable.nci_concept_id,
           m._global.modified_by,
         ])
@@ -895,11 +895,11 @@ test('the activities library and its tables read in Japanese and English and kee
         await expect(
           history
             .locator('thead th')
-            .filter({ hasText: m.ActivityItemClassForm.display_name })
+            .filter({ hasText: m.ActivityItemClassForm.label })
             .first()
         ).toBeVisible()
         await expect(
-          history.getByText(ITEM_CLASS.display_name, { exact: true })
+          history.getByText(ITEM_CLASS.label, { exact: true })
         ).toBeVisible()
         // The history's dates use the application's date format in the interface language.
         await expect(

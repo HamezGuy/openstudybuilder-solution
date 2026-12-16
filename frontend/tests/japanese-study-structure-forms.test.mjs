@@ -485,7 +485,8 @@ async function startServer(t) {
         // The epochs table passes its row, with the number of visits in the epoch.
         `{ studyEpoch: ${JSON.stringify(EPOCH)}, onClose: on('close') }`
       ),
-      { study_epoch_lag_time: true },
+      // All three lag times show on a study migrated from MMA with the lag time flag on.
+      { study_epoch_lag_time: true, migratedStudy: true },
     ],
     elementCopy: [form('StudyElementsForm', `{ onClose: on('close') }`), {}],
     elementEdit: [
@@ -626,6 +627,9 @@ async function startServer(t) {
         waitForJobCompletion: (uid, name) => write('job:' + uid, name, { uid: 'Study_PINE_NEW' }).then((r) => r.data),
       }`,
     '@/api/repository': 'export default {}',
+    // The study forms read the installation's settings (the study number pattern) once; this one sets none.
+    '@/api/settings': `${io}
+      export default { getSettings: () => read('settings', {}) }`,
     '@/stores/app':
       'const store = { studyNumberLength: 4 }; export const useAppStore = () => store',
     '@/stores/studies-general': `
@@ -634,6 +638,7 @@ async function startServer(t) {
       export const useStudiesGeneralStore = () => (store ??= reactive({
         selectedStudy: { uid: '${STUDY_UID}' },
         selectedStudyVersion: null,
+        migratedStudy: Boolean(window.fixture.flags.migratedStudy),
         units: ${JSON.stringify(UNITS)},
         async selectStudy(study) { window.fixture.writes.push({ name: 'selectStudy', data: study }) },
       }))`,
@@ -865,7 +870,8 @@ test('the study structure and study list forms read in Japanese and English and 
         JA.StudyForm.add_title
       )
       const before = await o.settled()
-      assert.deepEqual(await o.reads(), ['projects'])
+      // The projects and the installation's settings, each once.
+      assert.deepEqual(await o.reads(), ['projects', 'settings'])
       const labels = (m) => [
         m.StudyForm.project_id,
         m.StudyForm.project_name,

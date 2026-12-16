@@ -377,8 +377,9 @@ async function startServer(t) {
         fetchUnits() {},
         async selectStudy() {},
       }))`,
+    // No lag time flag is on in these pages, so the epochs table shows no lag time column.
     '@/stores/studies-epochs':
-      'export const useEpochsStore = () => ({ deleteStudyEpoch: () => Promise.resolve() })',
+      'export const useEpochsStore = () => ({ visibleLagTimeFields: [], deleteStudyEpoch: () => Promise.resolve() })',
     '@/stores/units':
       'export const useUnitsStore = () => ({ fetchUnits() {} })',
     '@/stores/feature-flags':

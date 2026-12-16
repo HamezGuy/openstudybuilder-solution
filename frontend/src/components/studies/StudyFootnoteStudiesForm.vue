@@ -15,14 +15,15 @@
       </span>
     </div>
     <v-divider />
-    <div class="px-4 pt-3">
+    <!-- A form, so that the study choice's required message follows a language change. -->
+    <v-form ref="formRef" class="px-4 pt-3">
       <StudySelectorField
         v-model="sourceStudy"
         data-cy="footnote-studies-source-study"
         :data="studies"
         :loading="studiesLoading"
       />
-    </div>
+    </v-form>
     <SelectMenuSearch
       v-if="sourceStudy"
       v-model="search"
@@ -133,6 +134,7 @@ import { normalizeFootnoteText } from '@/utils/soaFootnotes'
 import NNParameterHighlighter from '@/components/tools/NNParameterHighlighter.vue'
 import SelectMenuSearch from '@/components/tools/SelectMenuSearch.vue'
 import StudySelectorField from '@/components/studies/StudySelectorField.vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const props = defineProps({
   existingNames: {
@@ -158,6 +160,8 @@ const notificationHub = inject('notificationHub')
 
 const studies = ref([])
 const studiesLoading = ref(true)
+const formRef = ref(null)
+useValidationLanguage(() => formRef.value)
 const sourceStudy = ref(null)
 const search = ref('')
 const studyFootnotes = ref([])

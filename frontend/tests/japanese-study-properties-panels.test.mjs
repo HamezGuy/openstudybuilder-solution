@@ -76,7 +76,7 @@ const INTERVENTION = {
   intervention_type_code: term('C_PINE_IT1', 'Drug <pinetide>'),
   trial_intent_types_codes: [term('C_PINE_TI1', 'Treatment')],
   add_on_to_existing_treatments: true,
-  control_type_code: null,
+  control_type_codes: [],
   intervention_model_code: term('C_PINE_IM1', 'Parallel <arms>'),
   is_trial_randomised: true,
   stratification_factor: null,
@@ -345,6 +345,9 @@ async function startServer(t) {
           'fetchSexOfParticipants'].map((name) => [name, fetcher(name)])),
       }))`,
     '@/composables/accessGuard': `export const useAccessGuard = () => ({ checkPermission: () => true })`,
+    // The study type reads a feature flag for its migration rows; none is switched on, as in a fresh install.
+    '@/stores/feature-flags':
+      'export const useFeatureFlagsStore = () => ({ getFeatureFlag: () => false })',
   }
   const cacheDir = await mkdtemp(join(tmpdir(), 'osb-study-properties-test-'))
   const server = await createServer({

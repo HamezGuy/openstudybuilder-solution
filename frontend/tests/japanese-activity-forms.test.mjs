@@ -110,7 +110,7 @@ const DATA_TYPES = [
 const ITEM_CLASS = {
   uid: 'ActivityItemClass_PINE_2',
   name: 'unit_dimension',
-  display_name: 'Unit <dimension>',
+  label: 'Unit <dimension>',
   order: 3,
   role: { uid: 'C_ROLE_1' },
   semtcdt: { uid: 'C_DT_TEXT' },
@@ -1203,8 +1203,8 @@ test('the activity library dialogs read in Japanese and English and send what th
           )
           if (item) {
             await expect(
-              field(m.ActivityItemClassForm.display_name, body)
-            ).toHaveValue(ITEM_CLASS.display_name)
+              field(m.ActivityItemClassForm.label, body)
+            ).toHaveValue(ITEM_CLASS.label)
             await expect(field(m._global.order, body)).toHaveValue('3')
             for (const text of [
               m.ActivityItemClassForm.role,
@@ -1411,7 +1411,7 @@ test('the activity library dialogs read in Japanese and English and send what th
       const [created] = await o.writes()
       assert.equal(created.op, 'createItemClass')
       assert.equal(created.data.name, 'fasting_status')
-      assert.equal(created.data.display_name, 'Fasting status')
+      assert.equal(created.data.label, 'Fasting status')
       assert.equal(created.data.library_name, 'Sponsor')
       assert.equal(created.data.role_uid, 'C_ROLE_1')
       assert.equal(created.data.data_type_uid, 'C_DT_CT')

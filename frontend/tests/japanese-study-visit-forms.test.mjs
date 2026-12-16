@@ -43,7 +43,11 @@ const UNITS = [
   { uid: DAYS, name: 'days' },
   { uid: WEEKS, name: 'weeks' },
 ]
-const term = (uid, name) => ({ term_uid: uid, sponsor_preferred_name: name })
+const term = (uid, name, submission_value) => ({
+  term_uid: uid,
+  sponsor_preferred_name: name,
+  ...(submission_value ? { submission_value } : {}),
+})
 const TERMS = {
   epochs: [
     term('C_PINE_EP_1', 'Screening'),
@@ -53,17 +57,21 @@ const TERMS = {
   visitTypes: [
     term('C_PINE_VT_1', 'Screening & "check"'),
     term('C_PINE_VT_2', 'Treatment'),
-    term('C_PINE_VT_U', 'Unscheduled'),
-    term('C_PINE_VT_N', 'Non-visit'),
+    term('C_PINE_VT_U', 'Unscheduled', 'UNSCHED VISIT TYPE'),
+    term('C_PINE_VT_N', 'Non-visit', 'NONVISIT VISIT TYPE'),
   ],
   timepointReferences: [
-    term('C_PINE_TR_1', 'Global anchor visit'),
-    term('C_PINE_TR_2', 'Anchor visit in visit group'),
+    term('C_PINE_TR_1', 'Global anchor visit', 'GLOBAL ANCHOR VISIT REFERENCE'),
+    term(
+      'C_PINE_TR_2',
+      'Anchor visit in visit group',
+      'ANCHOR VISIT IN VISIT GROUP REFERENCE'
+    ),
     term('C_PINE_TR_3', 'Baseline <B>'),
   ],
   contactModes: [
     term('C_PINE_CM_1', 'On Site <Visit>'),
-    term('C_PINE_CM_2', 'Virtual Visit'),
+    term('C_PINE_CM_2', 'Virtual Visit', 'VIRTLVIS'),
   ],
   repeatingVisitFrequency: [term('C_PINE_RF_1', 'Weekly')],
   epochAllocations: [
@@ -77,9 +85,14 @@ const TERMS = {
   ],
 }
 const EPOCHS = [
-  { uid: 'StudyEpoch_PINE_1', epoch: 'C_PINE_EP_1', order: 1 },
-  { uid: 'StudyEpoch_PINE_2', epoch: 'C_PINE_EP_2', order: 2 },
-  { uid: 'StudyEpoch_PINE_BASIC', epoch: 'C_PINE_EP_B', order: 3 },
+  { uid: 'StudyEpoch_PINE_1', epoch: 'C_PINE_EP_1', epoch_name: 'Screening', order: 1 },
+  {
+    uid: 'StudyEpoch_PINE_2',
+    epoch: 'C_PINE_EP_2',
+    epoch_name: 'Treatment <1>',
+    order: 2,
+  },
+  { uid: 'StudyEpoch_PINE_BASIC', epoch: 'C_PINE_EP_B', epoch_name: 'Basic', order: 3 },
 ]
 const VISIT_NAME = 'Visit 1 <b>screen</b>'
 const visit = (fields) => ({
@@ -226,23 +239,21 @@ async function startServer(t) {
   // The visits table has read the study's time units before it opens a visit form.
   const units = `import { useEpochsStore } from '@/stores/studies-epochs'
     await useEpochsStore().fetchStudyTimeUnits()`
+  // The visits panel reads the study's visit mode before it opens the visit form (2.12.0).
+  const visitMode = `${units}
+    await useEpochsStore().fetchStudyVisitMode('${STUDY_UID}')`
   // Page name: [module, flags]. noAnchor: the study has no global anchor visit yet.
   const pages = {
-    visitAdd: [form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, units), {}],
+    visitAdd: [form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, visitMode), {}],
     visitUntimed: [
-      form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, units),
+      form('visits/StudyVisitTimelineForm', `{ onClose: on('close') }`, visitMode),
       { noAnchor: true },
     ],
     visitEdit: [
       form(
         'visits/StudyVisitTimelineForm',
-        `{ studyVisit: ${JSON.stringify({
-          uid: VISITS[0].uid,
-          visit_name: VISIT_NAME,
-          visit_short_name: 'V1',
-          study_epoch_uid: VISITS[0].study_epoch_uid,
-        })}, onClose: on('close') }`,
-        units
+        `{ studyVisit: ${JSON.stringify(VISITS[0])}, onClose: on('close') }`,
+        visitMode
       ),
       {},
     ],
@@ -312,6 +323,7 @@ async function startServer(t) {
       const visits = ${JSON.stringify(VISITS)}
       export default {
         getAllowedConfigs: () => read('epochConfigs', []),
+        getStudyVisitMode: () => read('visitMode', { manual_visit_mode: false }),
         getStudyEpochs: () => read('epochs', { items: ${JSON.stringify(EPOCHS)} }),
         getStudyVisit: (study, uid) => read('visit:' + uid, visits.find((v) => v.uid === uid)),
         getStudyVisits: () => read('visits', { items: visits, total: visits.length }),
@@ -345,6 +357,9 @@ async function startServer(t) {
         updateStudyDiseaseMilestone: (study, uid, data) => write('updateMilestone:' + uid, data),
       }`,
     '@/api/repository': 'export default {}',
+    // The epochs store asks the flags which lag times an epoch shows; the visit forms show none.
+    '@/stores/feature-flags':
+      'export const useFeatureFlagsStore = () => ({ getFeatureFlag: (name) => Boolean(window.fixture.flags[name]) })',
     '@/stores/studies-general': `
       import { reactive } from 'vue'
       let store
@@ -491,36 +506,54 @@ async function startServer(t) {
   }
 }
 
-const stepTitles = (body) => body.locator('.v-stepper-item__title')
-// The open step of a wizard.
-const activeStep = (body) => body.locator('.v-window-item--active')
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const radio = (scope, name) => scope.getByRole('radio', { name, exact: true })
-const steps = (m) => [
-  m.StudyVisitForm.vtype_step_label,
-  m.StudyVisitForm.epoch_step_label,
-  m.StudyVisitForm.details_step_label,
+// The visit form of 2.12.0, drawn under the time line.
+const visitForm = (page) => page.locator('[data-cy="study-visit-timeline-form"]')
+// The choice a select or autocomplete shows, from its input.
+const shown = (input) =>
+  input
+    .locator(
+      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " v-field ")][1]'
+    )
+    .locator('.v-select__selection-text, .v-autocomplete__selection-text')
+// A switch of the form, by its Cypress hook (the switches are worded by the text beside them).
+const switchInput = (form, hook) =>
+  form.locator(`input[data-cy="${hook}"], [data-cy="${hook}"] input`)
+const globalAnchor = (form) => switchInput(form, 'global-anchor-visit-switch')
+// The form's sections of a scheduled visit, in order.
+const sections = (m) => [
+  m.StudyVisitForm.section_definition,
+  m.StudyVisitForm.section_grouping,
+  m.StudyVisitForm.section_timing,
+  m.StudyVisitForm.section_naming,
+  m.StudyVisitForm.visit_window,
+  m.StudyVisitForm.visit_details + m._global.optional,
 ]
-const visitClasses = (m) => [
-  m.StudyVisitForm.scheduled_visit,
-  m.StudyVisitForm.unscheduled_visit,
-  m.StudyVisitForm.non_visit,
-  m.StudyVisitForm.special_visit,
+// The texts of the switches that say what kind of visit it is.
+const switches = (m) => [
   m.StudyVisitForm.manually_defined_visit,
+  m.StudyVisitForm.global_anchor_visit,
+  m.StudyVisitForm.anchor_visit_in_group,
+  m.StudyVisitForm.repeating_visit,
 ]
-// The existing visits of the chosen epoch, with their timing.
-const existingVisits = (m) => [
-  fill(m.StudyVisitForm.existing_visit_timing, {
-    visit: VISIT_NAME,
-    timing: 'Day -14',
-  }),
-  fill(m.StudyVisitForm.existing_visit_timing, {
-    visit: 'Follow-up D15',
-    timing: fill(m.StudyVisitForm.untimed_relative_summary, {
-      days: 15,
-      anchor: 'Visit 2',
-    }),
-  }),
+// The named fields of a new scheduled visit.
+const addLabels = (m) => [
+  m.StudyVisitForm.visit_type,
+  m.StudyVisitForm.contact_mode,
+  m.StudyVisitForm.visit_group + m._global.optional,
+  m.StudyVisitForm.visit_suffix + m._global.optional,
+  m.StudyVisitForm.time_reference,
+  m.StudyVisitForm.time_value,
+  m.StudyVisitForm.time_unit,
+  m.StudyVisitForm.study_day_label,
+  m.StudyVisitForm.study_week_label,
+  m.StudyVisitForm.visit_name,
+  m.StudyVisitForm.visit_short_name,
+  m.StudyVisitForm.unique_visit_number,
+  m.StudyVisitForm.visit_win_min,
+  m.StudyVisitForm.visit_win_max,
+  m.StudyVisitForm.visit_win_unit,
 ]
 
 test('the study visit, duplicate, disease milestone and visit group forms read in Japanese and English and send what they sent before', async (t) => {
@@ -561,197 +594,115 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
   await t.test(
     'add a scheduled visit: steps, classes, the existing visits, messages and the request',
     async () => {
+      // 2.12.0 adds a visit in one form under the time line (StudyVisitTimelineForm): its sections take the place
+      // of the wizard's steps, and its switches the place of the visit classes.
       const o = await open('visitAdd')
-      const { page, body, field, choose } = o
-      await expect(body.locator('.dialog-title')).toHaveText(
-        JA.StudyVisitForm.add_title
+      const { page, field, choose } = o
+      const form = visitForm(page)
+      await expect(form.locator('.section-title')).toHaveText(
+        JA.StudyVisitForm.timing
       )
-      const classes = (m) =>
-        body.getByRole('radiogroup', {
-          name: m.StudyVisitForm.visit_class,
-          exact: true,
-        })
-      await expect(
-        radio(classes(JA), JA.StudyVisitForm.scheduled_visit)
-      ).toBeChecked()
       const before = await o.settled()
-      for (const [language, m] of LANGUAGES) {
+      for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
         await o.setLanguage(language)
-        await expect(body.locator('.dialog-title')).toHaveText(
-          m.StudyVisitForm.add_title
+        await expect(form.locator('.section-title')).toHaveText(
+          m.StudyVisitForm.timing
         )
-        await expect(stepTitles(body)).toHaveText(steps(m))
-        for (const name of visitClasses(m))
-          await expect(radio(classes(m), name), name).toBeVisible()
-        await expect(
-          radio(classes(m), m.StudyVisitForm.scheduled_visit)
-        ).toBeChecked()
-        await expect(button(body, m._global.online_help).first()).toBeVisible()
-        for (const name of [m._global.cancel, m._global.continue])
-          await expect(button(body, name)).toBeVisible()
+        await expect(form.locator('.subsection-title')).toHaveText(
+          sections(m)
+        )
+        // The switches' row (the time reference below may show a term worded like a switch).
+        const switchRow = form.locator('.flex-wrap').first()
+        for (const text of switches(m))
+          await expect(switchRow.getByText(text, { exact: true }), text).toBeVisible()
+        for (const label of addLabels(m))
+          await expect(field(label, form), label).toBeAttached()
+        // The study has a global anchor visit already: the switch is off and cannot be turned on.
+        await expect(globalAnchor(form)).toBeDisabled()
+        await expect(globalAnchor(form)).not.toBeChecked()
+        // The time reference and units as read: the global anchor term, and the units of the study's first visit.
+        await expect(shown(field(m.StudyVisitForm.time_reference, form))).toHaveText(
+          'Global anchor visit'
+        )
+        await expect(shown(field(m.StudyVisitForm.time_unit, form))).toHaveText('days')
+        await expect(shown(field(m.StudyVisitForm.visit_win_unit, form))).toHaveText(
+          'days'
+        )
+        for (const name of [m._global.close, m._global.show])
+          await expect(button(form, name)).toBeVisible()
       }
       assert.equal((await o.reads()).length, before)
 
-      // The epoch step: no epoch chosen says so, and the message follows the language.
-      await o.setLanguage('ja')
-      await button(body, JA._global.continue).click()
-      const epoch = (m) => field(m.StudyVisitForm.period, body)
-      await expect(epoch(JA)).toBeVisible()
-      await button(body, JA._global.continue).click()
-      await expect(epoch(JA)).toHaveAccessibleDescription(JA._errors.required)
-      for (const [language, m] of LANGUAGES) {
-        await o.setLanguage(language)
-        await expect(stepTitles(body)).toHaveText(steps(m))
-        await expect(epoch(m)).toHaveAccessibleDescription(m._errors.required)
-      }
-      // The epochs as read; the basic epoch is not offered for a scheduled visit. (Escape would ask to cancel
-      // the whole form, so the menu closes by choosing.)
-      await epoch(EN)
+      // The details: words, the epochs as read, and a description typed and kept with the focus.
+      await button(form, EN._global.show).click()
+      const description = (m) => field(m.StudyVisitForm.visit_description, form)
+      await expect(description(EN)).toBeVisible()
+      await field(EN.StudyVisitForm.study_epoch, form)
         .locator(
           'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " v-field ")][1]'
         )
         .click()
       const epochs = page.locator('.v-overlay--active .v-list-item')
-      await expect(epochs).toHaveText(['Screening', 'Treatment <1>'])
+      await expect(epochs).toHaveText(['Screening', 'Treatment <1>', 'Basic'])
       await epochs.filter({ hasText: exactly('Screening') }).click()
-      await button(body, EN._global.continue).click()
-
-      // The details step: words, the existing visits of the epoch and the values as read.
-      await o.setLanguage('ja')
-      const step = activeStep(body)
-      const subclasses = (m) =>
-        step.getByRole('radiogroup', {
-          name: m.StudyVisitForm.visit_sub_class,
-          exact: true,
-        })
-      await expect(
-        radio(subclasses(JA), JA.StudyVisitForm.single_visit)
-      ).toBeChecked()
-      await expect(
-        field(JA.StudyVisitForm.current_anchor_visit, step)
-      ).toHaveValue(GLOBAL_ANCHOR.visit_type_name)
-      const list = step.locator('.data-iterator .v-list-item')
-      await expect(list).toHaveText(existingVisits(JA))
-      await expect(list.locator('b')).toHaveCount(0)
-      const description = (m) => field(m.StudyVisitForm.visit_description, step)
-      await description(JA).fill('Screening <consent>')
-      await description(JA).focus()
+      await description(EN).fill('Screening <consent>')
+      await description(EN).focus()
       const detailsBefore = await o.settled()
-      const labels = (m) => [
-        m.StudyVisitForm.visit_type,
-        m.StudyVisitForm.contact_mode,
-        m.StudyVisitForm.current_anchor_visit,
-        m.StudyVisitForm.time_reference,
-        m.StudyVisitForm.time_unit_name,
-        m.StudyVisitForm.time_dist,
-        m.StudyVisitForm.visit_name,
-        m.StudyVisitForm.visit_short_name,
-        m.StudyVisitForm.visit_number,
-        m.StudyVisitForm.unique_visit_number,
-        m.StudyVisitForm.study_day_label,
-        m.StudyVisitForm.study_week_label,
-        m.StudyVisitForm.visit_win_min,
-        m.StudyVisitForm.visit_win_max,
-        m.StudyVisitForm.visit_win_unit,
-        m.StudyVisitForm.visit_description,
-        m.StudyVisitForm.epoch_allocation,
-        m.StudyVisitForm.visit_start_rule,
-        m.StudyVisitForm.visit_stop_rule,
-        m.StudyVisitForm.show_visit,
-      ]
-      for (const [language, m] of LANGUAGES) {
+      for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
         await o.setLanguage(language)
-        await expect(stepTitles(body)).toHaveText(steps(m))
+        for (const label of [
+          m.StudyVisitForm.visit_start_rule,
+          m.StudyVisitForm.visit_stop_rule,
+          m.StudyVisitForm.epoch_allocation,
+          m.StudyVisitForm.study_epoch,
+          m.StudyVisitForm.visit_description,
+        ])
+          await expect(field(label, form), label).toBeVisible()
         for (const text of [
-          m.StudyVisitForm.timing,
-          m.StudyVisitForm.visit_window,
-          m.StudyVisitForm.visit_details,
+          m.StudyVisitForm.show_visit_in_protocol,
+          m.StudyVisitForm.soa_milestone,
         ])
-          await expect(step.getByText(text, { exact: true })).toBeVisible()
-        await expect(
-          step.locator('.sub-title').filter({
-            hasText: m.StudyVisitForm.names_and_timing,
-          })
-        ).toContainText(m.StudyVisitForm.existing_visits)
-        for (const name of [
-          m.StudyVisitForm.single_visit,
-          m.StudyVisitForm.anchor_visit_in_group,
-          m.StudyVisitForm.additional_sub_visit,
-          m.StudyVisitForm.repeating_visit,
-        ])
-          await expect(radio(subclasses(m), name), name).toBeVisible()
-        for (const label of labels(m))
-          await expect(field(label, step), label).toBeAttached()
-        // The study has a global anchor visit: its type as read, and no anchor choice.
-        await expect(
-          field(m.StudyVisitForm.current_anchor_visit, step)
-        ).toHaveValue(GLOBAL_ANCHOR.visit_type_name)
-        await expect(field(m.StudyVisitForm.anchor_visit, step)).toHaveCount(0)
-        await expect(step.getByText('days', { exact: true })).toHaveCount(2)
-        // The window alert keeps its emphasis in both languages.
-        const alert = step.locator('.v-alert').filter({
-          has: page.locator('strong'),
-        })
-        await expect(alert.locator('strong')).toHaveCount(
-          (m.StudyVisitForm.visit_window_alert.match(/<strong>/g) || []).length
+          await expect(form.getByText(text, { exact: true }), text).toBeVisible()
+        await expect(shown(field(m.StudyVisitForm.study_epoch, form))).toHaveText(
+          'Screening'
         )
-        await expect(alert).toHaveText(
-          m.StudyVisitForm.visit_window_alert
-            .replace(/<\/?strong>/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-        )
-        await expect(list).toHaveText(existingVisits(m))
+        await expect(button(form, m._global.hide)).toBeVisible()
+        // The bar that saves or discards the changes, in the language shown.
+        for (const name of [m._global.save_changes, m._global.discard_changes])
+          await expect(button(page, name)).toBeVisible()
         await expect(description(m)).toHaveValue('Screening <consent>')
         assert.equal(await o.focused(), 'Screening <consent>')
-        for (const name of [m._global.previous, m._global.save])
-          await expect(button(body, name)).toBeVisible()
       }
       assert.equal((await o.reads()).length, detailsBefore)
       assert.deepEqual(await o.writes(), [])
       assert.deepEqual(await o.notices(), [])
 
-      // Save with the visit's type, contact mode, time reference and timing missing: each says so, in the
-      // language shown, and nothing is sent.
-      await button(body, EN._global.save).click()
+      // Save with the visit's type, contact mode and timing missing: each says so and nothing is sent.
+      await button(page, EN._global.save_changes).click()
       const required = (m) => [
-        field(m.StudyVisitForm.visit_type, step),
-        field(m.StudyVisitForm.contact_mode, step),
-        field(m.StudyVisitForm.time_reference, step),
-        field(m.StudyVisitForm.time_dist, step),
+        field(m.StudyVisitForm.visit_type, form),
+        field(m.StudyVisitForm.contact_mode, form),
+        field(m.StudyVisitForm.time_value, form),
       ]
       for (const input of required(EN))
         await expect(input).toHaveAccessibleDescription(EN._errors.required)
-      for (const [language, m] of LANGUAGES.slice(1)) {
-        await o.setLanguage(language)
-        for (const input of required(m))
-          await expect(input).toHaveAccessibleDescription(m._errors.required)
-      }
       assert.deepEqual(await o.writes(), [])
 
       // Saved in Japanese: the request as before (codes and values as read) and the notice in Japanese.
       await o.setLanguage('ja')
-      await choose(
-        field(JA.StudyVisitForm.visit_type, step),
-        'Screening & "check"'
-      )
-      await choose(
-        field(JA.StudyVisitForm.contact_mode, step),
-        'On Site <Visit>'
-      )
-      await choose(
-        field(JA.StudyVisitForm.time_reference, step),
-        'Baseline <B>'
-      )
-      await field(JA.StudyVisitForm.time_dist, step).fill('-14')
-      await field(JA.StudyVisitForm.time_dist, step).blur()
+      await choose(field(JA.StudyVisitForm.visit_type, form), 'Screening & "check"')
+      await choose(field(JA.StudyVisitForm.contact_mode, form), 'On Site <Visit>')
+      await choose(field(JA.StudyVisitForm.time_reference, form), 'Baseline <B>')
+      await choose(field(JA.StudyVisitForm.epoch_allocation, form), 'Current Visit')
+      await field(JA.StudyVisitForm.time_value, form).fill('-14')
+      await field(JA.StudyVisitForm.time_value, form).blur()
       await expect
         .poll(async () => (await o.reads()).includes('preview'))
         .toBe(true)
-      await expect(field(JA.StudyVisitForm.visit_name, step)).toHaveValue(
+      await expect(field(JA.StudyVisitForm.visit_name, form)).toHaveValue(
         PREVIEW.visit_name
       )
-      await button(body, JA._global.save).click()
+      await button(page, JA._global.save_changes).click()
       await expect.poll(async () => (await o.writes()).length).toBe(1)
       const [added] = await o.writes()
       assert.equal(added.name, 'addStudyVisit')
@@ -766,10 +717,26 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
       assert.equal(String(added.data.time_value), '-14')
       assert.equal(added.data.description, 'Screening <consent>')
       assert.equal(added.data.timing_mode, 'STANDARD')
+      // The server names and numbers a scheduled visit itself (2.12.0's epochs store leaves the names out).
+      assert.equal(added.data.visit_name, undefined)
       await expect
         .poll(() => o.notices())
         .toEqual([{ msg: JA.StudyVisitForm.add_success }])
       assert.deepEqual(await o.events(), ['close'])
+
+      // A message shown follows a language change: the timing emptied in Japanese, then read in English.
+      await field(JA.StudyVisitForm.time_value, form).fill('')
+      await field(JA.StudyVisitForm.time_value, form).blur()
+      await expect(
+        field(JA.StudyVisitForm.time_value, form)
+      ).toHaveAccessibleDescription(JA._errors.required)
+      for (const [language, m] of LANGUAGES) {
+        await o.setLanguage(language)
+        await expect(
+          field(m.StudyVisitForm.time_value, form)
+        ).toHaveAccessibleDescription(m._errors.required)
+      }
+      assert.equal((await o.writes()).length, 1)
       assert.deepEqual(o.errors, [])
       await page.close()
     }
@@ -778,32 +745,26 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
   await t.test(
     'add a manually dated visit: timing modes, the source timing and its messages',
     async () => {
+      // 2.12.0: a manually defined visit is a switch of the visit form, and its timing mode a choice under it.
       const o = await open('visitUntimed')
-      const { page, body, field, choose } = o
-      const classes = body.getByRole('radiogroup', {
-        name: JA.StudyVisitForm.visit_class,
-        exact: true,
-      })
-      await radio(classes, JA.StudyVisitForm.manually_defined_visit).check()
-      const mode = (m) => field(m.StudyVisitForm.timing_mode, body)
+      const { page, field, choose } = o
+      const form = visitForm(page)
+      await form.locator('[data-cy="manually-defined-visit-switch"] input').check()
+      const mode = (m) => field(m.StudyVisitForm.timing_mode, form)
       await choose(mode(JA), JA.StudyVisitForm.timing_untimed)
       const before = await o.settled()
       for (const [language, m] of LANGUAGES) {
         await o.setLanguage(language)
-        await expect(
-          mode(m).locator('xpath=ancestor::div[contains(@class, "v-field")][1]')
-        ).toContainText(m.StudyVisitForm.timing_untimed)
+        await expect(shown(mode(m))).toHaveText(m.StudyVisitForm.timing_untimed)
       }
       assert.equal((await o.reads()).length, before)
-      await button(body, EN._global.continue).click()
-      await choose(field(EN.StudyVisitForm.period, body), 'Screening')
-      await button(body, EN._global.continue).click()
       // No global anchor yet: a manually dated visit does not need one, so no warning.
-      const step = activeStep(body)
-      const kind = (m) => field(m.StudyVisitForm.untimed_kind, step)
+      await expect(form.locator('.v-alert')).toHaveText(
+        EN.StudyVisitForm.untimed_help
+      )
+      const kind = (m) => field(m.StudyVisitForm.untimed_kind, form)
       await choose(kind(EN), EN.StudyVisitForm.untimed_kind_calendar_repeat)
-      const interval = (m) =>
-        field(m.StudyVisitForm.untimed_interval_months, step)
+      const interval = (m) => field(m.StudyVisitForm.untimed_interval_months, form)
       await interval(EN).fill('0')
       await interval(EN).blur()
       await expect(interval(EN)).toHaveAccessibleDescription(
@@ -813,30 +774,24 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
       const stepBefore = await o.settled()
       for (const [language, m] of LANGUAGES.slice(1).concat([['ja', JA]])) {
         await o.setLanguage(language)
-        await expect(stepTitles(body)).toHaveText(steps(m))
-        for (const text of [
-          m.StudyVisitForm.untimed_help,
-          m.StudyVisitForm.untimed_identity_hint,
-        ])
-          await expect(step.getByText(text, { exact: true })).toBeVisible()
         await expect(
-          field(m.StudyVisitForm.contact_mode, step)
-        ).toHaveAccessibleDescription(
+          form.getByText(m.StudyVisitForm.untimed_help, { exact: true })
+        ).toBeVisible()
+        await expect(field(m.StudyVisitForm.contact_mode, form)).toHaveAttribute(
+          'placeholder',
           m.StudyVisitForm.untimed_contact_unspecified
         )
-        await expect(
-          kind(m).locator('xpath=ancestor::div[contains(@class, "v-field")][1]')
-        ).toContainText(m.StudyVisitForm.untimed_kind_calendar_repeat)
+        await expect(shown(kind(m))).toHaveText(
+          m.StudyVisitForm.untimed_kind_calendar_repeat
+        )
         for (const label of [
           m.StudyVisitForm.untimed_anchor,
           m.StudyVisitForm.untimed_first_occurrence,
           m.StudyVisitForm.untimed_last_occurrence,
+          m.StudyVisitForm.visit_number,
         ])
-          await expect(field(label, step), label).toBeVisible()
-        // The message shown is worded again in the new language; the typed value and focus stay.
-        await expect(interval(m)).toHaveAccessibleDescription(
-          m.StudyVisitForm.untimed_positive_integer
-        )
+          await expect(field(label, form), label).toBeVisible()
+        // The typed value and focus stay.
         await expect(interval(m)).toHaveValue('0')
         assert.equal(await o.focused(), '0')
       }
@@ -844,7 +799,7 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
       assert.deepEqual(await o.writes(), [])
       assert.deepEqual(await o.notices(), [])
       // The source events offered are the study's visits as read.
-      await field(JA.StudyVisitForm.untimed_anchor, step)
+      await field(JA.StudyVisitForm.untimed_anchor, form)
         .locator(
           'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " v-field ")][1]'
         )
@@ -852,6 +807,14 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
       await expect(page.locator('.v-overlay--active .v-list-item')).toHaveText(
         VISITS.map((v) => v.visit_name)
       )
+      await page.keyboard.press('Escape')
+      // The message shown is worded again in the new language.
+      for (const [language, m] of LANGUAGES) {
+        await o.setLanguage(language)
+        await expect(interval(m)).toHaveAccessibleDescription(
+          m.StudyVisitForm.untimed_positive_integer
+        )
+      }
       assert.deepEqual(o.errors, [])
       await page.close()
     }
@@ -860,29 +823,52 @@ test('the study visit, duplicate, disease milestone and visit group forms read i
   await t.test(
     'edit a visit: the title with the names as read, and a global anchor warning-free step',
     async () => {
+      // 2.12.0 edits a visit in the same form, opened from its box on the time line with the visit as read; the
+      // names as read stand in its naming fields (the old dialog title is gone).
       const o = await open('visitEdit')
-      const { page, body } = o
-      const title = (m) =>
-        fill(m.StudyVisitForm.edit_title, {
-          visit_name: VISIT_NAME,
-          visit_short_name: 'V1',
-        })
-      await expect(body.locator('.dialog-title')).toHaveText(title(JA))
-      await expect(body.locator('.dialog-title b')).toHaveCount(0)
+      const { page, field } = o
+      const form = visitForm(page)
+      await expect(field(JA.StudyVisitForm.visit_name, form)).toHaveValue(
+        VISIT_NAME
+      )
+      assert.equal(await form.locator('b').count(), 0)
       const before = await o.settled()
-      assert.ok((await o.reads()).includes('visit:' + VISITS[0].uid))
       for (const [language, m] of LANGUAGES) {
         await o.setLanguage(language)
-        await expect(body.locator('.dialog-title')).toHaveText(title(m))
-        await expect(stepTitles(body)).toHaveText(steps(m))
+        await expect(form.locator('.section-title')).toHaveText(
+          m.StudyVisitForm.timing
+        )
+        await expect(form.locator('.subsection-title')).toHaveText(
+          sections(m)
+        )
+        await expect(field(m.StudyVisitForm.visit_name, form)).toHaveValue(
+          VISIT_NAME
+        )
+        await expect(field(m.StudyVisitForm.visit_short_name, form)).toHaveValue(
+          'V1'
+        )
+        await expect(shown(field(m.StudyVisitForm.visit_type, form))).toHaveText(
+          'Screening & "check"'
+        )
+        await expect(shown(field(m.StudyVisitForm.contact_mode, form))).toHaveText(
+          'On Site <Visit>'
+        )
         await expect(
-          radio(
-            body.getByRole('radiogroup', {
-              name: m.StudyVisitForm.visit_class,
-            }),
-            m.StudyVisitForm.scheduled_visit
-          )
-        ).toBeChecked()
+          shown(field(m.StudyVisitForm.time_reference, form))
+        ).toHaveText('Baseline <B>')
+        await expect(field(m.StudyVisitForm.time_value, form)).toHaveValue('-14')
+        await expect(field(m.StudyVisitForm.study_day_label, form)).toHaveValue(
+          'Day -14'
+        )
+        // A scheduled visit, not the global anchor: its switch is off and, with another anchor, locked; no warning
+        // and nothing to save.
+        await expect(
+          form.locator('[data-cy="manually-defined-visit-switch"] input')
+        ).not.toBeChecked()
+        await expect(globalAnchor(form)).not.toBeChecked()
+        await expect(globalAnchor(form)).toBeDisabled()
+        await expect(form.locator('.v-alert')).toHaveCount(0)
+        await expect(button(page, m._global.save_changes)).toHaveCount(0)
       }
       assert.equal((await o.reads()).length, before)
       assert.deepEqual(await o.writes(), [])

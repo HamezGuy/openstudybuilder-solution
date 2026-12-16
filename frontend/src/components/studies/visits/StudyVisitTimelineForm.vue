@@ -608,6 +608,7 @@ import { useStudiesGeneralStore } from '@/stores/studies-general'
 import StudyVisitUntimedTiming from '../StudyVisitUntimedTiming.vue'
 import { isUntimedVisit, prepareVisitTimingPayload } from '@/utils/visitTiming'
 import StudyVisitUnsavedBar from './StudyVisitUnsavedBar.vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 const { t } = useI18n()
 const notificationHub = inject('notificationHub', null)
@@ -633,6 +634,8 @@ const props = defineProps({
 const emit = defineEmits(['close', 'refresh'])
 
 const observer = ref(null)
+// A validation message on screen follows a language change.
+useValidationLanguage(() => observer.value)
 const confirmRef = ref(null)
 const showDetails = ref(false)
 const saving = ref(false)

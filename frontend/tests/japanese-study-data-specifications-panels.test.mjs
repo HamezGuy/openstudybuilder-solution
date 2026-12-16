@@ -249,6 +249,7 @@ const TERMS = {
 }
 // The operational SoA as the flowchart endpoint returns it: four header rows (the epoch row also carries the
 // server's topic code and ADaM parameter code titles), a SoA group, a group, a subgroup, an activity and its instance.
+// Each data row refers to its study item, as the endpoint sends it; the screen keeps each row's open state by it.
 const text = (value, style, refs) => ({ text: value, style, refs })
 const OPERATIONAL = {
   num_header_rows: 4,
@@ -289,12 +290,22 @@ const OPERATIONAL = {
         text('0'),
       ],
     },
-    { cells: [text('PINE <soa>', 'soaGroup')] },
-    { cells: [text('Laboratory <grp>', 'group')] },
-    { cells: [text('Chemistry <sub>', 'subGroup')] },
+    { cells: [text('PINE <soa>', 'soaGroup', [{ uid: 'StudySoAGroup_1' }])] },
     {
       cells: [
-        text('HbA1c <lab>', 'activity'),
+        text('Laboratory <grp>', 'group', [{ uid: 'StudyActivityGroup_1' }]),
+      ],
+    },
+    {
+      cells: [
+        text('Chemistry <sub>', 'subGroup', [
+          { uid: 'StudyActivitySubGroup_1' },
+        ]),
+      ],
+    },
+    {
+      cells: [
+        text('HbA1c <lab>', 'activity', [{ uid: 'StudyActivity_1' }]),
         text(''),
         text(''),
         text('X'),

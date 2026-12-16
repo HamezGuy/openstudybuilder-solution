@@ -96,50 +96,50 @@ const DOMAIN_TERMS = [
   },
 ]
 const AIC = {
-  domain: { uid: 'AIC_PINE_DOMAIN', name: 'domain', display_name: 'Domain' },
+  domain: { uid: 'AIC_PINE_DOMAIN', name: 'domain', label: 'Domain' },
   testName: {
     uid: 'AIC_PINE_TESTNAME',
     name: 'test_name',
-    display_name: 'Test <name>',
+    label: 'Test <name>',
   },
   testCode: {
     uid: 'AIC_PINE_TESTCODE',
     name: 'test_code',
-    display_name: 'Test code',
+    label: 'Test code',
   },
   unitDimension: {
     uid: 'AIC_PINE_UNITDIM',
     name: 'unit_dimension',
-    display_name: 'Unit <dimension>',
+    label: 'Unit <dimension>',
     is_adam_param_specific_enabled: true,
   },
   standardUnit: {
     uid: 'AIC_PINE_STDUNIT',
     name: 'standard_unit',
-    display_name: 'Standard unit',
+    label: 'Standard unit',
     is_adam_param_specific_enabled: true,
   },
   category: {
     uid: 'AIC_PINE_CAT',
     name: 'finding_category',
-    display_name: 'Category',
+    label: 'Category',
   },
   specimen: {
     uid: 'AIC_PINE_SPEC',
     name: 'specimen',
-    display_name: 'Specimen <type>',
+    label: 'Specimen <type>',
     is_adam_param_specific_enabled: true,
   },
   method: {
     uid: 'AIC_PINE_METHOD',
     name: 'method',
-    display_name: 'Method & "PINE"',
+    label: 'Method & "PINE"',
     is_additional_optional: true,
   },
   linked: {
     uid: 'AIC_PINE_LINKED',
     name: 'result_scale',
-    display_name: 'Result scale',
+    label: 'Result scale',
     is_default_linked: true,
   },
 }
@@ -1026,7 +1026,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
       const dimension = (m) =>
         field(
           m.ActivityInstanceForm.value,
-          card(AIC.unitDimension.display_name)
+          card(AIC.unitDimension.label)
         )
       await choose(dimension(JA), 'Concentration')
       const weight = (m) => field(m.ActivityInstanceForm.molecular_weight, step)
@@ -1052,10 +1052,10 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
         ).toBeVisible()
         // The activity item classes and the values as read; "Value" when the field has no label of its own.
         for (const name of [
-          AIC.testName.display_name,
-          AIC.testCode.display_name,
-          AIC.unitDimension.display_name,
-          AIC.standardUnit.display_name,
+          AIC.testName.label,
+          AIC.testCode.label,
+          AIC.unitDimension.label,
+          AIC.standardUnit.label,
         ])
           await expect(step.getByText(name, { exact: true })).toBeVisible()
         await expect(field(m.ActivityInstanceForm.value, step)).toHaveCount(2)
@@ -1084,7 +1084,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
       await choose(
         field(
           EN.ActivityInstanceForm.value,
-          card(AIC.standardUnit.display_name)
+          card(AIC.standardUnit.label)
         ),
         'mmol/mol'
       )
@@ -1187,7 +1187,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
         ).toBeVisible()
         await expect(
           shown(field(m.ActivityInstanceForm.activity_item_class, step))
-        ).toHaveText(AIC.linked.display_name)
+        ).toHaveText(AIC.linked.label)
         await expect(field(m._global.change_description, step)).toHaveCount(0)
         await expect(button(m._global.save)).toBeVisible()
       }
@@ -1394,10 +1394,10 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
       const card = (name) =>
         step.locator('.bg-nnBaseLight').filter({ hasText: name })
       const value = (m, name) => field(m.ActivityInstanceForm.value, card(name))
-      await expect(shown(value(JA, AIC.unitDimension.display_name))).toHaveText(
+      await expect(shown(value(JA, AIC.unitDimension.label))).toHaveText(
         'Concentration'
       )
-      await expect(shown(value(JA, AIC.standardUnit.display_name))).toHaveText(
+      await expect(shown(value(JA, AIC.standardUnit.label))).toHaveText(
         'mmol/mol'
       )
       await expect(
@@ -1452,7 +1452,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
       )
       for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
         await o.setLanguage(language)
-        await expect(shown(value(m, AIC.specimen.display_name))).toHaveText(
+        await expect(shown(value(m, AIC.specimen.label))).toHaveText(
           'Blood <whole>'
         )
         await expect(
@@ -1486,7 +1486,7 @@ test('the activity instance wizard and the linking dialogs read in Japanese and 
       for (const [language, m] of LANGUAGES) {
         await o.setLanguage(language)
         await expect(change(m)).toHaveAccessibleDescription(m._errors.required)
-        const method = card(AIC.method.display_name)
+        const method = card(AIC.method.label)
         await expect(
           shown(field(m.ActivityInstanceForm.codelist, method))
         ).toHaveText('Method <A>')

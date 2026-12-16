@@ -637,6 +637,12 @@ async function startServer(t) {
 }
 
 const table = (page) => page.locator('[data-cy="data-table"]').first()
+// The visits panel opens on its time line (2.12.0); its table is the other view, chosen in the panel's own toggle.
+const showTable = async (page, m = JA) => {
+  const toggle = page.locator('[data-cy="visit-view-type-toggle"]')
+  await toggle.getByRole('button', { name: m.StudyVisitTable.table_view, exact: true }).click()
+  await expect(page.locator('[data-cy="data-table"]').first()).toBeVisible()
+}
 // The table's own body (the reorder mode draws a second one).
 const body = (page) => table(page).locator('tbody.v-data-table__tbody')
 const rows = (page) => body(page).locator('tr')
@@ -724,8 +730,10 @@ async function chooseAction(page, m, label, index = 0) {
     .click()
 }
 
-// The visits table's columns, outside and inside edit mode.
+// The visits table's columns, outside and inside edit mode (2.12.0).
 const visitColumns = (m) => [
+  m.StudyVisitForm.visit_short_name,
+  m.StudyVisitForm.visit_name,
   m.StudyVisitForm.study_epoch,
   m.StudyVisitForm.visit_type,
   m.StudyVisitForm.soa_milestone,
@@ -733,15 +741,12 @@ const visitColumns = (m) => [
   m.StudyVisitForm.visit_sub_class,
   m.StudyVisitForm.time_reference,
   m.StudyVisitForm.repeating_frequency,
-  m.StudyVisitForm.visit_name,
   m.StudyVisitForm.anchor_visit_in_group,
   m.StudyVisitForm.visit_group,
   m.StudyVisitForm.global_anchor_visit,
   m.StudyVisitForm.contact_mode,
   m.StudyVisitForm.time_value,
-  m.StudyVisitForm.visit_number,
   m.StudyVisitForm.unique_visit_number,
-  m.StudyVisitForm.visit_short_name,
   m.StudyVisitForm.study_duration_days,
   m.StudyVisitForm.study_duration_weeks,
   m.StudyVisitForm.visit_window,
@@ -758,23 +763,27 @@ const visitColumns = (m) => [
   m.StudyVisitForm.modified_user,
 ]
 const editColumns = (m) => [
-  m.StudyVisitForm.study_epoch,
+  m.StudyVisitForm.visit_short_name,
+  m.StudyVisitForm.visit_name,
   m.StudyVisitForm.visit_type,
   m.StudyVisitForm.soa_milestone,
   m.StudyVisitForm.visit_class,
-  m.StudyVisitForm.visit_sub_class,
-  m.StudyVisitForm.time_reference,
-  m.StudyVisitForm.repeating_frequency,
-  m.StudyVisitForm.global_anchor_visit,
   m.StudyVisitForm.contact_mode,
+  m.StudyVisitForm.time_reference,
   m.StudyVisitForm.time_value,
-  m.StudyVisitForm.visit_name,
-  m.StudyVisitForm.visit_window,
-  m.StudyVisitForm.show_visit,
-  m.StudyVisitForm.visit_description,
-  m.StudyVisitForm.epoch_allocation,
+  m.StudyVisitForm.time_unit,
+  m.StudyVisitForm.study_day_label,
+  m.StudyVisitForm.study_week_label,
+  m.StudyVisitForm.visit_win_min,
+  m.StudyVisitForm.visit_win_max,
+  m.StudyVisitForm.visit_win_unit,
+  m.StudyVisitForm.unique_visit_number,
   m.StudyVisitForm.visit_start_rule,
   m.StudyVisitForm.visit_stop_rule,
+  m.StudyVisitForm.epoch_allocation,
+  m.StudyVisitForm.study_epoch,
+  m.StudyVisitForm.visit_description,
+  m.StudyVisitForm.show_visit,
 ]
 const untimedTiming = (m) =>
   fill(m.StudyVisitForm.untimed_relative_summary, {
@@ -798,71 +807,102 @@ test('the study visits, design matrix and disease milestones read in Japanese an
     'study visits: time line, columns, values as read, row actions and no new read on a language change',
     async () => {
       const context = await open('visits')
-      const { page, errors, setLanguage, reads, settled, charts } = context
+      const { page, errors, setLanguage, reads, settled } = context
+      // 2.12.0 opens the panel on its time line: the epochs, visit types and visits as read, one column a visit.
+      const timeline = page.locator('#visjs .visit-timeline')
+      await expect(timeline).toBeVisible()
+      const timelineRow = (name) =>
+        timeline.locator(`tr.${name}`).locator('th, td')
+      const valueRows = timeline.locator('tr.value-row')
+      const rowTexts = (row) =>
+        row
+          .locator('th, td')
+          .evaluateAll((cells) => cells.map((cell) => cell.textContent.trim()))
+      await expect(timeline.locator('.epoch-name')).toHaveText([
+        'Screening <S>',
+        'Treatment',
+        'Basic',
+      ])
+      await expect(timeline.locator('.type-name')).toHaveText([
+        'Screening & "check"',
+        'Treatment',
+        'Follow-up',
+        'Unscheduled',
+      ])
+      await expect(timeline.getByRole('button')).toHaveText([
+        'V1',
+        'V2',
+        'F15',
+        'UNS',
+      ])
+      assert.equal(await timeline.locator('b, i').count(), 0)
+      const before = await settled()
+
+      const expectTimeline = async (m) => {
+        await expectFrame(context, m, m.Sidebar.study.study_visits)
+        const toggle = page.locator('[data-cy="visit-view-type-toggle"]')
+        await expect(toggle.getByRole('button')).toHaveText([
+          m.StudyVisitTable.timeline_view,
+          m.StudyVisitTable.table_view,
+        ])
+        for (const name of [
+          m.StudyVisitTable.add_visit,
+          m.StudyVisitTable.settings,
+        ])
+          await expect(
+            page.getByRole('button', { name, exact: true })
+          ).toBeEnabled()
+        // Duplicate and delete act on a chosen visit: none is chosen yet.
+        for (const name of [m.StudyVisitTable.duplicate, m._global.delete])
+          await expect(
+            page.getByRole('button', { name, exact: true })
+          ).toBeDisabled()
+        await expect(timelineRow('type-row').first()).toHaveText(
+          m.StudyVisitForm.visit_type
+        )
+        // The day, week and window rows: their names in the language; the manual-date visit's timing worded from
+        // its source rule as read, and no numerical window for it.
+        assert.deepEqual(await rowTexts(valueRows.nth(0)), [
+          m.StudyVisitTable.study_day,
+          '-14',
+          '1',
+          untimedTiming(m),
+          '',
+        ])
+        assert.deepEqual(await rowTexts(valueRows.nth(1)), [
+          m.StudyVisitTable.study_week,
+          '-2',
+          '1',
+          '',
+          '',
+        ])
+        assert.deepEqual(await rowTexts(valueRows.nth(2)), [
+          m.StudyVisitForm.visit_window,
+          '±2D',
+          '±0D',
+          m.StudyVisitForm.untimed_unknown_window,
+          '',
+        ])
+      }
+      for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
+        await setLanguage(language)
+        await expectTimeline(m)
+      }
+      assert.equal((await reads()).length, before)
+
+      // The table view: columns, values as read and the row actions.
+      await setLanguage('ja')
+      await showTable(page)
       const link = page.getByRole('link', { name: VISIT_NAME, exact: true })
       await expect(link).toBeVisible()
       await expect(rows(page)).toHaveCount(4)
       assert.equal(await link.locator('b').count(), 0)
-
-      // Open the time line preview: its words, the time unit choice and the chart data as read.
-      const preview = page.locator('#visjs .v-expansion-panel-title')
-      await expect(preview).toHaveAccessibleName(
-        JA.StudyVisitTable.timeline_preview
-      )
-      await preview.click()
-      const bubble = page.locator('[data-chart="bubble"]')
-      await expect(bubble).toHaveAttribute(
-        'data-points',
-        `${VISIT_NAME}|Visit 2`
-      )
-      await expect(page.locator('[data-chart="bar"]')).toHaveAttribute(
-        'data-points',
-        'Screening|Treatment <1>'
-      )
-      const before = await settled()
-      const mounted = await charts()
+      const tableBefore = await settled()
 
       const expectWords = async (m) => {
         await expectFrame(context, m, m.Sidebar.study.study_visits)
-        await expect(page.locator('#visjs .text-headline-small')).toHaveText(
-          m.StudyVisitTable.title
-        )
-        await expect(preview).toHaveAttribute('aria-expanded', 'true')
-        await expect(
-          page.getByRole('button', { name: m.StudyVisitTable.timeline_preview })
-        ).toBeVisible()
-        await expect(
-          page.getByText(
-            fill(m.StudyVisitForm.untimed_timeline_note, { count: 1 }),
-            {
-              exact: true,
-            }
-          )
-        ).toBeVisible()
-        await expect(page.locator('#visjs label.v-label').first()).toHaveText(
-          m.StudyVisitTable.time_unit
-        )
-        const unit = page.getByRole('radiogroup', {
-          name: m.StudyVisitForm.time_unit,
-        })
-        await expect(
-          unit.getByRole('radio', { name: m._global.day, exact: true })
-        ).toBeChecked()
-        await expect(
-          unit.getByRole('radio', { name: m._global.week, exact: true })
-        ).not.toBeChecked()
-        // The axis name follows the language (the chart draws it from the options it is given).
-        await expect(bubble).toHaveAttribute(
-          'data-title',
-          m.StudyVisitTable.study_day
-        )
-        await expect(bubble).toHaveAttribute(
-          'data-label',
-          m.StudyVisitTable.study_day
-        )
         await expectHeaders(page, visitColumns(m))
         for (const name of [
-          m.StudyVisitTable.add_visit,
           m._global.edit_in_table,
           m.NNTableTooltips.history,
         ])
@@ -947,8 +987,8 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       }
 
       await expectWords(JA)
+      // 2.12.0 edits a visit in the time line or in the table's edit mode, so the row actions have no edit.
       await expectActions(page, JA, [
-        JA._global.edit,
         JA._global.delete,
         JA.StudyVisitTable.duplicate,
         JA._global.history,
@@ -957,7 +997,7 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       await expectActions(
         page,
         JA,
-        [JA._global.edit, JA._global.delete, JA._global.history],
+        [JA._global.delete, JA._global.history],
         1
       )
       // The tab's breadcrumb, in the language the tab opened in (breadcrumbs follow at the next navigation).
@@ -970,56 +1010,21 @@ test('the study visits, design matrix and disease milestones read in Japanese an
         await expectWords(m)
       }
       await expectActions(page, EN, [
-        EN._global.edit,
         EN._global.delete,
         EN.StudyVisitTable.duplicate,
         EN._global.history,
       ])
-      assert.equal((await reads()).length, before)
-      // The charts were not built again.
-      assert.deepEqual(await charts(), mounted)
-
-      // Choose weeks: the preference is sent and the visits are read again; the axis then names weeks.
-      await page
-        .getByRole('radio', { name: EN._global.week, exact: true })
-        .check()
-      await expect(bubble).toHaveAttribute(
-        'data-title',
-        EN.StudyVisitTable.study_week
-      )
-      const weekPreference = (await context.sent()).filter(
-        (entry) => entry.name === 'preferredTimeUnit'
-      )
-      assert.deepEqual(weekPreference, [
-        {
-          name: 'preferredTimeUnit',
-          data: { timeUnitUid: WEEK, protocolSoa: false },
-        },
-      ])
-      const afterWeek = await settled()
-      for (const [language, m] of [
-        ['ja', JA],
-        ['en', EN],
-      ]) {
-        await setLanguage(language)
-        await expect(bubble).toHaveAttribute(
-          'data-title',
-          m.StudyVisitTable.study_week
-        )
-        await expect(
-          page.getByRole('radio', { name: m._global.week, exact: true })
-        ).toBeChecked()
-      }
-      assert.equal((await reads()).length, afterWeek)
+      assert.equal((await reads()).length, tableBefore)
+      assert.deepEqual(await context.sent(), [])
       assert.deepEqual(errors, [])
       await page.close()
     }
   )
-
   await t.test(
     'study visits: edit in table keeps typed text and focus through a language change, then saves',
     async () => {
       const context = await open('visits')
+      await showTable(context.page)
       const { page, errors, setLanguage, reads, sent, notices, settled } =
         context
       await expect(rows(page)).toHaveCount(4)
@@ -1035,16 +1040,16 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       await expectHeaders(page, editColumns(EN))
       // Columns outside the edit set are hidden.
       await expect(
-        header(table(page), EN.StudyVisitForm.visit_number)
+        header(table(page), EN.StudyVisitForm.visit_sub_class)
       ).toHaveCount(0)
 
-      // Every field of a row in edit is named by its column (scheduled visits draw all of them).
+      // Every named field of a row in edit, by its column (2.12.0: timing fields on the two scheduled visits; the
+      // manual-date and unscheduled visits keep their timing as text).
       const fields = (m) => [
         ['combobox', m.StudyVisitForm.study_epoch, 4],
         ['combobox', m.StudyVisitForm.visit_class, 3],
-        ['combobox', m.StudyVisitForm.visit_sub_class, 3],
-        ['combobox', m.StudyVisitForm.repeating_frequency, 3],
         ['combobox', m.StudyVisitForm.contact_mode, 4],
+        ['combobox', m.StudyVisitForm.time_reference, 2],
         ['combobox', m.StudyVisitForm.epoch_allocation, 4],
         ['combobox', m.StudyVisitTable.visit_window_unit, 2],
         ['combobox', m.StudyVisitForm.time_unit, 2],
@@ -1072,19 +1077,20 @@ test('the study visits, design matrix and disease milestones read in Japanese an
           'placeholder',
           m.StudyVisitForm.untimed_contact_unspecified
         )
+        // The manual-date visit's timing stays worded from its source rule as read.
+        await expect(
+          rows(page)
+            .nth(2)
+            .getByRole('cell', { name: untimedTiming(m), exact: true })
+        ).toHaveCount(1)
       }
       await expectFields(EN)
 
-      // Type a new description for the first visit: the other rows are locked and the save buttons appear.
+      // Type a new description for the first visit: the bar that saves or discards the edits appears.
       const description = rows(page)
         .first()
         .getByRole('textbox', { name: EN.StudyVisitForm.visit_description })
       await description.fill('Revised <note> & "check"')
-      await expect(
-        rows(page)
-          .nth(1)
-          .getByRole('textbox', { name: EN.StudyVisitForm.visit_description })
-      ).toBeDisabled()
       await description.focus()
       const before = await settled()
       for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
@@ -1094,25 +1100,10 @@ test('the study visits, design matrix and disease milestones read in Japanese an
         await expect(
           page.getByRole('button', { name: m.StudyVisitTable.close_edit_mode })
         ).toBeVisible()
-        // The header's text buttons and the row's icon buttons, all named.
-        await expect(
-          page.getByRole('button', {
-            name: m.StudyVisitTable.save_visit,
-            exact: true,
-          })
-        ).toHaveCount(2)
-        await expect(
-          page.getByRole('button', {
-            name: m.StudyVisitTable.cancel_editing,
-            exact: true,
-          })
-        ).toHaveCount(2)
-        await expect(
-          rows(page).first().getByRole('button', {
-            name: m.StudyVisitTable.save_visit,
-            exact: true,
-          })
-        ).toBeVisible()
+        for (const name of [m._global.save_changes, m._global.discard_changes])
+          await expect(
+            page.getByRole('button', { name, exact: true })
+          ).toHaveCount(1)
         await expect(
           rows(page)
             .first()
@@ -1126,14 +1117,10 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       assert.equal((await reads()).length, before)
       assert.deepEqual(await sent(), [])
 
-      // Save the row in Japanese: the visit is sent as edited and the notice is worded in Japanese.
+      // Save in Japanese: the visit is sent as edited and the notice is worded in Japanese.
       await setLanguage('ja')
-      await rows(page)
-        .first()
-        .getByRole('button', {
-          name: JA.StudyVisitTable.save_visit,
-          exact: true,
-        })
+      await page
+        .getByRole('button', { name: JA._global.save_changes, exact: true })
         .click()
       await expect.poll(async () => (await sent()).length).toBe(1)
       const [update] = await sent()
@@ -1164,6 +1151,7 @@ test('the study visits, design matrix and disease milestones read in Japanese an
     "study visits: a visit's history and the visits history follow a language change",
     async () => {
       const context = await open('visits')
+      await showTable(context.page)
       const { page, errors, setLanguage, reads, settled } = context
       await expect(rows(page)).toHaveCount(4)
       await settled()
@@ -1236,32 +1224,41 @@ test('the study visits, design matrix and disease milestones read in Japanese an
   await t.test(
     'study visits: an account that cannot write, a locked version and a study without visits',
     async () => {
-      // Read only: the add and edit buttons are disabled; the writing row actions are listed but disabled.
+      // The time line's buttons that change visits; the table's own are checked in each case below.
+      const timelineChanges = (m) => [
+        m.StudyVisitTable.add_visit,
+        m.StudyVisitTable.duplicate,
+        m._global.delete,
+      ]
+      // Read only: the add, duplicate, delete and edit buttons are disabled; the writing row actions are listed but
+      // disabled.
       {
         const context = await open('readOnlyVisits')
         const { page, errors, setLanguage } = context
+        await expect(page.locator('#visjs .visit-timeline')).toBeVisible()
+        for (const [language, m] of LANGUAGES) {
+          await setLanguage(language)
+          await expectFrame(context, m, m.Sidebar.study.study_visits)
+          for (const name of timelineChanges(m))
+            await expect(
+              page.getByRole('button', { name, exact: true })
+            ).toBeDisabled()
+        }
+        await showTable(page, EN)
         await expect(rows(page)).toHaveCount(4)
         for (const [language, m] of LANGUAGES) {
           await setLanguage(language)
           await expectFrame(context, m, m.Sidebar.study.study_visits)
-          for (const name of [
-            m.StudyVisitTable.add_visit,
-            m._global.edit_in_table,
-          ])
-            await expect(
-              page.getByRole('button', { name, exact: true })
-            ).toBeDisabled()
+          await expect(
+            page.getByRole('button', { name: m._global.edit_in_table, exact: true })
+          ).toBeDisabled()
           await page
             .getByRole('button', { name: m._global.actions, exact: true })
             .first()
             .click()
           const items = page.locator('.v-overlay--active .v-list-item')
-          await expect(items).toHaveCount(4)
-          for (const label of [
-            m._global.edit,
-            m._global.delete,
-            m.StudyVisitTable.duplicate,
-          ])
+          await expect(items).toHaveCount(3)
+          for (const label of [m._global.delete, m.StudyVisitTable.duplicate])
             await expect(items.filter({ hasText: exactly(label) })).toHaveClass(
               /v-list-item--disabled/
             )
@@ -1279,6 +1276,15 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       {
         const context = await open('lockedVisits')
         const { page, errors, setLanguage } = context
+        await expect(page.locator('#visjs .visit-timeline')).toBeVisible()
+        for (const [language, m] of LANGUAGES) {
+          await setLanguage(language)
+          for (const name of timelineChanges(m))
+            await expect(
+              page.getByRole('button', { name, exact: true })
+            ).toBeDisabled()
+        }
+        await showTable(page, EN)
         await expect(rows(page)).toHaveCount(4)
         for (const [language, m] of LANGUAGES) {
           await setLanguage(language)
@@ -1286,13 +1292,9 @@ test('the study visits, design matrix and disease milestones read in Japanese an
           await expect(
             page.getByRole('button', { name: m._global.actions })
           ).toHaveCount(0)
-          for (const name of [
-            m.StudyVisitTable.add_visit,
-            m._global.edit_in_table,
-          ])
-            await expect(
-              page.getByRole('button', { name, exact: true })
-            ).toBeDisabled()
+          await expect(
+            page.getByRole('button', { name: m._global.edit_in_table, exact: true })
+          ).toBeDisabled()
         }
         assert.deepEqual(errors, [])
         await page.close()
@@ -1301,19 +1303,31 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       {
         const context = await open('emptyVisits')
         const { page, errors, setLanguage, reads, settled } = context
-        await expect(body(page)).toHaveText(JA.NNTable.no_data)
-        await page
-          .getByRole('button', { name: JA.StudyVisitTable.timeline_preview })
-          .click()
+        const empty = page.locator('#visjs .v-empty-state')
+        await expect(empty).toBeVisible()
         const before = await settled()
         for (const [language, m] of LANGUAGES) {
           await setLanguage(language)
-          await expect(body(page)).toHaveText(m.NNTable.no_data)
+          await expect(empty).toContainText(m.StudyVisitForm.no_visits_title)
+          await expect(empty).toContainText(m.StudyVisitForm.no_visits_text)
           await expect(
-            page.locator('#visjs').getByText(m.StudyVisitForm.no_data, {
+            empty.getByRole('button', {
+              name: m.StudyVisitTable.add_visit,
               exact: true,
             })
-          ).toBeVisible()
+          ).toBeEnabled()
+        }
+        assert.equal((await reads()).length, before)
+        await setLanguage('ja')
+        await showTable(page)
+        await expect(body(page)).toHaveText(JA.NNTable.no_data)
+        await page
+          .getByRole('button', { name: JA._global.edit_in_table, exact: true })
+          .click()
+        const tableBefore = await settled()
+        for (const [language, m] of LANGUAGES) {
+          await setLanguage(language)
+          await expect(body(page)).toHaveText(m.NNTable.no_data)
           await page
             .getByRole('button', {
               name: m.StudyVisitTable.add_visit,
@@ -1330,7 +1344,7 @@ test('the study visits, design matrix and disease milestones read in Japanese an
             0
           )
         }
-        assert.equal((await reads()).length, before)
+        assert.equal((await reads()).length, tableBefore)
         assert.deepEqual(errors, [])
         await page.close()
       }
@@ -1443,21 +1457,21 @@ test('the study visits, design matrix and disease milestones read in Japanese an
           name: m.ElementDropdownList.element,
         })
       await expect(elements(EN)).toHaveCount(4)
+      const rules = (m) =>
+        table(page).getByRole('textbox', {
+          name: m.ElementDropdownList.transition_rule,
+          exact: true,
+        })
+      // The values of the rule boxes, in table order.
+      const ruleValues = (m) =>
+        expect.poll(() => rules(m).evaluateAll((boxes) => boxes.map((b) => b.value)))
       const before = await settled()
       for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
         await setLanguage(language)
         await expect(elements(m)).toHaveCount(4)
-        // A cell with an element offers its transition rule: one already has a rule, two do not.
-        await expect(
-          table(page).getByRole('button', {
-            name: m.ElementDropdownList.edit_transition_rule,
-          })
-        ).toHaveCount(1)
-        await expect(
-          table(page).getByRole('button', {
-            name: m.ElementDropdownList.add_transition_rule,
-          })
-        ).toHaveCount(2)
+        // Each cell with an element has its transition rule box (2.12.0 edits the rule in the cell): one with
+        // the rule as read, two empty.
+        await ruleValues(m).toEqual(['After <consent>', '', ''])
         await expect(
           page.getByRole('button', { name: m._global.save, exact: true })
         ).toBeVisible()
@@ -1467,60 +1481,26 @@ test('the study visits, design matrix and disease milestones read in Japanese an
       }
       assert.equal((await reads()).length, before)
 
-      // The first cell without a rule: its menu, then its dialog.
-      await table(page)
-        .getByRole('button', {
-          name: EN.ElementDropdownList.add_transition_rule,
-        })
-        .first()
-        .hover()
-      const menu = page.locator('.v-overlay--active .v-card').last()
-      await expect(menu).toContainText(
-        EN.ElementDropdownList.no_transition_rule
-      )
-      await expect(menu).toContainText(
-        EN.ElementDropdownList.transition_rule_form_title
-      )
-      await menu
-        .getByRole('button', { name: EN._global.add, exact: true })
-        .click()
-      const form = page.locator('[data-cy="form-body"]')
-      await expect(form).toBeVisible()
-      const rule = (m) =>
-        form.getByRole('textbox', { name: m.DesignMatrix.transition_rule })
-      await rule(EN).fill('x'.repeat(201))
-      await expect(messages(form)).toHaveText(
-        fill(EN._errors.max_length_reached, { length: 200 })
-      )
+      // The first cell without a rule: the rule typed there, with the focus, stays through a language change.
+      const rule = (m) => rules(m).nth(1)
+      await rule(EN).fill('After <run-in> & "check"')
       await rule(EN).focus()
       for (const [language, m] of [['ja', JA], ...LANGUAGES]) {
         await setLanguage(language)
-        await expect(form.locator('.dialog-title')).toHaveText(
-          m.ElementDropdownList.transition_rule_form_title
-        )
-        await expect(rule(m)).toHaveValue('x'.repeat(201))
-        await expect(messages(form)).toHaveText(
-          fill(m._errors.max_length_reached, { length: 200 })
-        )
-        await expect(
-          form.getByRole('button', { name: m._global.accept })
-        ).toBeVisible()
+        await expect(rule(m)).toHaveValue('After <run-in> & "check"')
+        await ruleValues(m).toEqual([
+          'After <consent>',
+          'After <run-in> & "check"',
+          '',
+        ])
+        // A rule holds at most 200 characters, as the server allows.
+        await expect(rule(m)).toHaveAttribute('maxlength', '200')
         assert.equal(
-          await page.evaluate(() => document.activeElement?.value?.length),
-          201
+          await page.evaluate(() => document.activeElement?.value),
+          'After <run-in> & "check"'
         )
       }
-      // A rule within the limit, accepted in Japanese.
       await setLanguage('ja')
-      await rule(JA).fill('After <run-in> & "check"')
-      await expect(messages(form)).toHaveCount(0)
-      await form.getByRole('button', { name: JA._global.accept }).click()
-      await expect(form).toBeHidden()
-      await expect(
-        table(page).getByRole('button', {
-          name: JA.ElementDropdownList.edit_transition_rule,
-        })
-      ).toHaveCount(2)
       assert.equal((await reads()).length, before)
       assert.deepEqual(await sent(), [])
 

@@ -79,6 +79,7 @@ const PANELS = [
   'components/studies/InterventionOverview.vue',
   'components/studies/StudyStructureOverview.vue',
   'components/studies/StudyPopulationSummary.vue',
+  'components/studies/StudyDesignPopulationTable.vue',
   'components/studies/ProtocolElementsObjectiveTable.vue',
   'components/studies/ProtocolElementsStudyPopulationSummary.vue',
   'components/studies/ProtocolElementsStudyDesign.vue',
@@ -89,10 +90,12 @@ const PANELS = [
   'components/studies/RegistryIdentifiersSummary.vue',
   'components/studies/EligibilityCriteriaTable.vue',
   'components/studies/StudyActivityInstancesTable.vue',
+  'components/studies/StudyAuxiliaryDeviceTable.vue',
   'components/studies/OperationalSoa.vue',
   'components/studies/StudyTypeSummary.vue',
   'components/studies/InterventionTypeSummary.vue',
   'components/studies/OtherStudyAttributesTable.vue',
+  'components/studies/StudyAgeRulesSummary.vue',
   'components/studies/ObjectiveTable.vue',
   'components/studies/EndpointTable.vue',
   'components/layout/UnderConstruction.vue',
@@ -189,6 +192,7 @@ const FRAMES = {
       m.Sidebar.study.study_type,
       m.Sidebar.study.study_attributes,
       m.Sidebar.study.other_study_attributes,
+      m.Sidebar.study.age_rules,
     ],
     panel: 'InterventionTypeSummary',
   },
@@ -319,7 +323,15 @@ async function startServer(t) {
       export default {
         getTermsByCodelist: (name) => read('terms:' + name, { items: ${JSON.stringify(CRITERIA_TYPES)} }),
       }`,
+    // The protocol elements frame reads the study's visits for its SoA tab.
+    '@/api/studyEpochs': `${io}
+      export default {
+        getStudyVisits: (uid, params) => read('visits:' + uid + ':' + JSON.stringify(params), { items: [] }),
+      }`,
     '@/api/repository': 'export default {}',
+    // The data specifications frame shows its auxiliary devices section behind a feature flag; none is switched on.
+    '@/stores/feature-flags':
+      'export const useFeatureFlagsStore = () => ({ getFeatureFlag: () => false })',
     // The shell's store: no side bar, so a frame draws its own section picker; breadcrumbs are recorded.
     '@/stores/app': `
       import { reactive } from 'vue'

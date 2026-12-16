@@ -294,6 +294,9 @@ async function startServer(t) {
         getStudyCriteriaWithType: (uid, type, params) =>
           read('criteria:' + type.sponsor_preferred_name_sentence_case,
             { items: ${JSON.stringify(CRITERIA)}, total: 4 }),
+        // The criteria table reads the study's design populations it offers to each criterion.
+        getStudyDesignPopulations: (uid, params) =>
+          read('populations:' + JSON.stringify(params), { items: [], total: 0 }),
         getStudyCriteriaAuditTrail: (uid, criteria) =>
           read('criteriaAudit:' + criteria, ${JSON.stringify(criteriaAudit)}),
         getStudyCriteriaAllAuditTrail: (uid, type) => read('criteriaTypeAudit:' + type, []),
@@ -629,12 +632,16 @@ test('the Study Criteria page panel and its dialogs read in Japanese and English
           .filter({ visible: true })
       ).toBeVisible()
       const count = await o.settled()
-      // The edit dialog is mounted with the table and reads the parameter types it offers.
+      // The edit dialog is mounted with the table and reads the parameter types it offers; the table reads the
+      // study's design populations once.
       assert.deepEqual((await o.reads()).sort(), [
         'criteria:inclusion criteria <inc>',
         'parameterTypes',
+        'populations:{"page_size":0}',
         'trialPhases',
       ])
+      // The key criteria boxes are offered in the table's edit mode.
+      await page.locator('[data-cy="edit-study-criteria-in-table"]').click()
       const keyCriteria = (m, order) =>
         dataTable(page).getByRole('checkbox', {
           name: fill(m.EligibilityCriteriaTable.key_criteria_of, { order }),
@@ -837,6 +844,10 @@ test('the Study Criteria page panel and its dialogs read in Japanese and English
       await button(history, EN._global.close).click()
       await expect(history).toBeHidden()
 
+      // Reordering is offered once the table's edit mode is closed by its button, named in the reader's language.
+      await o.setLanguage('ja')
+      await button(page, JA._global.close_edit_mode).click()
+      await o.setLanguage('en')
       // Reordering: the rows drawn for dragging word their key criteria Yes/No in the reader's language.
       await page
         .getByRole('checkbox', {
@@ -849,7 +860,8 @@ test('the Study Criteria page panel and its dialogs read in Japanese and English
           [...document.querySelectorAll('tbody')]
             .filter((body) => body.offsetParent !== null)
             .flatMap((body) =>
-              [...body.rows].map((row) => row.cells[4]?.innerText.trim())
+              // After the order, the criterion, its guidance and its identifier.
+              [...body.rows].map((row) => row.cells[5]?.innerText.trim())
             )
         )
       await expect.poll(keyCells).toHaveLength(4)

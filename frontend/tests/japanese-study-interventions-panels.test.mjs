@@ -246,6 +246,10 @@ const TERMS = {
     { term_uid: 'CTTerm_qw', sponsor_preferred_name: 'Once weekly <qw>' },
   ],
 }
+const DOSE_UNITS = [
+  { uid: 'UnitDefinition_PINE_mg', name: 'mg' },
+  { uid: 'UnitDefinition_PINE_ug', name: 'ug <micro>' },
+]
 const audit = (row) => [
   {
     ...row,
@@ -502,6 +506,9 @@ async function startServer(t) {
       export default { getTermsByCodelist: (name) => read('terms:' + name, { items: terms[name] ?? [] }) }`,
     '@/api/columnData': `${io}
       export default { getHeaderData: (params) => read('header:' + params.field_name, { data: [] }) }`,
+    // The dosing form offers the units of the Dose Unit subset for a study specific dose.
+    '@/api/units': `${io}
+      export default { getBySubset: (subset) => read('units:' + subset, { items: ${JSON.stringify(DOSE_UNITS)} }) }`,
     '@/api/repository': 'export default {}',
     'write-excel-file/browser':
       'export default () => ({ toBlob: async () => new Blob() })',
@@ -1682,13 +1689,12 @@ test('the Study Interventions page panels and dialogs read in Japanese and Engli
       assert.equal((await o.reads()).length, compoundReads)
       await button(body, EN._global.continue).click()
 
-      // The dosing step: the sources, the dose value, the frequencies grouped under headers in the reader's
-      // language, the default composition (as the form builds it, sent as data) and typed text that stays.
-      const sources = (m) =>
-        [
-          m.StudyCompoundDosingForm.dose_value_source,
-          m.StudyCompoundDosingForm.dose_frequency_source,
-        ].map((name) => step().getByRole('radiogroup', { name, exact: true }))
+      // The dosing step: the dose value sources, the dose value, the frequencies grouped under headers in the
+      // reader's language, the default composition (as the form builds it, sent as data) and typed text that stays.
+      // Since OpenStudyBuilder 2.12.0 the dose value has three sources under a "Dose value" heading (its radio group
+      // carries no name of its own) and the frequency is chosen from the library only.
+      const valueSources = () =>
+        step().locator('[data-cy="dose-value-source"]').getByRole('radiogroup')
       await choose(
         field(EN.StudyCompoundDosingForm.dose_value, step()),
         '10 mg'
@@ -1720,34 +1726,31 @@ test('the Study Interventions page panels and dialogs read in Japanese and Engli
           .filter({ hasText: exactly('Twice daily') })
           .click()
       }
-      const [, frequencySource] = sources(EN)
-      await radio(
-        frequencySource,
-        EN.StudyCompoundDosingForm.dose_frequency_free_text
-      ).check()
-      const freeFrequency = (m) =>
-        field(m.StudyCompoundDosingForm.free_text_dose_frequency, step())
-      await freeFrequency(EN).fill('3 times a week <tw>')
-      await freeFrequency(EN).focus()
+      // The composition typed again as the form built it: the typed text and the focus stay.
+      const composition = (m) =>
+        field(m.StudyCompoundDosingForm.composition, step())
+      await composition(EN).fill('pinetide <inn> 100 mg')
+      await composition(EN).focus()
       const dosingReads = await o.settled()
       for (const [language, m] of LANGUAGES) {
         await o.setLanguage(language)
         const f = m.StudyCompoundDosingForm
         await expect(stepTitles(body)).toHaveText(steps(m))
-        const [valueSource, frequency] = sources(m)
         await expect(
-          radio(valueSource, f.dose_value_from_library)
+          radio(valueSources(), f.dose_value_from_library)
         ).toBeChecked()
         await expect(
-          radio(valueSource, f.dose_value_free_text)
+          radio(valueSources(), f.dose_value_study_specific_library_unit)
         ).not.toBeChecked()
-        await expect(radio(frequency, f.dose_frequency_free_text)).toBeChecked()
+        await expect(
+          radio(valueSources(), f.dose_value_study_specific_free_text)
+        ).not.toBeChecked()
         await expect(selected(field(f.dose_value, step()))).toHaveText('10 mg')
-        await expect(freeFrequency(m)).toHaveValue('3 times a week <tw>')
-        assert.equal(await o.focused(), '3 times a week <tw>')
-        await expect(field(f.composition, step())).toHaveValue(
-          'pinetide <inn> 100 mg'
+        await expect(selected(field(f.dose_frequency, step()))).toHaveText(
+          'Twice daily'
         )
+        await expect(composition(m)).toHaveValue('pinetide <inn> 100 mg')
+        assert.equal(await o.focused(), 'pinetide <inn> 100 mg')
         await expect(
           field(f.dose_collection_activity_instance, step())
         ).toBeVisible()
@@ -1772,8 +1775,8 @@ test('the Study Interventions page panels and dialogs read in Japanese and Engli
       assert.equal(added.data.study_compound_uid, 'StudyCompound_1')
       assert.equal(added.data.dose_value_uid, 'NumericValue_10')
       assert.equal(added.data.free_text_dose_value, null)
-      assert.equal(added.data.dose_frequency_uid, null)
-      assert.equal(added.data.free_text_dose_frequency, '3 times a week <tw>')
+      assert.equal(added.data.dose_frequency_uid, 'CTTerm_bid')
+      assert.equal(added.data.free_text_dose_frequency, null)
       assert.equal(added.data.composition, 'pinetide <inn> 100 mg')
       assert.equal(
         added.data.study_activity_instance_uid,
@@ -1815,11 +1818,12 @@ test('the Study Interventions page panels and dialogs read in Japanese and Engli
           f.step2_title,
           f.step3_title,
         ])
-        const valueSource = step.getByRole('radiogroup', {
-          name: f.dose_value_source,
-          exact: true,
-        })
-        await expect(radio(valueSource, f.dose_value_free_text)).toBeChecked()
+        const valueSource = step
+          .locator('[data-cy="dose-value-source"]')
+          .getByRole('radiogroup')
+        await expect(
+          radio(valueSource, f.dose_value_study_specific_free_text)
+        ).toBeChecked()
         await expect(free(m)).toHaveValue('2 tablets <ft>')
       }
       assert.equal((await o.reads()).length, before)

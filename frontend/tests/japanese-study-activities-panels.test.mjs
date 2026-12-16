@@ -9,9 +9,9 @@ import { createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { chromium, expect } from '@playwright/test'
 
-// PLAN-42: the panels of the Study Activities page: the detailed SoA (with its empty and reordering bodies, its
-// footnote mode and history), the protocol SoA, the SoA footnotes, the study activities list and the SoA settings
-// dialog. Rendered from the shipped English and Japanese catalogs with a synthetic PS-PINE-204 schedule and typed
+// PLAN-42: the panels of the Study Activities page: the detailed SoA (with its empty and reordering bodies and its
+// history), the protocol SoA, the study activities list and the SoA settings dialog. (2.12.0 removed the detailed
+// SoA footnote mode and the SoA footnotes table with its version update and history.) Rendered from the shipped English and Japanese catalogs with a synthetic PS-PINE-204 schedule and typed
 // doubles of the study, epochs, units and comments APIs. Values read from the server are drawn exactly as read and
 // escaped once; a language change rewords what is on screen from what was already read: no new read, nothing sent,
 // and typed text, choices, expanded rows, selections and modes stay.
@@ -432,6 +432,9 @@ async function startServer(t) {
     '@/api/activities': `${io}
       export default { getObject: (type, uid) => read('libraryActivity:' + uid, {}) }`,
     '@/api/footnotes': 'export default {}',
+    // The SoA footnote helpers import the terms API (for the SoA footnote type); a read is recorded.
+    '@/api/controlledTerminology/terms': `${io}
+      export default { getTermsByCodelist: (name) => read('terms:' + name, { items: [] }) }`,
     '@/utils/instances': 'export default {}',
     '@/stores/utils': 'export default {}',
     '@/utils/soaDownloads': `${io}
@@ -798,11 +801,12 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
       oldVersion: 'A',
       newVersion: 'B',
     }),
+    // The three messages the footnote table joined, as OpenStudyBuilder 2.11 worded them; 2.12.0 removed them.
     [
-      EN.StudyFootnoteTable.update_version_alert,
-      EN.StudyFootnoteTable.old_version,
+      'The underlying template has been updated',
+      'Old version:',
       'A',
-      EN.StudyFootnoteTable.new_version,
+      'New version:',
       'B',
     ].join('\n')
   )
@@ -816,9 +820,9 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
       await expect(soaTable(page, JA)).toBeVisible()
       await expect(soaRow(page, 'PINE <soa>')).toHaveCount(1)
       const count = await o.settled()
+      // The detailed SoA no longer reads the SoA footnotes (2.12.0 manages them in the protocol SoA).
       assert.deepEqual((await o.reads()).sort(), [
         'complexity',
-        'footnotes',
         'soa:detailed',
         'visits',
       ])
@@ -1079,7 +1083,7 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
   )
 
   await t.test(
-    'detailed SoA: the history dialog, the reordering mode and the footnote mode follow a language change',
+    'detailed SoA: the history dialog and the reordering mode follow a language change',
     async () => {
       const o = await open('soa')
       const { page } = o
@@ -1170,278 +1174,6 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
       await expect(card).toBeHidden()
       await expect.poll(async () => (await o.reads()).length).toBe(reads + 2)
 
-      // Footnote mode for a new footnote, from the footnotes table's add button.
-      await o.setLanguage('ja')
-      await button(page, JA.StudyFootnoteForm.add_title).click()
-      await expect(card).toBeVisible()
-      const now = await o.settled()
-      for (const [language, m] of LANGUAGES) {
-        await o.setLanguage(language)
-        await expect(card).toContainText(
-          m.StudyFootnoteEditForm.select_to_create_footnote_items.trim()
-        )
-        await expect(button(card, m._global.cancel)).toBeVisible()
-        await expect(button(card, m._global.continue)).toBeVisible()
-        await expect(
-          soaTable(page, m).getByRole('button', {
-            name: m.DetailedFlowchart.add_footnote,
-            exact: true,
-          })
-        ).not.toHaveCount(0)
-      }
-      // Pointing at the visit group warns, in the reading language, that each visit of the group is linked.
-      await o.setLanguage('ja')
-      await button(
-        soaTable(page, JA).locator('thead tr').nth(1).locator('th').last(),
-        JA.DetailedFlowchart.add_footnote
-      ).click()
-      await expect.poll(o.notices).toEqual([
-        {
-          msg: JA.DetailedFlowchart.footnote_added_to_visit_group,
-          type: 'warning',
-        },
-      ])
-      await button(card, JA._global.cancel).click()
-      await expect(card).toBeHidden()
-      await o.setLanguage('en')
-
-      // Footnote mode for a footnote already linked: its text is named as read and escaped once.
-      const footnotes = dataTable(page)
-      await openActions(
-        page,
-        footnotes.locator('tbody tr').filter({ hasText: 'Fasting' }),
-        EN
-      )
-      await menuItems(page)
-        .filter({ hasText: exactly(EN.StudyFootnoteTable.link_unlink) })
-        .click()
-      await expect(card).toBeVisible()
-      for (const [language, m] of LANGUAGES) {
-        await o.setLanguage(language)
-        await expect(card.locator('strong')).toHaveText(
-          exactly('Fasting <fast> required')
-        )
-        expect(await textOf(card.locator('.v-card-text div').last())).toBe(
-          await shownText(
-            page,
-            fill(m.StudyFootnoteEditForm.select_footnote_items, {
-              footnote: esc('Fasting <fast> required'),
-            })
-          )
-        )
-        await expect(
-          button(card, m.StudyFootnoteEditForm.save_linking)
-        ).toBeVisible()
-        // The hidden placeholder is already linked: it offers its removal.
-        await expect(
-          button(
-            soaRow(page, 'Glucose <req>'),
-            m.DetailedFlowchart.remove_footnote
-          )
-        ).toBeVisible()
-      }
-      assert.equal((await o.reads()).length, now)
-      await button(card, EN.StudyFootnoteEditForm.save_linking).click()
-      await expect
-        .poll(() => o.writes())
-        .toEqual([
-          {
-            name: 'updateStudyFootnote:StudySoAFootnote_1',
-            data: {
-              referenced_items: [
-                {
-                  item_uid: 'StudyActivity_2',
-                  item_name: 'Glucose <req>',
-                  item_type: 'StudyActivity',
-                  visible_in_protocol_soa: false,
-                },
-              ],
-            },
-          },
-        ])
-      await expect
-        .poll(async () => (await o.notices()).map((n) => n.msg))
-        .toEqual([
-          JA.DetailedFlowchart.footnote_added_to_visit_group,
-          EN.StudyFootnoteEditForm.update_success,
-        ])
-      assert.equal(await o.injected(), 0)
-      assert.deepEqual(o.errors, [])
-    }
-  )
-
-  await t.test(
-    'SoA footnotes: columns, warnings and row actions follow a language change; the prompts carry the texts as read',
-    async () => {
-      const o = await open('soa')
-      const { page } = o
-      const footnotes = dataTable(page)
-      await expect(footnotes.getByText('Window <win>')).toBeVisible()
-      const count = await o.settled()
-      for (const [language, m] of LANGUAGES) {
-        await o.setLanguage(language)
-        await expect(
-          page
-            .locator('.page-title')
-            .filter({ hasText: exactly(m.StudyFootnoteTable.footnotes) })
-        ).toBeVisible()
-        for (const title of [
-          m._global.order_short,
-          m.StudyFootnoteTable.footnote,
-          m.StudyFootnoteTable.covered_items,
-        ])
-          await expect(header(footnotes, title), title).toHaveCount(1)
-        assert.deepEqual(await column(page, m.StudyFootnoteTable.footnote), [
-          'Fasting <fast> required',
-          'Window <win>',
-          '[Visit] reminder',
-        ])
-        assert.deepEqual(
-          await column(page, m.StudyFootnoteTable.covered_items),
-          [
-            'Glucose <req>',
-            m.StudyFootnoteTable.not_linked_warning,
-            m.StudyFootnoteTable.not_linked_warning,
-          ]
-        )
-        await expect(
-          footnotes.getByRole('img', {
-            name: m.StudyFootnoteTable.hidden_activity_warning,
-            exact: true,
-          })
-        ).toHaveCount(1)
-        await expect(button(page, m.StudyFootnoteForm.add_title)).toBeVisible()
-        await openActions(
-          page,
-          footnotes.locator('tbody tr').filter({ hasText: 'Fasting' }),
-          m
-        )
-        await expect(menuItems(page)).toHaveText([
-          m._global.edit,
-          m.StudyFootnoteTable.link_unlink,
-          m.StudyFootnoteTable.update_footnote_version,
-          m.StudyFootnoteTable.remove,
-          m._global.history,
-        ])
-        await closeMenu(page)
-      }
-      assert.equal((await o.reads()).length, count)
-
-      // A newer version of the text: one message around both versions as read, escaped once, one per line.
-      await o.setLanguage('ja')
-      await openActions(
-        page,
-        footnotes.locator('tbody tr').filter({ hasText: 'Fasting' }),
-        JA
-      )
-      await menuItems(page)
-        .filter({
-          hasText: exactly(JA.StudyFootnoteTable.update_footnote_version),
-        })
-        .click()
-      const version = dialog(page)
-      await expect(version.locator('.dialogText')).toHaveText(
-        exactly(
-          fill(JA.StudyFootnoteTable.update_version_message, {
-            oldVersion: 'Fasting <fast> required',
-            newVersion: 'Fasting <fast> required overnight',
-          }).replace(/\n/g, '')
-        )
-      )
-      await expect(version.locator('.dialogText br')).toHaveCount(4)
-      await button(version, JA.StudyFootnoteTable.keep_old_version).click()
-      await expect
-        .poll(async () => (await o.writes()).map((w) => w.name))
-        .toEqual(['acceptStudyFootnoteVersion:StudySoAFootnote_1'])
-      await expect
-        .poll(async () => (await o.notices()).map((n) => n.msg))
-        .toEqual([JA.StudyFootnoteTable.footnote_version_accepted])
-
-      // Removing: the footnote's text as read inside the prompt's emphasis; a footnote without text is unnamed.
-      for (const [name, shown] of [
-        ['Window', 'Window <win>'],
-        ['[Visit]', null],
-      ]) {
-        for (const [language, m] of [
-          ['ja', JA],
-          ['en', EN],
-        ]) {
-          await o.setLanguage(language)
-          await openActions(
-            page,
-            footnotes.locator('tbody tr').filter({ hasText: name }),
-            m
-          )
-          await menuItems(page)
-            .filter({ hasText: exactly(m.StudyFootnoteTable.remove) })
-            .click()
-          const prompt = dialog(page)
-          await expect(prompt.locator('.v-card-title')).toHaveText(
-            exactly(m.StudyFootnoteTable.remove)
-          )
-          await expect(prompt.locator('.dialogText strong')).toHaveText(
-            exactly(shown ?? m.StudyFootnoteTable.unnamed_footnote)
-          )
-          expect(
-            await textOf(prompt.locator('.dialogText .text-body-large'))
-          ).toBe(
-            await shownText(
-              page,
-              fill(m.StudyFootnoteTable.confirm_delete, {
-                footnote: shown
-                  ? esc(shown)
-                  : m.StudyFootnoteTable.unnamed_footnote,
-              })
-            )
-          )
-          await button(prompt, m.StudyFootnoteTable.keep).click()
-          await expect(prompt).toBeHidden()
-        }
-      }
-
-      // A footnote's history: its title carries the uid as read and follows the language; a switch reads nothing.
-      await o.setLanguage('ja')
-      await openActions(
-        page,
-        footnotes.locator('tbody tr').filter({ hasText: 'Fasting' }),
-        JA
-      )
-      await menuItems(page)
-        .filter({ hasText: exactly(JA._global.history) })
-        .click()
-      const history = dialog(page)
-      const historyTitle = (m) =>
-        exactly(
-          fill(m.StudyFootnoteTable.study_footnote_history_title, {
-            studyFootnoteUid: 'StudySoAFootnote_1',
-          })
-        )
-      await expect(history.locator('.dialog-title')).toHaveText(
-        historyTitle(JA)
-      )
-      const historyReads = await o.reads()
-      assert.equal(
-        historyReads.filter((name) => name === 'footnoteAudit').length,
-        1
-      )
-      for (const [language, m] of LANGUAGES) {
-        await o.setLanguage(language)
-        await expect(history.locator('.dialog-title')).toHaveText(
-          historyTitle(m)
-        )
-        await expect(
-          header(history, m.StudyFootnoteTable.footnote),
-          m.StudyFootnoteTable.footnote
-        ).toHaveCount(1)
-      }
-      assert.equal((await o.reads()).length, historyReads.length)
-      await button(history, EN._global.close).click()
-      await expect(history).toBeHidden()
-
-      assert.deepEqual(
-        (await o.writes()).map((w) => w.name),
-        ['acceptStudyFootnoteVersion:StudySoAFootnote_1']
-      )
       assert.equal(await o.injected(), 0)
       assert.deepEqual(o.errors, [])
     }
@@ -1534,7 +1266,7 @@ test('the Study Activities page panels read in Japanese and English', async (t) 
 
       // The export menu offers the file formats by their names.
       await button(page, EN.DataTableExportButton.export).click()
-      await expect(menuItems(page)).toHaveText(['CSV', 'EXCEL', 'DOCX'])
+      await expect(menuItems(page)).toHaveText(['EXCEL', 'CSV', 'DOCX'])
       await menuItems(page)
         .filter({ hasText: exactly('DOCX') })
         .click()

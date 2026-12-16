@@ -91,13 +91,19 @@ test('the ODM viewer sends a stable latest version in English and Japanese and s
     },
     logLevel: 'error',
     appType: 'custom',
+    // The viewer collects export actions with import.meta.glob('@/extensions/...'); a glob resolves aliases only.
+    resolve: { alias: [{ find: /^@\/extensions\//, replacement: '/src/extensions/' }] },
     server: { host: '127.0.0.1', port: 0, hmr: false },
     plugins: [
       {
         name: 'odm-viewer-fixture',
         enforce: 'pre',
         resolveId(id, importer) {
-          if (id === '/fixture.js' || id === '@/api/crfs')
+          if (
+            id === '/fixture.js' ||
+            id === '@/api/crfs' ||
+            id === '@/stores/feature-flags'
+          )
             return '\0fixture:' + id
           if (id.startsWith('@/'))
             return this.resolve('/src/' + id.slice(2), importer, {
@@ -107,6 +113,9 @@ test('the ODM viewer sends a stable latest version in English and Japanese and s
         load(id) {
           if (id === '\0fixture:/fixture.js') return harness
           if (id === '\0fixture:@/api/crfs') return api
+          // Every feature flag on, as the viewer's export actions read them.
+          if (id === '\0fixture:@/stores/feature-flags')
+            return 'export const useFeatureFlagsStore = () => ({ getFeatureFlag: () => true })'
         },
         configureServer(s) {
           s.middlewares.use('/index.html', (_, res) => {

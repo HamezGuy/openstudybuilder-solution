@@ -564,11 +564,12 @@ function editStudyCriteria(studyCriteria) {
 async function deleteStudyCriteria(studyCriteria) {
   const options = { type: 'warning' }
   // Only strip placeholder brackets: literal ones of a template are raw text,
-  // those of an instance are HTML entities and survive the replacement
+  // those of an instance are HTML entities and survive the replacement. The prompt escapes the
+  // text once, so the plain text is used: the HTML form would show its markup as text.
   const criterion = studyCriteria.template
     ? templateParameters
         .splitTemplate(
-          studyCriteria.template.name,
+          studyCriteria.template.name_plain ?? studyCriteria.template.name,
           studyCriteria.template.parameters?.map((p) => p.name)
         )
         .map((part) => part.value)
