@@ -4,7 +4,7 @@
     data-cy="form-body"
     :title="
       $t('CodelistTermCreationForm.title', {
-        codelist: escapeHTMLHandler(props.codelistName),
+        codelist: props.codelistName ?? '',
       })
     "
     :steps="steps"
@@ -17,7 +17,10 @@
     <template #[`step.creation_mode`]>
       <v-row>
         <v-col>
-          <v-radio-group v-model="createNewTerm">
+          <v-radio-group
+            v-model="createNewTerm"
+            :aria-label="$t('CodelistTermCreationForm.creation_mode_label')"
+          >
             <v-radio
               data-cy="select-exitsing-term"
               :label="$t('CodelistTermCreationForm.select_mode')"
@@ -53,7 +56,9 @@
             @update:model-value="selectTerms"
           >
             <template #[`item.codelists.submission_value`]="{ item }">
-              <div v-html="submissionValuesDisplay(item)" />
+              <div v-for="value in submissionValues(item)" :key="value">
+                &#9679; {{ value }}
+              </div>
             </template>
           </NNTable>
         </v-col>
@@ -211,7 +216,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { VCombobox, VSelect } from 'vuetify/components'
 import { useI18n } from 'vue-i18n'
 import constants from '@/constants/libraries.js'
@@ -222,7 +227,6 @@ import StepperForm from '@/components/tools/StepperForm.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import NNTable from '@/components/tools/NNTable.vue'
 import filteringParameters from '@/utils/filteringParameters'
-import { escapeHTML } from '@/utils/sanitize'
 
 const { t } = useI18n()
 const notificationHub = inject('notificationHub')
@@ -291,24 +295,6 @@ function resolveDefaultLibraryName() {
   return constants.LIBRARY_SPONSOR
 }
 const selectedLibraryName = ref(resolveDefaultLibraryName())
-const alternateSteps = [
-  {
-    name: 'creation_mode',
-    title: t('CodelistTermCreationForm.creation_mode_label'),
-  },
-  {
-    name: 'names',
-    title: t('CodelistTermCreationForm.create_sponsor_name'),
-  },
-  {
-    name: 'attributes',
-    title: t('CodelistTermCreationForm.create_term_attributes'),
-  },
-  {
-    name: 'order_and_submval_new',
-    title: t('CodelistTermCreationForm.order_and_submval_label'),
-  },
-]
 const helpItems = [
   'CodelistTermCreationForm.sponsor_pref_name',
   'CodelistTermCreationForm.sponsor_sentence_case_name',
@@ -319,8 +305,44 @@ const helpItems = [
   'CodelistTermCreationForm.order',
 ]
 const selection = ref([])
-const steps = ref(getInitialSteps())
-const termHeaders = [
+// The steps of the chosen way to add a term, worded when drawn so they follow a language change (the current step
+// stays).
+const steps = computed(() =>
+  createNewTerm.value
+    ? [
+        {
+          name: 'creation_mode',
+          title: t('CodelistTermCreationForm.creation_mode_label'),
+        },
+        {
+          name: 'names',
+          title: t('CodelistTermCreationForm.create_sponsor_name'),
+        },
+        {
+          name: 'attributes',
+          title: t('CodelistTermCreationForm.create_term_attributes'),
+        },
+        {
+          name: 'order_and_submval_new',
+          title: t('CodelistTermCreationForm.order_and_submval_label'),
+        },
+      ]
+    : [
+        {
+          name: 'creation_mode',
+          title: t('CodelistTermCreationForm.creation_mode_label'),
+        },
+        {
+          name: 'select',
+          title: t('CodelistTermCreationForm.select_term_label'),
+        },
+        {
+          name: 'order_and_submval',
+          title: t('CodelistTermCreationForm.order_and_submval_label'),
+        },
+      ]
+)
+const termHeaders = computed(() => [
   {
     title: t('CodelistTermCreationForm.concept_id'),
     key: 'attributes.concept_id',
@@ -338,7 +360,7 @@ const termHeaders = [
     key: 'attributes.nci_preferred_name',
   },
   { title: t('_global.definition'), key: 'attributes.definition' },
-]
+])
 const terms = ref([])
 let timer = null
 const total = ref(0)
@@ -349,10 +371,6 @@ const attributesForm = ref()
 const orderAndSubmvalForm = ref()
 const pairedCodelist = ref(null)
 const confirm = ref()
-
-watch(createNewTerm, (value) => {
-  steps.value = value ? alternateSteps : getInitialSteps()
-})
 
 onMounted(() => {
   controlledTerminology.getPairedCodelists(props.codelistUid).then((resp) => {
@@ -368,23 +386,6 @@ function close() {
   selectedLibraryName.value = resolveDefaultLibraryName()
   stepper.value.reset()
 }
-function getInitialSteps() {
-  return [
-    {
-      name: 'creation_mode',
-      title: t('CodelistTermCreationForm.creation_mode_label'),
-    },
-    {
-      name: 'select',
-      title: t('CodelistTermCreationForm.select_term_label'),
-    },
-    {
-      name: 'order_and_submval',
-      title: t('CodelistTermCreationForm.order_and_submval_label'),
-    },
-  ]
-}
-
 function getSubmissionValueComponent(term) {
   if (term.library_name === constants.LIBRARY_SPONSOR && pairedCodelist.value) {
     return VCombobox
@@ -443,14 +444,15 @@ async function submit() {
       stepper.value.loading = false
     }
   } else {
-    if (!form.value.length) {
-      notificationHub.add({
-        msg: t('CodelistTermCreationForm.no_selection'),
-        type: 'error',
-      })
-      return
-    }
+    // The save button is busy until the terms are added, or until the form says why they cannot be.
     try {
+      if (!form.value.length) {
+        notificationHub.add({
+          msg: t('CodelistTermCreationForm.no_selection'),
+          type: 'error',
+        })
+        return
+      }
       const termsToAdd = form.value.map((term) => ({ ...term }))
       if (!(await confirmSubmissionValueReuse(termsToAdd))) {
         return
@@ -548,17 +550,10 @@ function selectTerms() {
     order: null,
   }))
 }
-function escapeHTMLHandler(html) {
-  return escapeHTML(html)
-}
-function submissionValuesDisplay(item) {
-  let display = ''
-  let values = new Set(
-    item.codelists.map((codelist) => codelist.submission_value)
-  )
-  values.forEach((element) => {
-    display += '&#9679; ' + element + '</br>'
-  })
-  return display
+// The term's submission values in its code lists, each once and as read (drawn as text, one per line).
+function submissionValues(item) {
+  return [
+    ...new Set(item.codelists.map((codelist) => codelist.submission_value)),
+  ]
 }
 </script>

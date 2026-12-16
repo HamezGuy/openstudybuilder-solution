@@ -3,7 +3,16 @@
     :codelist-names="codelistNames"
     :codelist-attributes="codelistAttributes"
   />
+  <v-alert v-if="detailError" type="warning" variant="tonal" class="mt-4">{{
+    $t('Workspace.detail_unavailable')
+  }}</v-alert>
+  <v-alert v-if="readError" type="error" role="alert" class="mt-4">
+    <p>{{ $t('CodelistTermTable.read_failed') }}</p>
+    <p v-if="typeof readError === 'string'">{{ readError }}</p>
+    <v-btn class="mt-2" @click="retry">{{ $t('_global.retry') }}</v-btn>
+  </v-alert>
   <NNTable
+    ref="table"
     table-id="library-codelist-terms-table"
     :headers="headers"
     :items="terms"
@@ -138,7 +147,8 @@ const props = defineProps({
   },
 })
 
-const actions = [
+// The row actions and columns, worded when drawn so they follow a language change.
+const actions = computed(() => [
   {
     label: t('CodelistTermTable.edit'),
     icon: 'mdi-pencil-outline',
@@ -164,13 +174,18 @@ const actions = [
     icon: 'mdi-history',
     click: openCTValuesHistory,
   },
-]
+])
 
 const codelistNames = ref({})
 const codelistAttributes = ref({})
 const showRemoved = ref(false)
+// The server's reason when the terms could not be read (true when it gave none).
+const readError = ref('')
+// True when the code list's sponsor values or attributes could not be read.
+const detailError = ref(false)
+const table = ref()
 
-const allHeaders = [
+const allHeaders = computed(() => [
   { title: '', key: 'actions', width: '1%' },
   { title: t('_global.order'), key: 'order', width: '4%' },
   { title: t('CodelistTermsView.ordinal'), key: 'ordinal', width: '4%' },
@@ -224,15 +239,43 @@ const allHeaders = [
     key: 'attributes_date',
     width: '5%',
   },
-]
+])
 const headers = computed(() =>
-  allHeaders.filter(
+  allHeaders.value.filter(
     (header) => header.key !== 'ordinal' || codelistNames.value.is_ordinal
   )
 )
 const historyItems = ref([])
-const historyHeaders = ref([])
-let historyType = ''
+// The history the dialog shows: 'termName' (sponsor values) or 'termAttributes' (CT values). Its title and
+// columns are worded when drawn, so an open history follows a language change.
+const historyType = ref('')
+const historyHeaders = computed(() =>
+  historyType.value === 'termName'
+    ? [
+        {
+          title: t('CodeListDetail.sponsor_pref_name'),
+          key: 'sponsor_preferred_name',
+        },
+        {
+          title: t('CodelistTermDetail.sentence_case_name'),
+          key: 'sponsor_preferred_name_sentence_case',
+        },
+        { title: t('CodelistTermDetail.order'), key: 'order' },
+        { title: t('_global.status'), key: 'status' },
+        { title: t('_global.version'), key: 'version' },
+      ]
+    : [
+        { title: t('CodelistTermDetail.concept_id'), key: 'concept_id' },
+        {
+          title: t('CodeListDetail.nci_pref_name'),
+          key: 'nci_preferred_name',
+        },
+        { title: t('_global.definition'), key: 'definition' },
+        { title: t('CodelistTermDetail.algorithm'), key: 'algorithm' },
+        { title: t('_global.status'), key: 'status' },
+        { title: t('_global.version'), key: 'version' },
+      ]
+)
 const selectedTerm = ref({})
 const showCreationForm = ref(false)
 const showHistory = ref(false)
@@ -240,7 +283,7 @@ const terms = ref([])
 const total = ref(0)
 
 const historyTitleLabel = computed(() => {
-  return historyType === 'termName'
+  return historyType.value === 'termName'
     ? t('CodelistTermTable.history_label_name', {
         term: selectedTerm.value.term_uid,
       })
@@ -262,14 +305,21 @@ watch(
 )
 
 onMounted(() => {
-  controlledTerminology.getCodelistNames(props.codelistUid).then((resp) => {
-    codelistNames.value = resp.data
-  })
+  const refused = () => {
+    detailError.value = true
+  }
+  controlledTerminology
+    .getCodelistNames(props.codelistUid)
+    .then((resp) => {
+      codelistNames.value = resp.data
+    })
+    .catch(refused)
   controlledTerminology
     .getCodelistAttributes(props.codelistUid)
     .then((resp) => {
       codelistAttributes.value = resp.data
     })
+    .catch(refused)
 })
 
 function fetchTerms(filters, options, filtersUpdated) {
@@ -282,19 +332,31 @@ function fetchTerms(filters, options, filtersUpdated) {
   if (props.package) {
     params.package = props.package.name
   }
-  codelistApi.getCodelistTerms(props.codelistUid, params).then((resp) => {
-    terms.value = resp.data.items
-    total.value = resp.data.total
-    // Sponsor terms do not have a concept id.
-    // Show the term uid for these.
-    for (const term of terms.value) {
-      if (term.concept_id === null) {
-        term._concept_id = term.term_uid
-      } else {
-        term._concept_id = term.concept_id
+  readError.value = ''
+  codelistApi
+    .getCodelistTerms(props.codelistUid, params)
+    .then((resp) => {
+      terms.value = resp.data.items
+      total.value = resp.data.total
+      // Sponsor terms do not have a concept id.
+      // Show the term uid for these.
+      for (const term of terms.value) {
+        if (term.concept_id === null) {
+          term._concept_id = term.term_uid
+        } else {
+          term._concept_id = term.concept_id
+        }
       }
-    }
-  })
+    })
+    .catch((error) => {
+      // A new empty list ends the table's loading state.
+      terms.value = []
+      total.value = 0
+      readError.value = error.response?.data?.message || true
+    })
+}
+function retry() {
+  table.value.filterTable()
 }
 function removeTerm(term) {
   controlledTerminology
@@ -340,20 +402,7 @@ function editTerm(term) {
 }
 async function openSponsorValuesHistory(term) {
   selectedTerm.value = term
-  historyType = 'termName'
-  historyHeaders.value = [
-    {
-      title: t('CodeListDetail.sponsor_pref_name'),
-      key: 'sponsor_preferred_name',
-    },
-    {
-      title: t('CodelistTermDetail.sentence_case_name'),
-      key: 'sponsor_preferred_name_sentence_case',
-    },
-    { title: t('CodelistTermDetail.order'), key: 'order' },
-    { title: t('_global.status'), key: 'status' },
-    { title: t('_global.version'), key: 'version' },
-  ]
+  historyType.value = 'termName'
   const resp = await controlledTerminology.getCodelistTermNamesVersions(
     selectedTerm.value.term_uid
   )
@@ -365,18 +414,7 @@ async function openSponsorValuesHistory(term) {
 }
 async function openCTValuesHistory(term) {
   selectedTerm.value = term
-  historyType = 'termAttributes'
-  historyHeaders.value = [
-    { title: t('CodelistTermDetail.concept_id'), key: 'concept_id' },
-    {
-      title: t('CodeListDetail.nci_pref_name'),
-      key: 'nci_preferred_name',
-    },
-    { title: t('_global.definition'), key: 'definition' },
-    { title: t('CodelistTermDetail.algorithm'), key: 'algorithm' },
-    { title: t('_global.status'), key: 'status' },
-    { title: t('_global.version'), key: 'version' },
-  ]
+  historyType.value = 'termAttributes'
   const resp = await controlledTerminology.getCodelistTermAttributesVersions(
     selectedTerm.value.term_uid
   )
@@ -385,7 +423,6 @@ async function openCTValuesHistory(term) {
 }
 function closeHistory() {
   showHistory.value = false
-  historyType = ''
   selectedTerm.value = {}
 }
 </script>

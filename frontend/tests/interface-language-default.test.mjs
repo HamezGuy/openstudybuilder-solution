@@ -359,7 +359,7 @@ test('the interface starts in English unless the reader chose Japanese', async (
       assert.match(await renderLogin('login'), /読み込み中/)
       const japanese = await renderLogin('demo')
       for (const label of [
-        'デモにログイン',
+        'デモ用ログイン',
         '試験編集者',
         'ライブラリの閲覧',
         '管理設定の編集',

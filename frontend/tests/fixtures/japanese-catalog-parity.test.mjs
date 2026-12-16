@@ -232,12 +232,16 @@ test('a change description the client stores comes from a message that stays Eng
   assert.ok(found.length > 10, `only ${found.length} stored defaults found`)
 })
 
+// PLAN-42 term base revision 2 (Command Center docs/plans/evidence/PLAN-42/terms-ja.md): a draft is 下書き and the
+// English subject is 被験者, as in the EDC.
 test('the Japanese catalogs avoid wording the PLAN-42 term base retired', () => {
   const retired = [
     '症例報告書',
     '草案',
-    '下書き',
-    '被験者',
+    'ドラフト',
+    'サインイン',
+    'ランダム化',
+    '紐づけ',
     '訪問',
     'ビジット',
     '標準の開発担当者',
@@ -263,7 +267,7 @@ const TERM_BASE = {
   unavailable: '利用不可',
   'record type': 'レコードの種類',
   'audit trail': '監査証跡',
-  draft: 'ドラフト',
+  draft: '下書き',
   visit: '来院',
   visits: '来院',
   'study arm': '試験群',
@@ -419,7 +423,7 @@ test('API error messages show the field label and server values as given', () =>
   // A field label composed from the Japanese segments, as errorHandler.js resolves it.
   assert.equal(
     global.t('api.fields.body,translated_texts,a,language', { a: 2 }),
-    '翻訳2の言語'
+    '翻訳テキスト2の言語'
   )
 })
 

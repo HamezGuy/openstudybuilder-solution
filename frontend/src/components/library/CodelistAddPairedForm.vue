@@ -27,7 +27,14 @@
           >
             <template #[`item.selection`]="{ item }">
               <v-radio-group v-model="selectedCodelist" hide-details>
-                <v-radio :value="item.codelist_uid"></v-radio>
+                <v-radio
+                  :value="item.codelist_uid"
+                  :aria-label="
+                    $t('TermsSelectionForm.select_codelist_row', {
+                      name: item.name?.name || item.codelist_uid,
+                    })
+                  "
+                ></v-radio>
               </v-radio-group>
             </template>
           </NNTable>
@@ -37,7 +44,10 @@
     <template #[`step.select_pair_type`]>
       <v-form ref="pairTypeForm">
         <v-row class="mb-4">
-          <v-radio-group v-model="pairType">
+          <v-radio-group
+            v-model="pairType"
+            :aria-label="$t('CodeListDetail.pair_type')"
+          >
             <v-radio
               data-cy="select-paired-names"
               :label="$t('CodelistAddPairedForm.pair_type_names')"
@@ -56,7 +66,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import controlledTerminology from '@/api/controlledTerminology'
 import codelistsApi from '@/api/controlledTerminology/codelists'
@@ -81,8 +91,18 @@ const helpItems = [
   'CodelistAddPairedForm.pair_type_names',
   'CodelistAddPairedForm.pair_type_codes',
 ]
-const steps = ref(getInitialSteps())
-const codelistHeaders = [
+// The step titles and columns, worded when drawn so they follow a language change (the current step stays).
+const steps = computed(() => [
+  {
+    name: 'select_codelist',
+    title: t('CodelistAddPairedForm.select_codelist'),
+  },
+  {
+    name: 'select_pair_type',
+    title: t('CodelistAddPairedForm.select_pair_type'),
+  },
+])
+const codelistHeaders = computed(() => [
   { title: '', key: 'selection', sortable: false, noFilter: true },
   {
     title: t('CodelistTermAddToCodelistsForm.concept_id'),
@@ -97,7 +117,7 @@ const codelistHeaders = [
     key: 'attributes.submission_value',
   },
   { title: t('_global.definition'), key: 'attributes.definition' },
-]
+])
 const codelists = ref([])
 const total = ref(0)
 const loading = ref(false)
@@ -114,18 +134,6 @@ function close() {
   emit('close')
   notificationHub.clearErrors()
   stepper.value.reset()
-}
-function getInitialSteps() {
-  return [
-    {
-      name: 'select_codelist',
-      title: t('CodelistAddPairedForm.select_codelist'),
-    },
-    {
-      name: 'select_pair_type',
-      title: t('CodelistAddPairedForm.select_pair_type'),
-    },
-  ]
 }
 function getObserver() {
   return undefined

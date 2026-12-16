@@ -15,6 +15,7 @@
             <v-radio-group
               v-model="codelistCreationType"
               data-cy="codelist-creation-type"
+              :aria-label="$t('CodelistCreationForm.codelist_creation_type')"
               :rules="[formRules.required]"
             >
               <v-radio
@@ -359,7 +360,8 @@ const helpItems = [
   'CodelistAttributesForm.is_ordinal',
   'CodelistAttributesForm.definition',
 ]
-const steps = [
+// The step titles, worded when drawn so they follow a language change (the current step stays).
+const steps = computed(() => [
   {
     name: 'codelist_type_selection',
     title: t('CodelistCreationForm.step1_title'),
@@ -373,7 +375,7 @@ const steps = [
     name: 'attributes',
     title: t('CodelistCreationForm.step4_title'),
   },
-]
+])
 
 async function cancel() {
   const options = {

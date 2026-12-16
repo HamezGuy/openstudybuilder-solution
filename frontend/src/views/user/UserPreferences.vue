@@ -80,7 +80,7 @@ import { useAppStore } from '@/stores/app'
 import { APP_THEMES } from '@/plugins/vuetify'
 
 const notificationHub = inject('notificationHub')
-const { t } = useI18n()
+const { t, te } = useI18n()
 const appStore = useAppStore()
 
 const emit = defineEmits(['close'])
@@ -97,6 +97,10 @@ function formatPreferenceValue(value, meta) {
     return value ? t('_global.yes') : t('_global.no')
   }
 
+  // A theme by its name in the reader's language (see PreferenceField); any other value as read.
+  if (APP_THEMES[value] && te(`PreferenceField.themes.${value}`)) {
+    return t(`PreferenceField.themes.${value}`)
+  }
   return APP_THEMES[value]?.title ?? value
 }
 

@@ -14,7 +14,7 @@
           v-model="inputTranslatedText.text_type"
           data-cy="text-type"
           :label="t('CRFTranslatedTexts.text_type')"
-          :items="translatedTextTypes"
+          :items="textTypes"
           :readonly="props.readOnly"
         />
       </v-col>
@@ -133,7 +133,7 @@
           </template>
           <template #[`item.text_type`]="{ value }">
             {{
-              translatedTextTypes.find((type) => type.value === value)?.title ||
+              textTypes.find((type) => type.value === value)?.title ||
               value
             }}
           </template>
@@ -167,7 +167,7 @@ import regex from '@/utils/regex'
 import { sanitizeHTML } from '@/utils/sanitize'
 import parameters from '@/constants/parameters'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const notificationHub = inject('notificationHub')
 
 const props = defineProps({
@@ -181,6 +181,16 @@ const modelValue = defineModel({
   type: Array,
   default: () => [],
 })
+
+// The text types in the reader's language (the stored value stays the ODM code).
+const textTypes = computed(() =>
+  translatedTextTypes.map((type) => ({
+    title: te(`CRFTranslatedTexts.types.${type.key}`)
+      ? t(`CRFTranslatedTexts.types.${type.key}`)
+      : type.title,
+    value: type.value,
+  }))
+)
 
 const headers = computed(() => [
   props.readOnly

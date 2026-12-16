@@ -1,4 +1,9 @@
 <template>
+  <v-alert v-if="readError" type="error" role="alert" class="mb-2">
+    <p>{{ $t('CodelistTable.read_failed') }}</p>
+    <p v-if="typeof readError === 'string'">{{ readError }}</p>
+    <v-btn class="mt-2" @click="refresh">{{ $t('_global.retry') }}</v-btn>
+  </v-alert>
   <NNTable
     ref="table"
     table-id="library-codelists-table"
@@ -29,6 +34,7 @@
         size="small"
         variant="outlined"
         color="nnBaseBlue"
+        :aria-label="$t('CodelistCreationForm.title')"
         :disabled="!accessGuard.checkPermission($roles.LIBRARY_WRITE)"
         @click.stop="showCreationForm = true"
       >
@@ -76,7 +82,11 @@
             </span>
           </div>
           <span v-if="index === 1" class="text-grey text-body-small mr-1">
-            (+{{ selectedTerms.length - 1 }})
+            {{
+              $t('CodelistTable.more_selected_terms', {
+                count: selectedTerms.length - 1,
+              })
+            }}
           </span>
         </template>
         <template #menu-header>
@@ -96,6 +106,8 @@
         v-model="termsFilterOperator"
         data-cy="search-with-terms-operator-field"
         :items="operators"
+        item-title="title"
+        item-value="value"
         bg-color="nnWhite"
         single-line
         :label="$t('_global.operator')"
@@ -223,8 +235,11 @@ const { t } = useI18n()
 const router = useRouter()
 
 const codelists = ref([])
-const headers = ref([
-  { title: '', key: 'actions', width: '1%' },
+// The columns, worded when drawn so they follow a language change.
+const headers = computed(() => [
+  ...(props.displayRowActions
+    ? [{ title: '', key: 'actions', width: '1%' }]
+    : []),
   { title: t('_global.library'), key: 'library_name' },
   {
     title: t('CtCatalogueTable.sponsor_pref_name'),
@@ -264,7 +279,7 @@ const headers = ref([
   },
 ])
 
-const historyHeaders = [
+const historyHeaders = computed(() => [
   { title: t('_global.library'), key: 'library_name' },
   { title: t('_global.name'), key: 'name' },
   {
@@ -274,9 +289,11 @@ const historyHeaders = [
   { title: t('HistoryTable.change_description'), key: 'change_description' },
   { title: t('_global.status'), key: 'status' },
   { title: t('_global.version'), key: 'version' },
-]
+])
 
 const historyItems = ref([])
+// The server's reason when the code lists could not be read (true when it gave none).
+const readError = ref('')
 const loading = ref(false)
 const showCreationForm = ref(false)
 const showSponsorValuesHistory = ref(false)
@@ -285,7 +302,11 @@ const total = ref(0)
 const savedFilters = ref('')
 const selectedTerms = ref([])
 const search = ref('')
-const operators = ['or', 'and']
+// The operator is sent as its code ('or', 'and'); the choice reads its catalog wording.
+const operators = computed(() => [
+  { title: t('CodelistTable.operator_or'), value: 'or' },
+  { title: t('CodelistTable.operator_and'), value: 'and' },
+])
 const termsFilterOperator = ref('or')
 const table = ref()
 
@@ -385,10 +406,19 @@ function fetchCodelists(filters, options, filtersUpdated) {
       operator: termsFilterOperator.value,
     })
   }
-  controlledTerminology.getCodelists(params).then((resp) => {
-    codelists.value = resp.data.items
-    total.value = resp.data.total
-  })
+  readError.value = ''
+  controlledTerminology
+    .getCodelists(params)
+    .then((resp) => {
+      codelists.value = resp.data.items
+      total.value = resp.data.total
+    })
+    .catch((error) => {
+      // A new empty list ends the table's loading state.
+      codelists.value = []
+      total.value = 0
+      readError.value = error.response?.data?.message || true
+    })
 }
 
 function goToCodelist(codelist) {
@@ -428,12 +458,12 @@ async function openCodelistHistory(codelist) {
   const resp = await controlledTerminology.getCodelistNamesVersions(
     codelist.codelist_uid
   )
-  historyItems.value = resp.data
-  for (const item of historyItems.value) {
-    if (item.template_parameter !== undefined) {
-      item.template_parameter = dataFormating.yesno(item.template_parameter)
-    }
-  }
+  // Yes or No for the value as read, worded each time it is drawn.
+  historyItems.value = resp.data.map((item) =>
+    item.template_parameter !== undefined
+      ? dataFormating.yesnoField(item, 'template_parameter')
+      : item
+  )
   showSponsorValuesHistory.value = true
 }
 
@@ -461,7 +491,7 @@ function refresh() {
   table.value.filterTable()
 }
 
-const actions = [
+const actions = computed(() => [
   {
     label: t('_global.edit'),
     icon: 'mdi-pencil-outline',
@@ -480,11 +510,7 @@ const actions = [
     icon: 'mdi-history',
     click: openCodelistHistory,
   },
-]
-
-if (!props.displayRowActions) {
-  headers.value.splice(0, 1)
-}
+])
 
 defineExpose({
   refresh,

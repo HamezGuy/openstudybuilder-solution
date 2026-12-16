@@ -341,6 +341,26 @@ const LIVE_LANGUAGE = [
   'components/studies/dataStandardVersions/CTStandardVersionsTable.vue',
   'components/studies/dataStandardVersions/CTStandardVersionsForm.vue',
   'components/studies/dataStandardVersions/StudyStandardEvidence.vue',
+  // The code lists of the CT catalogues page with the add code list wizard, the code list page with its sponsor
+  // values, attributes and paired code list dialogs, and the code list terms page with its summary, its term list
+  // and the add term wizard.
+  'views/library/CtCatalogues.vue',
+  'components/library/CtCataloguesTable.vue',
+  'components/library/CodelistTable.vue',
+  'components/library/CodelistCreationForm.vue',
+  'views/library/CodeListDetail.vue',
+  'components/library/CodelistSponsorValuesForm.vue',
+  'components/library/CodelistAttributesForm.vue',
+  'components/library/CodelistAddPairedForm.vue',
+  'views/library/CodelistTerms.vue',
+  'components/library/CodelistSummary.vue',
+  'components/library/CodelistTermTable.vue',
+  'components/library/CodelistTermCreationForm.vue',
+  // The code list tabs of the CT library and sponsor CT pages ("All" reads _global.all), and the theme choices of
+  // the preferences dialog.
+  'components/library/CtLibraryTable.vue',
+  'components/library/SponsorTable.vue',
+  'components/preferences/PreferenceField.vue',
 ]
 
 // Finished screens and the modules that supply their labels.

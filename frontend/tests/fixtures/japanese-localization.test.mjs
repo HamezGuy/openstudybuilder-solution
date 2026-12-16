@@ -69,7 +69,7 @@ test('every supplied Japanese core, API and extension message has a source and t
   })
   assert.equal(
     global.t('api.fields.body,translated_texts,a,language', { a: 2 }),
-    '翻訳2の言語'
+    '翻訳テキスト2の言語'
   )
   assert.equal(global.t('HelloExtension.menu_label'), 'サンプル拡張機能')
   assert.equal(global.t('UserPreferencesView.title'), '個人設定')

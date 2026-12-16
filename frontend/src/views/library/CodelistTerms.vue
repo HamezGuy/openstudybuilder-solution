@@ -1,9 +1,17 @@
 <template>
   <div class="px-4">
     <div class="page-title">
-      {{ codelistAttributes.name }} ({{ $route.params.codelist_id }}) -
-      {{ codelistAttributes.submission_value }} /
-      {{ $t('CodelistTermsView.terms_listing') }}
+      {{
+        codelistAttributes.name == null
+          ? $t('CodelistTermsView.page_title_unread', {
+              codelist: $route.params.codelist_id,
+            })
+          : $t('CodelistTermsView.page_title', {
+              name: codelistAttributes.name,
+              codelist: $route.params.codelist_id,
+              submission_value: codelistAttributes.submission_value ?? '',
+            })
+      }}
     </div>
     <CodelistTermTable
       :catalogue-name="$route.params.catalogue_name"
@@ -24,6 +32,9 @@ const { t } = useI18n()
 const appStore = useAppStore()
 const route = useRoute()
 
+// Until the attributes are read (or when they cannot be), the title names the code list by its ID alone (in English
+// the same text as before, "(ID) - / Terms listing"); the term list below says when the code list's details could not
+// be loaded.
 const codelistAttributes = ref({})
 
 onMounted(() => {
@@ -41,5 +52,6 @@ onMounted(() => {
     .then((resp) => {
       codelistAttributes.value = resp.data
     })
+    .catch(() => {})
 })
 </script>

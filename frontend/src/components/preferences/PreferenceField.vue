@@ -84,7 +84,10 @@ const label = computed(() => {
 const themeItems = computed(() => {
   return THEME_NAMES.map((name) => ({
     value: name,
-    title: APP_THEMES[name].title,
+    // The theme's name in the reader's language; a theme file without a catalog row shows its own title.
+    title: te(`PreferenceField.themes.${name}`)
+      ? t(`PreferenceField.themes.${name}`)
+      : APP_THEMES[name].title,
   }))
 })
 

@@ -14,6 +14,9 @@
         @click="openCodelistTerms()"
       />
     </div>
+    <v-alert v-if="readError" type="warning" variant="tonal" class="mb-4">{{
+      $t('Workspace.detail_unavailable')
+    }}</v-alert>
     <div class="v-label pa-4">
       {{ $t('CodeListDetail.sponsor_title') }}
     </div>
@@ -350,52 +353,60 @@ const router = useRouter()
 const attributes = ref({ possible_actions: [] })
 const codelistNames = ref({ possible_actions: [] })
 const pairedCodelists = ref([])
-const attributesHistoryHeaders = [
-  { title: t('CodeListDetail.codelist_name'), key: 'name' },
-  {
-    title: t('CodeListDetail.submission_value'),
-    key: 'submission_value',
-  },
-  {
-    title: t('CodeListDetail.nci_pref_name'),
-    key: 'nci_preferred_name',
-  },
-  { title: t('CodeListDetail.extensible'), key: 'extensible' },
-  { title: t('_global.definition'), key: 'definition' },
-  { title: t('_global.status'), key: 'status' },
-  { title: t('_global.version'), key: 'version' },
-]
-const historyHeaders = ref([])
+// True when one of the code list's reads was refused.
+const readError = ref(false)
+// The history the dialog shows: 'names' (sponsor values) or 'attributes'. Its title and columns are worded when
+// drawn, so an open history follows a language change.
+const historyKind = ref('names')
+const historyHeaders = computed(() =>
+  historyKind.value === 'attributes'
+    ? [
+        { title: t('CodeListDetail.codelist_name'), key: 'name' },
+        {
+          title: t('CodeListDetail.submission_value'),
+          key: 'submission_value',
+        },
+        {
+          title: t('CodeListDetail.nci_pref_name'),
+          key: 'nci_preferred_name',
+        },
+        { title: t('CodeListDetail.extensible'), key: 'extensible' },
+        { title: t('_global.definition'), key: 'definition' },
+        { title: t('_global.status'), key: 'status' },
+        { title: t('_global.version'), key: 'version' },
+      ]
+    : [
+        { title: t('CodeListDetail.sponsor_pref_name'), key: 'name' },
+        {
+          title: t('CodeListDetail.tpl_parameter'),
+          key: 'template_parameter',
+        },
+        { title: t('CodeListDetail.type'), key: 'codelist_type' },
+        { title: t('CodeListDetail.is_ordinal'), key: 'is_ordinal' },
+        { title: t('_global.status'), key: 'status' },
+        { title: t('_global.version'), key: 'version' },
+      ]
+)
 const historyItems = ref([])
-const historyTitle = ref('')
+const historyTitle = computed(() =>
+  historyKind.value === 'attributes'
+    ? t('CodeListDetail.attributes_history_title', {
+        codelist: attributes.value.codelist_uid,
+      })
+    : t('CodeListDetail.names_history_title', {
+        codelist: codelistNames.value.codelist_uid,
+      })
+)
 const confirm = ref()
 
-const namesHistoryHeaders = [
-  { title: t('CodeListDetail.sponsor_pref_name'), key: 'name' },
-  {
-    title: t('CodeListDetail.tpl_parameter'),
-    key: 'template_parameter',
-  },
-  { title: t('CodeListDetail.type'), key: 'codelist_type' },
-  { title: t('CodeListDetail.is_ordinal'), key: 'is_ordinal' },
-  { title: t('_global.status'), key: 'status' },
-  { title: t('_global.version'), key: 'version' },
-]
 const showAttributesForm = ref(false)
 const showHistory = ref(false)
 const showSponsorValuesForm = ref(false)
 const showAddPairedCodelistForm = ref(false)
 
-const namesHistoryTitle = computed(() => {
-  return t('CodeListDetail.names_history_title', {
-    codelist: codelistNames.value.codelist_uid,
-  })
-})
-const attributesHistoryTitle = computed(() => {
-  return t('CodeListDetail.attributes_history_title', {
-    codelist: attributes.value.codelist_uid,
-  })
-})
+function refused() {
+  readError.value = true
+}
 
 onMounted(() => {
   controlledTerminology
@@ -408,11 +419,13 @@ onMounted(() => {
         4
       )
     })
+    .catch(refused)
   controlledTerminology
     .getCodelistAttributes(route.params.codelist_id)
     .then((resp) => {
       attributes.value = resp.data
     })
+    .catch(refused)
   fetchPairedCodelists()
 })
 
@@ -430,6 +443,7 @@ function fetchPairedCodelists() {
         pairedCodelists.value.push(resp.data.codes)
       }
     })
+    .catch(refused)
 }
 
 function editSponsorValues() {
@@ -459,8 +473,7 @@ function approveSponsorValues() {
     })
 }
 async function openNamesHistory() {
-  historyTitle.value = namesHistoryTitle
-  historyHeaders.value = namesHistoryHeaders
+  historyKind.value = 'names'
   const resp = await controlledTerminology.getCodelistNamesVersions(
     codelistNames.value.codelist_uid
   )
@@ -491,8 +504,7 @@ function approveAttributes() {
     })
 }
 async function openAttributesHistory() {
-  historyTitle.value = attributesHistoryTitle
-  historyHeaders.value = attributesHistoryHeaders
+  historyKind.value = 'attributes'
   const resp = await controlledTerminology.getCodelistAttributesVersions(
     attributes.value.codelist_uid
   )
@@ -509,20 +521,15 @@ function closeAddPairedForm() {
   showAddPairedCodelistForm.value = false
   fetchPairedCodelists()
 }
+// Yes or No for each flag as read, worded each time the row is drawn (an open history follows a language change).
 function transformHistoryItems(items) {
   const result = []
   for (const item of items) {
     const newItem = { ...item }
-    if (newItem.template_parameter !== undefined) {
-      newItem.template_parameter = dataFormating.yesno(
-        newItem.template_parameter
-      )
-    }
-    if (newItem.extensible !== undefined) {
-      newItem.extensible = dataFormating.yesno(newItem.extensible)
-    }
-    if (newItem.is_ordinal !== undefined) {
-      newItem.is_ordinal = dataFormating.yesno(newItem.is_ordinal)
+    for (const field of ['template_parameter', 'extensible', 'is_ordinal']) {
+      if (newItem[field] !== undefined) {
+        dataFormating.yesnoField(newItem, field)
+      }
     }
     result.push(newItem)
   }

@@ -3223,7 +3223,11 @@
     "CodelistTable": {
         "history_title": "Sponsor values history for code list [{codelist}]",
         "show_terms": "Show terms",
-        "search_with_terms": "Search with terms"
+        "search_with_terms": "Search with terms",
+        "more_selected_terms": "(+{count})",
+        "operator_or": "or",
+        "operator_and": "and",
+        "read_failed": "The code lists could not be loaded."
     },
     "CodelistAttributesForm": {
         "title": "Edit code list attributes values",
@@ -3247,7 +3251,8 @@
         "name_definition": "Definition (Name codelist)",
         "code_definition": "Definition (Code codelist)",
         "definition_hint": "Provide a complete definition of the code list",
-        "codelist_type": "Type"
+        "codelist_type": "Type",
+        "update_success": "Attributes values have been updated"
     },
     "CodelistCreationForm": {
         "title": "Add sponsor code list",
@@ -3277,7 +3282,9 @@
         "added_date": "Added date",
         "removed_date": "Removed date",
         "show_removed": "Show removed terms",
-        "ordinal": "Ordinal"
+        "ordinal": "Ordinal",
+        "page_title": "{name} ({codelist}) - {submission_value} / Terms listing",
+        "page_title_unread": "({codelist}) - / Terms listing"
     },
     "TermsView": {
         "codelist_names": "Code list names",
@@ -3296,7 +3303,8 @@
         "open_sponsor_history": "Sponsor values history",
         "open_ct_history": "CT values history",
         "history_label_name": "Sponsor values history for term [{term}]",
-        "history_label_attributes": "CT values history for term [{term}]"
+        "history_label_attributes": "CT values history for term [{term}]",
+        "read_failed": "The terms of this code list could not be loaded."
     },
     "CodelistTermDetail": {
         "attributes_title": "Term attributes values",
@@ -5356,7 +5364,14 @@
         "text": "Text",
         "exact_match": "Exact Match",
         "editing_translated_text": "Translated Text unselected and ready to be edited",
-        "missing_fields": "All fields must be provided to add a Translation"
+        "missing_fields": "All fields must be provided to add a Translation",
+        "types": {
+            "completion_instructions": "Completion Instructions [osb:CompletionInstructions]",
+            "description": "Description",
+            "design_notes": "Design Notes [osb:DesignNotes]",
+            "display_text": "Display Text [osb:DisplayText]",
+            "question": "Question"
+        }
     },
     "StudyBranchArms": {
         "no_data": "No data available - Create Study Arm first",
@@ -6305,7 +6320,12 @@
             "sidebar_auto_minimize": "Auto-minimize sidebar"
         },
         "min_error": "Minimum value is {min}",
-        "max_error": "Maximum value is {max}"
+        "max_error": "Maximum value is {max}",
+        "themes": {
+            "NNCustomLightTheme": "Novo Nordisk light",
+            "HighContrastTheme": "High contrast",
+            "LowContrastTheme": "Low contrast"
+        }
     },
     "ActivityInstanceForm": {
         "add_title": "Add activity instance",

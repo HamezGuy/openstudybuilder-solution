@@ -7,7 +7,7 @@
         :data-cy="catalogue.name"
         :value="catalogue.name"
       >
-        {{ catalogue.name }}
+        {{ catalogue.all ? $t('_global.all') : catalogue.name }}
       </v-tab>
     </v-tabs>
     <v-window v-model="tab">
@@ -51,7 +51,10 @@ const tab = ref(null)
 const originalCatalogue = ref(null)
 
 watchEffect(() => {
-  allCatalogues.value = [{ name: 'All' }].concat(ctCataloguesStore.catalogues)
+  // 'All' is the tab's code (its route parameter and Cypress hook); the tab reads _global.all.
+  allCatalogues.value = [{ name: 'All', all: true }].concat(
+    ctCataloguesStore.catalogues
+  )
 })
 
 const openCodelistTerms = ({ codelist, catalogueName }) => {

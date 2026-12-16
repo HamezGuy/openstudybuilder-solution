@@ -88,6 +88,8 @@ import controlledTerminology from '@/api/controlledTerminology'
 import HelpButtonWithPanels from '@/components/tools/HelpButtonWithPanels.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
 import { useFormStore } from '@/stores/form'
+import { getCurrentInstance } from 'vue'
+import { useValidationLanguage } from '@/composables/validationLanguage'
 
 export default {
   components: {
@@ -104,6 +106,9 @@ export default {
   emits: ['close', 'update:modelValue'],
   setup() {
     const formStore = useFormStore()
+    // A validation message already shown follows a language change (this form is not drawn by a dialog frame).
+    const instance = getCurrentInstance()
+    useValidationLanguage(() => instance?.proxy?.$refs?.observer)
     return {
       formStore,
     }
