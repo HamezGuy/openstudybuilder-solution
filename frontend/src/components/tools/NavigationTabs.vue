@@ -168,6 +168,21 @@ watch(tab, async (newValue) => {
   )
 })
 
+// The open tab's breadcrumb keeps the tab's words when they change with the language.
+watch(
+  () => [
+    tab.value,
+    props.tabs?.find((el) => el[props.tabKey] === tab.value)?.[props.tabTitle],
+  ],
+  ([key, title], [previousKey, previousTitle]) => {
+    if (!title || key !== previousKey || title === previousTitle) return
+    const level = props.breadcrumbsLevel
+    const crumb = appStore.breadcrumbs?.[level]
+    if (crumb?.title !== previousTitle || crumb.to?.name !== owningRoute) return
+    appStore.breadcrumbs[level] = { ...crumb, title }
+  }
+)
+
 watch(
   () => [route.params.tab, choices.value.map((item) => item.value).join('|')],
   ([newValue]) => {
