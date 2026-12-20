@@ -18,7 +18,43 @@ from clinical_mdr_api.services._utils import (
     service_level_generic_filtering,
     service_level_generic_header_filtering,
 )
+from clinical_mdr_api.services.studies.study_visibility import (
+    project_library_study_scope,
+)
 from common.auth.user import user
+from common.exceptions import NotFoundException
+
+
+def project_catalogue(study_uids: tuple[str, ...] | None) -> list[Project]:
+    """One scoped read for project labels and their clinical programmes."""
+    repos = MetaRepository()
+    try:
+        return [
+            Project(
+                uid=project_ar.uid,
+                project_number=project_ar.project_number,
+                name=project_ar.name,
+                clinical_programme=ClinicalProgramme(
+                    uid=project_ar.clinical_programme_uid,
+                    name=programme_name,
+                ),
+                description=project_ar.description,
+            )
+            for project_ar, programme_name in repos.project_repository.find_all(
+                study_uids=study_uids
+            )
+        ]
+    finally:
+        repos.close()
+
+
+def assert_project_number_visible(project_number: str) -> None:
+    """A metadata edit cannot attach a project outside the caller's catalogue."""
+    scope = project_library_study_scope()
+    if scope is not None and not any(
+        item.project_number == project_number for item in project_catalogue(scope)
+    ):
+        raise NotFoundException("Project", project_number, "number")
 
 
 class ProjectService:
@@ -36,36 +72,18 @@ class ProjectService:
         filter_operator: FilterOperator = FilterOperator.AND,
         total_count: bool = False,
     ) -> GenericFilteringReturn[Project]:
-        repos = MetaRepository()
-        try:
-            all_projects_with_programme = repos.project_repository.find_all()
-            items = [
-                Project(
-                    uid=project_ar.uid,
-                    project_number=project_ar.project_number,
-                    name=project_ar.name,
-                    clinical_programme=ClinicalProgramme(
-                        uid=project_ar.clinical_programme_uid,
-                        name=programme_name,
-                    ),
-                    description=project_ar.description,
-                )
-                for project_ar, programme_name in all_projects_with_programme
-            ]
-            filtered_items = service_level_generic_filtering(
-                items=items,
-                filter_by=filter_by,
-                filter_operator=filter_operator,
-                sort_by=sort_by,
-                total_count=total_count,
-                page_number=page_number,
-                page_size=page_size,
-            )
-            return GenericFilteringReturn(
-                items=filtered_items.items, total=filtered_items.total
-            )
-        finally:
-            repos.close()
+        filtered_items = service_level_generic_filtering(
+            items=project_catalogue(project_library_study_scope()),
+            filter_by=filter_by,
+            filter_operator=filter_operator,
+            sort_by=sort_by,
+            total_count=total_count,
+            page_number=page_number,
+            page_size=page_size,
+        )
+        return GenericFilteringReturn(
+            items=filtered_items.items, total=filtered_items.total
+        )
 
     def get_project_headers(
         self,
@@ -75,23 +93,8 @@ class ProjectService:
         filter_operator: FilterOperator = FilterOperator.AND,
         page_size: int = 10,
     ):
-        repos = MetaRepository()
-        all_projects_with_programme = repos.project_repository.find_all()
-        items = [
-            Project(
-                uid=project_ar.uid,
-                project_number=project_ar.project_number,
-                name=project_ar.name,
-                clinical_programme=ClinicalProgramme(
-                    uid=project_ar.clinical_programme_uid,
-                    name=programme_name,
-                ),
-                description=project_ar.description,
-            )
-            for project_ar, programme_name in all_projects_with_programme
-        ]
         return service_level_generic_header_filtering(
-            items=items,
+            items=project_catalogue(project_library_study_scope()),
             field_name=field_name,
             search_string=search_string,
             filter_by=filter_by,
@@ -107,6 +110,12 @@ class ProjectService:
         )
 
     def get_project_by_uid(self, uid: str) -> Project:
+        scope = project_library_study_scope()
+        if scope is not None:
+            for item in project_catalogue(scope):
+                if item.uid == uid:
+                    return item
+            raise NotFoundException("Project", uid)
         repos = MetaRepository()
         project_ar = repos.project_repository.find_by_uid(uid)
 

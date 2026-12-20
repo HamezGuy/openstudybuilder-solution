@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from clinical_mdr_api.services.studies.study_visibility import (
+    project_library_study_scope,
+)
 from common import queries as common_queries
 from common.config import settings
 from common.exceptions import NotFoundException, ValidationException
@@ -3076,14 +3079,15 @@ def get_projects(
     page_number: int = 1,
 ) -> list[dict[Any, Any]]:
     validate_page_number_and_page_size(page_number, page_size)
+    scope = project_library_study_scope()
+    if scope == ():
+        return []
 
     # Projects and clinical programmes are plain unversioned nodes, so there
     # is no Root/Value traversal and no status filtering here.
     # The node property is `project_number`; the Consumer API exposes it as
     # `project_id`, which is the name the other endpoints already use.
-    base_query = """
-        MATCH (clinical_programme:ClinicalProgramme)-[:HOLDS_PROJECT]->(project:Project)
-
+    base_query = common_queries.project_library_match + """
         WITH
         project.uid AS uid,
         project.project_number AS project_id,
@@ -3102,7 +3106,7 @@ def get_projects(
             db_pagination_clause(page_size, page_number),
         ]
     )
-    return query(full_query)
+    return query(full_query, {"study_uids": None if scope is None else list(scope)})
 
 
 def project_id_exists(project_id: str) -> bool:

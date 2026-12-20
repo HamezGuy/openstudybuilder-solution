@@ -768,6 +768,20 @@ def _read_uids(repos):
 
 
 @pytest.mark.parametrize("dry", [True, False])
+def test_patch_refuses_a_project_number_outside_the_study_catalogue(
+    patch_service, dry, monkeypatch
+):
+    monkeypatch.setattr(db, "cypher_query", lambda *_args, **_kwargs: ([], []))
+    patch_service.principal.roles = {"Study.Read", "Study.Write", "Library.Read"}
+    request = StudyPatchRequestJsonModel(
+        current_metadata={"identification_metadata": {"project_number": "UNLISTED"}}
+    )
+    with pytest.raises(NotFoundException, match="Project with number"):
+        patch_service.service.patch(_OWN, dry, request)
+    patch_service.repos.study_definition_repository.save.assert_not_called()
+
+
+@pytest.mark.parametrize("dry", [True, False])
 @pytest.mark.parametrize("parent_uid", [_FOREIGN, _MISSING])
 def test_patch_refuses_an_unwritable_parent_before_reading_it(
     patch_service, dry, parent_uid

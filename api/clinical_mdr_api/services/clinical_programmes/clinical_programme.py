@@ -16,7 +16,30 @@ from clinical_mdr_api.services._utils import (
     service_level_generic_filtering,
     service_level_generic_header_filtering,
 )
-from common.exceptions import BusinessLogicException
+from clinical_mdr_api.services.projects.project import project_catalogue
+from clinical_mdr_api.services.studies.study_visibility import (
+    project_library_study_scope,
+)
+from common.exceptions import BusinessLogicException, NotFoundException
+
+
+def _programmes() -> list[ClinicalProgramme]:
+    scope = project_library_study_scope()
+    if scope is not None:
+        return list(
+            {
+                item.clinical_programme.uid: item.clinical_programme
+                for item in project_catalogue(scope)
+            }.values()
+        )
+    repos = MetaRepository()
+    try:
+        return [
+            ClinicalProgramme.from_clinical_programme_ar(item)
+            for item in repos.clinical_programme_repository.find_all()
+        ]
+    finally:
+        repos.close()
 
 
 class ClinicalProgrammeService:
@@ -37,30 +60,18 @@ class ClinicalProgrammeService:
         filter_operator: FilterOperator = FilterOperator.AND,
         total_count: bool = False,
     ) -> GenericFilteringReturn[ClinicalProgramme]:
-        repos = MetaRepository()
-        try:
-            all_clinical_programmes = repos.clinical_programme_repository.find_all()
-            repos.clinical_programme_repository.close()
-            items = [
-                self._models_clinical_programme_from_clinical_programme_ar(
-                    clinical_programme
-                )
-                for clinical_programme in all_clinical_programmes
-            ]
-            filtered_items = service_level_generic_filtering(
-                items=items,
-                filter_by=filter_by,
-                filter_operator=filter_operator,
-                sort_by=sort_by,
-                total_count=total_count,
-                page_number=page_number,
-                page_size=page_size,
-            )
-            return GenericFilteringReturn(
-                items=filtered_items.items, total=filtered_items.total
-            )
-        finally:
-            repos.close()
+        filtered_items = service_level_generic_filtering(
+            items=_programmes(),
+            filter_by=filter_by,
+            filter_operator=filter_operator,
+            sort_by=sort_by,
+            total_count=total_count,
+            page_number=page_number,
+            page_size=page_size,
+        )
+        return GenericFilteringReturn(
+            items=filtered_items.items, total=filtered_items.total
+        )
 
     @db.transaction
     def create(
@@ -94,15 +105,8 @@ class ClinicalProgrammeService:
         filter_operator: FilterOperator = FilterOperator.AND,
         page_size: int = 10,
     ):
-        repos = MetaRepository()
-        all_clinical_programmes = repos.clinical_programme_repository.find_all()
-        repos.clinical_programme_repository.close()
-        items = [
-            ClinicalProgramme.from_clinical_programme_ar(clinical_programme_ar)
-            for clinical_programme_ar in all_clinical_programmes
-        ]
         return service_level_generic_header_filtering(
-            items=items,
+            items=_programmes(),
             field_name=field_name,
             search_string=search_string,
             filter_by=filter_by,
@@ -111,6 +115,12 @@ class ClinicalProgrammeService:
         )
 
     def get_clinical_programme_by_uid(self, uid: str) -> ClinicalProgramme:
+        scope = project_library_study_scope()
+        if scope is not None:
+            for item in project_catalogue(scope):
+                if item.clinical_programme.uid == uid:
+                    return item.clinical_programme
+            raise NotFoundException("Clinical Programme", uid)
         repos = MetaRepository()
         clinical_programme_ar = repos.clinical_programme_repository.find_by_uid(uid)
 

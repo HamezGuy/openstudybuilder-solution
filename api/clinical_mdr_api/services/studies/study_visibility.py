@@ -456,6 +456,34 @@ def visible_study_scope() -> tuple[str, ...] | None:
     return _evaluate_assignments(caller, tenant_id)[1]
 
 
+def project_library_study_scope() -> tuple[str, ...] | None:
+    """Limit the project and programme directories to readable studies.
+
+    The full library administrator manages unlinked catalogue entries. The
+    provisioning service also looks up the project before a StudyRoot exists.
+    Neither exception conveys any authority to read a study.
+    """
+    if not _strict():
+        return None
+    caller = _request_user()
+    roles = set(getattr(caller, "roles", None) or ())
+    if "Library.Read" not in roles:
+        return ()
+    if (
+        getattr(caller, "subject_type", None) == "service"
+        and getattr(caller, "purpose", None) == "workflow-orchestration"
+        and "service" in roles
+    ):
+        return None
+    if (
+        getattr(caller, "subject_type", None) == "human"
+        and getattr(caller, "purpose", None) == "interactive-domain-access"
+        and {"Admin.Read", "Admin.Write", "Library.Write"} <= roles
+    ):
+        return None
+    return visible_study_scope()
+
+
 def study_readable(study_uid: str | None) -> bool:
     """Whether the caller may read one study, decided without raising.
 

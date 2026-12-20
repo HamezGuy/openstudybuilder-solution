@@ -127,6 +127,7 @@ from clinical_mdr_api.services._utils import (
     service_level_generic_filtering,
     service_level_generic_header_filtering,
 )
+from clinical_mdr_api.services.projects.project import assert_project_number_visible
 from clinical_mdr_api.services.studies.null_adjudication import (
     prepare_guarded_null_patch,
 )
@@ -2685,6 +2686,8 @@ class StudyService:
             raise BusinessLogicException(
                 msg="Project number is required for Study Identification Metadata."
             )
+        if request_id_metadata.project_number != current_id_metadata.project_number:
+            assert_project_number_visible(request_id_metadata.project_number)
         return StudyIdentificationMetadataVO.from_input_values(
             project_number=request_id_metadata.project_number,
             study_number=request_id_metadata.study_number,

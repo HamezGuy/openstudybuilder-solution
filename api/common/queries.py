@@ -2,6 +2,17 @@
 
 from textwrap import dedent
 
+# Filter before pagination or header selection in both project directories.
+# A shared project is returned once even if several assigned studies use it.
+project_library_match = dedent("""
+    MATCH (clinical_programme:ClinicalProgramme)-[:HOLDS_PROJECT]->(project:Project)
+    WHERE $study_uids IS NULL OR EXISTS {
+        MATCH (s:StudyRoot)-[:LATEST]->(:StudyValue)-[:HAS_PROJECT]->
+            (:StudyProjectField)<-[:HAS_FIELD]-(project)
+        WHERE s.uid IN $study_uids
+    }
+""")
+
 # Gives ct_terms_datetime for effective study_standard_version of a StudyValue
 study_standard_version_ct_terms_datetime = dedent("""
     CALL {

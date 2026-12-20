@@ -14,6 +14,7 @@ from clinical_mdr_api.domain_repositories.models.project import Project
 from clinical_mdr_api.domain_repositories.models.study import StudyRoot
 from clinical_mdr_api.domains.projects.project import ProjectAR
 from clinical_mdr_api.repositories._utils import sb_clear_cache
+from common import queries as common_queries
 from common.config import settings
 from common.exceptions import (
     AlreadyExistsException,
@@ -206,15 +207,22 @@ class ProjectRepository:
         # But nothing needs to be done in this one
         pass
 
-    def find_all(self) -> list[tuple[ProjectAR, str]]:
+    def find_all(
+        self, *, study_uids: tuple[str, ...] | None = None
+    ) -> list[tuple[ProjectAR, str]]:
         """
         Single Cypher query that fetches all projects together with their
         clinical programme uid and name.  Returns a list of (ProjectAR, programme_name) tuples.
         """
-        rs, _ = db.cypher_query("""
-            MATCH (cp:ClinicalProgramme)-[:HOLDS_PROJECT]->(p:Project)
-            RETURN p.uid, p.project_number, p.name, p.description, cp.uid, cp.name
-            """)
+        if study_uids == ():
+            return []
+        rs, _ = db.cypher_query(
+            common_queries.project_library_match + """
+            RETURN project.uid, project.project_number, project.name,
+                project.description, clinical_programme.uid, clinical_programme.name
+            """,
+            params={"study_uids": None if study_uids is None else list(study_uids)},
+        )
 
         results: list[tuple[ProjectAR, str]] = []
         repository_closure_data = RepositoryClosureData(
