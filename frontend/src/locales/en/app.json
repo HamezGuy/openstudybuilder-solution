@@ -1,4 +1,31 @@
 {
+    "ControlActions": {
+        "addLagTime": "Add lag time",
+        "removeLagTime": "Remove lag time",
+        "addDoseValue": "Add dose",
+        "removeDoseValue": "Remove dose",
+        "addIngredient": "Add ingredient",
+        "removeIngredient": "Remove ingredient",
+        "editCodelist": "Edit code list",
+        "addCodelist": "Add code list",
+        "removeCodelist": "Remove code list",
+        "addActivityInstance": "Add activity instance",
+        "removeActivityInstance": "Remove activity instance",
+        "removeAttribute": "Remove attribute",
+        "addExtension": "Add extension",
+        "removeExtension": "Remove extension",
+        "removeUnit": "Remove unit",
+        "copyXML": "Copy XML",
+        "openRelationsTree": "Show relationships",
+        "scrollLeft": "Scroll timeline left",
+        "scrollRight": "Scroll timeline right",
+        "startRecording": "Start screen recording",
+        "unlinkItem": "Unlink item",
+        "linkItem": "Link item",
+        "collapseMenu": "Collapse menu",
+        "expandMenu": "Expand menu",
+        "unlinkFootnote": "Unlink footnote {letter} from this item"
+    },
     "Workspace": {
         "administration": "Administration",
         "elements": "Elements",
@@ -257,6 +284,25 @@
         "uppercase_alphanumeric": "This field must contain only uppercase letters and digits, with no spaces or special characters"
     },
     "_help": {
+        "UCUMUnitField": {
+            "label": "Select the corresponding UCUM unit from the list."
+        },
+        "ActivityItemClassOverview": {
+            "general": "Review the activity item class and its related activity instance classes.",
+            "nci_code": "This code identifies the concept in the NCI terminology.",
+            "adam_param_specific": "Indicates whether the item is specific to an ADaM parameter.",
+            "mandatory": "Indicates whether the item is required for the activity instance class."
+        },
+        "DiseaseMilestone": {
+            "disease_milestone_type": "Select the type of disease milestone to record.",
+            "repetition_indicator": "Select this option if the milestone can occur more than once."
+        },
+        "FootnoteTemplateForm": {
+            "indication": "Select the indications or disorders that the footnote applies to.",
+            "group": "Select the activity group that the footnote applies to.",
+            "sub_group": "Select the relevant subgroups within the chosen activity group.",
+            "activity": "Select the activities that the footnote applies to."
+        },
         "ActivityInstanceClassForm": {
             "name": "Provide the name of the activity instance class.",
             "parent": "Select the parent activity instance class. Leave empty for a root-level class.",
@@ -513,6 +559,7 @@
             "tpl_parameter": "If set/active, the code list is used as parameter in the creation of templates."
         },
         "CodelistAttributesForm": {
+            "codelist_type": "Select the type of code list to use.",
             "name": "Provide the code list name that represent the only allowed values for a data item",
             "name_name": "Provide the code list name for the name code list of the pair",
             "code_name": "Provide the code list name for the code code list of the pair",
@@ -563,7 +610,7 @@
             "definition": "A description of the term."
         },
         "UnitForm": {
-            "ct_term": "",
+            "ct_term": "Select one or more terms for this unit from the code list.",
             "convertible_unit": "Tick if the unit can be converted. e.g. mm is convertible to cm or meter, but the unit pH is not convertible.",
             "ucum_unit": "Select the equivalent unit in UCUM from the drop-down. For syntax rules see <a href='https://ucum.org/ucum.html.' target='_blank'>[Syntax Rules]<a>",
             "display_unit": "Tick if this unit is used as a display unit, e.g. units used should be displayed in the output.",
@@ -1067,6 +1114,7 @@
             "general": "The Study Structures page is intended to assist Standards Developers by offering an overview of how existing trials have been defined. It allows users to view the study structures they can replicate, identify trends, and spot any deviations. The Study Structures page aims to increase consistency when setting up new trials. Note that studies that share the same structure are grouped together and listed in the table under the same row. The columns display numeric values indicating the number of arms/epochs/elements in the trial or Y/N to indicate if cohorts are part of the trial design."
         },
         "ActivityInstanceForm": {
+            "groupings_change_description": "Describe how the activity groupings changed and why.",
             "general": "An activity instance is the data collection specification of an activity to be used to link the operational SoA with data collection instruments such as CRFs and external data specifications. The activity instance carries metadata for SDTM generation and links to ADaM through PARAM and PARAMCD.",
             "step1_description": "Search for an activity to add an instance to. If more than one grouping exists make sure to choose the relevant one. If no relevant activity is present then cancel this flow and create a new activity.",
             "step2_description": "Select an activity instance class and a data domain. These selections will determine the required and optional metadata to be defined for SDTM",
@@ -3307,6 +3355,10 @@
         "read_failed": "The terms of this code list could not be loaded."
     },
     "CodelistTermDetail": {
+        "remove_parent_confirm": "Remove the link to this parent term?",
+        "remove_parent_success": "The link to the parent term was removed.",
+        "remove_child_confirm": "Remove the link to this child term?",
+        "remove_child_success": "The link to the child term was removed.",
         "attributes_title": "Term attributes values",
         "add_term": "Add term",
         "term_detail": "Term Detail",
@@ -3374,7 +3426,7 @@
         "sponsor_name": "Sponsor name",
         "term": "Term",
         "codelist": "Code list",
-        "update_success": "Added term to codelists(s)",
+        "update_success": "Term added to the selected code lists.",
         "select_codelists_label": "Select codelists",
         "order_and_submval_label": "Enter term order and submission value for each codelist"
     },
@@ -3696,6 +3748,7 @@
         "pharma_class": "Pharmacological class:"
     },
     "ActiveSubstanceTable": {
+        "confirm_delete": "Delete the active substance “{compoundAlias}”?",
         "history_title": "History for active substance [{activeSubstance}]",
         "approve_success": "Active substance is now in Final state",
         "delete_success": "Active substance deleted",
@@ -3844,6 +3897,8 @@
         "title": "Sponsor CT Packages"
     },
     "SponsorCTPackagesTable": {
+        "date": "Effective date",
+        "connected_to": "Extends package",
         "no_package_yet": "There is no Sponsor CT package defined yet.",
         "create_first_one": "Create first one"
     },
@@ -4773,6 +4828,7 @@
         "details_item": "{label}: {values}"
     },
     "StudyActivityForm": {
+        "exchange_error": "The study activity could not be saved.",
         "add_title": "Add study activities",
         "creation_mode_title": "Select method",
         "select_from_studies_title": "Select activities",
@@ -5130,7 +5186,7 @@
         "demography": "Demography",
         "laboratory_activities": "Laboratory Activities",
         "adverse_events": "Adverse Events",
-        "body_measuremets": "Body Measurements",
+        "body_measurements": "Body Measurements",
         "specification_elements": "Specification Elements",
         "tab_completion": "Completion status overview"
     },
@@ -6544,6 +6600,7 @@
             "info_message": "Use Edit to add, change or remove data supplier rules, then Save to apply your changes or Cancel to discard them."
         },
         "DataSupplierTable": {
+            "history_title": "History of data supplier {dataSupplierUid}",
             "add_data_supplier": "Add Data Supplier",
             "api_base_url": "API base URL",
             "ui_base_url": "UI base URL",

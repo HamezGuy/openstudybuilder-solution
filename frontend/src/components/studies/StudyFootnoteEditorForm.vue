@@ -8,6 +8,7 @@
         size="small"
         variant="text"
         :disabled="submitting"
+        :title="$t('_global.back')"
         @click="handleBack"
       />
       <span class="font-weight-medium ml-1">

@@ -45,6 +45,7 @@
               class="mt-1 rightButtons"
               data-cy="add-item-link"
               variant="text"
+              :title="$t('ControlActions.linkItem')"
               @click="addItem(item)"
             />
             <v-btn
@@ -54,6 +55,7 @@
               color="error"
               data-cy="remove-item-link"
               variant="text"
+              :title="$t('ControlActions.unlinkItem')"
               @click="removeItem(item)"
             />
           </template>

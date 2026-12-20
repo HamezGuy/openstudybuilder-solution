@@ -26,6 +26,7 @@
             icon="mdi-chevron-down"
             size="x-small"
             variant="text"
+            :title="$t('CRFCompare.collapse')"
             @click="toggleExpandForm(form)"
           />
           <v-btn
@@ -33,6 +34,7 @@
             icon="mdi-chevron-right"
             size="x-small"
             variant="text"
+            :title="$t('CRFCompare.expand')"
             @click="toggleExpandForm(form)"
           />
           <v-btn v-else variant="text" size="x-small" class="hide" icon />

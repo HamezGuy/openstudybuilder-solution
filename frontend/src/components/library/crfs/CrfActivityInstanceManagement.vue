@@ -152,6 +152,7 @@
                 variant="outlined"
                 color="red"
                 :readonly="readOnly"
+                :title="$t('ControlActions.removeActivityInstance')"
                 @click.stop="removeActivityInstance(idx)"
               />
             </v-skeleton-loader>
@@ -323,6 +324,7 @@
                       !formInstances[formInstances.length - 1]
                         .activity_item_class_uid)
                   "
+                  :title="$t('ControlActions.addActivityInstance')"
                   @click.stop="addActivityInstance"
                 />
               </v-btn-group>
@@ -402,7 +404,7 @@ const hasFormChanged = computed(() => {
 
 const itemHeaders = computed(() => [
   {
-    title: t('activityItemsTable.select_box'),
+    title: t('_global.select'),
     key: 'data-table-select',
     width: '5%',
   },
@@ -432,12 +434,12 @@ const itemHeaders = computed(() => [
     width: '15%',
   },
   {
-    title: t('activityItemsTable.headerNameSubmissionValue'),
+    title: t('TermsSelectionForm.name_submission_value'),
     key: 'name_submission_value',
     width: '15%',
   },
   {
-    title: t('activityItemsTable.headerCodeSubmissionValue'),
+    title: t('TermsSelectionForm.code_submission_value'),
     key: 'code_submission_value',
     width: '15%',
   },

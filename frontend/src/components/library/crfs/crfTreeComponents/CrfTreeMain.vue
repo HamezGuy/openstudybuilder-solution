@@ -88,6 +88,7 @@
           icon="mdi-chevron-down"
           size="x-small"
           variant="text"
+          :title="$t('CRFCompare.collapse')"
           @click="doubleClick(item)"
         />
         <v-tooltip

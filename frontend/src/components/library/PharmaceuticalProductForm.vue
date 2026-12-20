@@ -43,6 +43,7 @@
                 size="x-small"
                 icon="mdi-plus"
                 variant="outlined"
+                :title="$t('ControlActions.addIngredient')"
                 @click="addIngredient"
               />
             </div>
@@ -63,6 +64,7 @@
                 size="x-small"
                 icon="mdi-delete-outline"
                 variant="outlined"
+                :title="$t('ControlActions.removeIngredient')"
                 @click="removeIngredient(index)"
               />
             </v-card>

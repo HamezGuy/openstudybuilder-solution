@@ -68,6 +68,7 @@
             icon="mdi-delete-outline"
             color="red"
             variant="text"
+            :title="$t('StudyTable.unselect')"
             @click="unselectStudyActivityInstruction(item)"
           />
         </template>

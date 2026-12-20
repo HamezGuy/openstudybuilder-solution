@@ -99,7 +99,7 @@ const dataSuppliers = computed(() => {
 
 const dataSupplierHistoryTitle = computed(() => {
   if (selectedDataSupplier.value) {
-    return t('DataSuppliers.data_supplier_history_title', {
+    return t('DataSupplierView.DataSupplierTable.history_title', {
       dataSupplierUid: selectedDataSupplier.value.uid,
     })
   }

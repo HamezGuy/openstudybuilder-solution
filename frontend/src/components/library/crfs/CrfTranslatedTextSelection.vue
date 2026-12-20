@@ -128,14 +128,12 @@
               data-cy="edit-translation-item"
               variant="flat"
               :disabled="props.readOnly"
+              :title="$t('_global.edit')"
               @click.stop="edit(item)"
             />
           </template>
           <template #[`item.text_type`]="{ value }">
-            {{
-              textTypes.find((type) => type.value === value)?.title ||
-              value
-            }}
+            {{ textTypes.find((type) => type.value === value)?.title || value }}
           </template>
           <template #[`item.language`]="{ value }">
             {{

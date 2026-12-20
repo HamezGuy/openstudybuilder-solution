@@ -171,7 +171,7 @@ async function submit() {
     await controlledTerminology.addTermToCodelist(item.codelist_uid, data)
   }
   notificationHub.add({
-    msg: t('CodelistTermAddToCodelistsForm.add_success'),
+    msg: t('CodelistTermAddToCodelistsForm.update_success'),
   })
   close()
 }

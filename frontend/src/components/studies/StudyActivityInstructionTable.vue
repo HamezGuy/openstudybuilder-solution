@@ -50,6 +50,13 @@
               <v-btn
                 :icon="getDisplayButtonIcon(`flgroup-${flGroupIndex}`)"
                 variant="text"
+                :title="
+                  $t(
+                    getCurrentDisplayValue(`flgroup-${flGroupIndex}`)
+                      ? 'CRFCompare.collapse'
+                      : 'CRFCompare.expand'
+                  )
+                "
                 @click="toggleRowState(`flgroup-${flGroupIndex}`)"
               />
             </td>
@@ -68,6 +75,15 @@
                       )
                     "
                     variant="text"
+                    :title="
+                      $t(
+                        getCurrentDisplayValue(
+                          `group-${flGroupIndex}-${groupIndex}`
+                        )
+                          ? 'CRFCompare.collapse'
+                          : 'CRFCompare.expand'
+                      )
+                    "
                     @click="
                       toggleRowState(`group-${flGroupIndex}-${groupIndex}`)
                     "
@@ -92,6 +108,15 @@
                           )
                         "
                         variant="text"
+                        :title="
+                          $t(
+                            getCurrentDisplayValue(
+                              `subgroup-${flGroupIndex}-${groupIndex}-${subgroupIndex}`
+                            )
+                              ? 'CRFCompare.collapse'
+                              : 'CRFCompare.expand'
+                          )
+                        "
                         @click="
                           toggleRowState(
                             `subgroup-${flGroupIndex}-${groupIndex}-${subgroupIndex}`

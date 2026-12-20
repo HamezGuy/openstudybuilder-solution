@@ -33,6 +33,7 @@
               icon="mdi-chevron-down"
               variant="text"
               size="small"
+              :title="$t('CRFCompare.collapse')"
               @click="toggleExpand(internalItem)"
             />
             <v-btn
@@ -40,6 +41,7 @@
               icon="mdi-chevron-right"
               variant="text"
               size="small"
+              :title="$t('CRFCompare.expand')"
               @click="toggleExpand(internalItem)"
             />
           </div>
@@ -75,6 +77,7 @@
                       icon="mdi-chevron-down"
                       variant="text"
                       size="small"
+                      :title="$t('CRFCompare.collapse')"
                       @click="toggleExpand(internalItem)"
                     />
                     <v-btn
@@ -82,6 +85,7 @@
                       icon="mdi-chevron-right"
                       variant="text"
                       size="small"
+                      :title="$t('CRFCompare.expand')"
                       @click="toggleExpand(internalItem)"
                     />
                   </div>
@@ -125,6 +129,7 @@
                               icon="mdi-chevron-down"
                               variant="text"
                               size="small"
+                              :title="$t('CRFCompare.collapse')"
                               @click="toggleExpand(internalItem)"
                             />
                             <v-btn
@@ -132,6 +137,7 @@
                               icon="mdi-chevron-right"
                               variant="text"
                               size="small"
+                              :title="$t('CRFCompare.expand')"
                               @click="toggleExpand(internalItem)"
                             />
                           </div>

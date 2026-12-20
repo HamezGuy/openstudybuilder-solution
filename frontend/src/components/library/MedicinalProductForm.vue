@@ -101,6 +101,7 @@
                 size="x-small"
                 icon="mdi-plus"
                 variant="outlined"
+                :title="$t('ControlActions.addDoseValue')"
                 @click="addDoseValue"
               />
             </div>
@@ -123,6 +124,7 @@
                 size="x-small"
                 icon="mdi-delete-outline"
                 variant="outlined"
+                :title="$t('ControlActions.removeDoseValue')"
                 @click="removeDoseValue(index)"
               />
             </v-card>

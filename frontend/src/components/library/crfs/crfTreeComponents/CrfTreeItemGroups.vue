@@ -24,6 +24,7 @@
             icon="mdi-chevron-down"
             size="x-small"
             variant="text"
+            :title="$t('CRFCompare.collapse')"
             @click="toggleExpandGroup(itemGroup)"
           />
           <v-btn
@@ -31,6 +32,7 @@
             icon="mdi-chevron-right"
             size="x-small"
             variant="text"
+            :title="$t('CRFCompare.expand')"
             @click="toggleExpandGroup(itemGroup)"
           />
           <v-btn v-else variant="text" size="x-small" class="hide" icon />

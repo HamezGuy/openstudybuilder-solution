@@ -190,7 +190,7 @@ const helpItems = [
   'UnitForm.master_unit',
   'UnitForm.us_unit',
   'UnitForm.dimension',
-  'UnitForm.add_success',
+  'UCUMUnitField.label',
   'UnitForm.molecular_weight',
   'UnitForm.conversion_factor',
 ]

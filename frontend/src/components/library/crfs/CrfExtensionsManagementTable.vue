@@ -34,6 +34,7 @@
                     icon="mdi-chevron-down"
                     data-cy="expand-item"
                     variant="text"
+                    :title="$t('CRFCompare.collapse')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn
@@ -44,6 +45,7 @@
                     icon="mdi-chevron-right"
                     data-cy="expand-item"
                     variant="text"
+                    :title="$t('CRFCompare.expand')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn v-else icon variant="text" class="hide" />
@@ -85,6 +87,7 @@
                   class="mt-1"
                   variant="text"
                   :disabled="readOnly"
+                  :title="$t('ControlActions.removeExtension')"
                   @click="removeExtension(item)"
                 />
               </td>
@@ -181,6 +184,7 @@
                     data-cy="expand-item"
                     icon="mdi-chevron-down"
                     variant="text"
+                    :title="$t('CRFCompare.collapse')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn
@@ -191,6 +195,7 @@
                     icon="mdi-chevron-right"
                     data-cy="expand-item"
                     variant="text"
+                    :title="$t('CRFCompare.expand')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn v-else icon variant="text" class="hide" />
@@ -217,6 +222,7 @@
                   icon="mdi-plus"
                   :disabled="readOnly"
                   variant="text"
+                  :title="$t('ControlActions.addExtension')"
                   @click="addExtension(item)"
                 />
               </td>

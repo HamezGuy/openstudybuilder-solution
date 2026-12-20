@@ -126,6 +126,7 @@
               class="ml-2"
               :disabled="!isCtTermDataType"
               data-cy="ts-param-codelist-search"
+              :title="$t('TermsSelectionForm.select_codelist')"
               @click="showCodelistSelectionForm = true"
             />
           </v-col>

@@ -246,6 +246,7 @@
             data-cy="copy-xml"
             variant="outlined"
             border="0"
+            :title="$t('ControlActions.copyXML')"
             @click="copyXML"
           />
         </div>

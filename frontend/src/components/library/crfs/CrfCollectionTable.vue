@@ -54,6 +54,7 @@
           size="x-small"
           color="primary"
           icon="mdi-family-tree"
+          :title="$t('ControlActions.openRelationsTree')"
           @click="openRelationsTree(item)"
         />
       </template>

@@ -79,6 +79,7 @@
               data-cy="edit-item"
               variant="flat"
               :disabled="props.readOnly"
+              :title="$t('_global.edit')"
               @click.stop="edit(item)"
             />
           </template>

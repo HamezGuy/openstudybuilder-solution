@@ -139,8 +139,5 @@
       "app:_help.CRFItems.oid",
       "app:_help.CRFItems.aliases"
     ]
-  },
-  "untranslated": {
-    "app:_help.UnitForm.ct_term": "the English message is empty, so there is nothing to translate; the help panel shows the empty English in both languages"
   }
 }

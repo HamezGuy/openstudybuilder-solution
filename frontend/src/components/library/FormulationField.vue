@@ -63,6 +63,7 @@
       size="x-small"
       icon="mdi-plus"
       variant="outlined"
+      :title="$t('ControlActions.addLagTime')"
       @click="addLagTime"
     />
   </div>
@@ -104,6 +105,7 @@
       size="x-small"
       icon="mdi-delete-outline"
       variant="outlined"
+      :title="$t('ControlActions.removeLagTime')"
       @click="removeLagTime(index)"
     />
   </v-card>

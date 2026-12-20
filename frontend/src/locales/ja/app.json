@@ -1,4 +1,31 @@
 {
+  "ControlActions": {
+    "addLagTime": "ラグタイムを追加",
+    "removeLagTime": "ラグタイムを削除",
+    "addDoseValue": "用量を追加",
+    "removeDoseValue": "用量を削除",
+    "addIngredient": "含有成分を追加",
+    "removeIngredient": "含有成分を削除",
+    "editCodelist": "コードリストを編集",
+    "addCodelist": "コードリストを追加",
+    "removeCodelist": "コードリストを削除",
+    "addActivityInstance": "活動インスタンスを追加",
+    "removeActivityInstance": "活動インスタンスを削除",
+    "removeAttribute": "属性を削除",
+    "addExtension": "拡張を追加",
+    "removeExtension": "拡張を削除",
+    "removeUnit": "単位を削除",
+    "copyXML": "XMLをコピー",
+    "openRelationsTree": "関連を表示",
+    "scrollLeft": "タイムラインを左にスクロール",
+    "scrollRight": "タイムラインを右にスクロール",
+    "startRecording": "画面録画を開始",
+    "unlinkItem": "項目の紐付けを解除",
+    "linkItem": "項目を紐付け",
+    "collapseMenu": "メニューを折りたたむ",
+    "expandMenu": "メニューを展開",
+    "unlinkFootnote": "この項目から脚注「{letter}」の紐付けを解除"
+  },
   "Workspace": {
     "administration": "管理",
     "elements": "エレメント",
@@ -257,6 +284,25 @@
     "timing_or_expected_timing": "タイミングと予定タイミングのいずれか一方のみをご入力ください。"
   },
   "_help": {
+    "UCUMUnitField": {
+      "label": "一覧から該当するUCUM単位を選択してください。"
+    },
+    "ActivityItemClassOverview": {
+      "general": "活動項目クラスと関連する活動インスタンスクラスを確認できます。",
+      "nci_code": "NCIの用語集で概念を識別するコードです。",
+      "adam_param_specific": "この項目が特定のADaMパラメーターに固有かどうかを示します。",
+      "mandatory": "この項目が活動インスタンスクラスで必須かどうかを示します。"
+    },
+    "DiseaseMilestone": {
+      "disease_milestone_type": "記録する疾患マイルストーンの種類を選択してください。",
+      "repetition_indicator": "同じマイルストーンが複数回発生する場合は、チェックを入れてください。"
+    },
+    "FootnoteTemplateForm": {
+      "indication": "脚注が適用される適応症または疾患を選択してください。",
+      "group": "脚注が適用される活動グループを選択してください。",
+      "sub_group": "選択した活動グループから、該当するサブグループを選択してください。",
+      "activity": "脚注が適用される活動を選択してください。"
+    },
     "ActivityInstanceClassForm": {
       "name": "活動インスタンスクラスの名称をご入力ください。",
       "parent": "親の活動インスタンスクラスを選択してください。最上位のクラスの場合は空欄のままにしてください。",
@@ -513,6 +559,7 @@
       "tpl_parameter": "オンにすると、テンプレートの作成時にこのコードリストがパラメーターとして使用されます。"
     },
     "CodelistAttributesForm": {
+      "codelist_type": "使用するコードリストの種類を選択してください。",
       "name": "データ項目に許容される値の一覧を表すコードリストの名称をご入力ください。",
       "name_name": "ペアの名称側コードリストのコードリスト名をご入力ください。",
       "code_name": "ペアのコード側コードリストのコードリスト名をご入力ください。",
@@ -563,6 +610,7 @@
       "definition": "用語の説明です。"
     },
     "UnitForm": {
+      "ct_term": "コードリストからこの単位に該当する用語を1つ以上選択してください。",
       "convertible_unit": "単位を換算できる場合はチェックを入れます。例えば、mmはcmやメートルに換算できますが、単位pHは換算できません。",
       "ucum_unit": "ドロップダウンからUCUMの対応する単位を選択します。構文ルールについては<a href='https://ucum.org/ucum.html.' target='_blank'>[構文ルール]<a>をご参照ください。",
       "display_unit": "この単位を表示単位として使用する場合（出力にこの単位で表示する場合）はチェックを入れます。",
@@ -1061,6 +1109,7 @@
       "general": "「試験構造」ページは、既存の試験がどのように定義されているかの概要を示し、標準開発者を支援するためのものです。再利用できる試験構造の確認、傾向の把握、逸脱の発見ができます。「試験構造」ページは、新しい試験を設定する際の一貫性を高めることを目的としています。同じ構造を持つ試験はまとめられ、表の同じ行に一覧表示されます。列には、試験の試験群／エポック／エレメントの数を示す数値、またはコホートが試験デザインに含まれるかどうかを示すY/Nが表示されます。"
     },
     "ActivityInstanceForm": {
+      "groupings_change_description": "活動のグルーピングの変更内容と理由を入力してください。",
       "general": "活動インスタンスとは、運用SoAとCRFや外部データ仕様などのデータ収集ツールを紐付けるために使用する、活動のデータ収集仕様です。活動インスタンスはSDTM生成用のメタデータを保持し、PARAMとPARAMCDを通じてADaMに紐付けられます。",
       "step1_description": "インスタンスを追加する活動を検索してください。グルーピングが複数ある場合は、該当するものを選択してください。該当する活動がない場合は、この操作をキャンセルして新しい活動を作成してください。",
       "step2_description": "活動インスタンスクラスとデータドメインを選択してください。この選択により、SDTM用に定義する必須および任意のメタデータが決まります。",
@@ -2943,6 +2992,10 @@
     "read_failed": "このコードリストの用語を読み込めませんでした。"
   },
   "CodelistTermDetail": {
+    "remove_parent_confirm": "この親用語との紐付けを解除しますか？",
+    "remove_parent_success": "親用語との紐付けを解除しました。",
+    "remove_child_confirm": "この子用語との紐付けを解除しますか？",
+    "remove_child_success": "子用語との紐付けを解除しました。",
     "attributes_title": "用語の属性値",
     "add_term": "用語を追加",
     "term_detail": "用語の詳細",
@@ -3217,6 +3270,7 @@
     "pharma_class": "薬理学的分類："
   },
   "ActiveSubstanceTable": {
+    "confirm_delete": "有効成分「{compoundAlias}」を削除しますか？",
     "history_title": "有効成分[{activeSubstance}]の履歴",
     "approve_success": "有効成分は確定状態になりました",
     "delete_success": "有効成分を削除しました",
@@ -3365,6 +3419,8 @@
     "title": "治験依頼者の統制用語パッケージ"
   },
   "SponsorCTPackagesTable": {
+    "date": "発効日",
+    "connected_to": "拡張元のパッケージ",
     "no_package_yet": "治験依頼者の統制用語パッケージはまだ定義されていません。",
     "create_first_one": "最初のパッケージを作成"
   },
@@ -4284,6 +4340,7 @@
     "details_item": "{label}：{values}"
   },
   "StudyActivityForm": {
+    "exchange_error": "試験活動を保存できませんでした。",
     "add_title": "試験活動を追加",
     "creation_mode_title": "作成方法を選択",
     "select_from_studies_title": "活動を選択",
@@ -4641,7 +4698,7 @@
     "demography": "人口統計学的特性",
     "laboratory_activities": "臨床検査の活動",
     "adverse_events": "有害事象",
-    "body_measuremets": "身体計測",
+    "body_measurements": "身体計測",
     "specification_elements": "仕様の要素",
     "tab_completion": "完了状況の概要"
   },
@@ -6035,6 +6092,7 @@
       }
     },
     "DataSupplierTable": {
+      "history_title": "データ提供者「{dataSupplierUid}」の履歴",
       "add_data_supplier": "データ提供者を追加",
       "api_base_url": "APIのベースURL",
       "ui_base_url": "UIのベースURL",

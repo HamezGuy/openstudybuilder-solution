@@ -13,6 +13,7 @@
         class="timeline-nav"
         data-cy="timeline-scroll-left"
         :disabled="!canScrollLeft"
+        :title="$t('ControlActions.scrollLeft')"
         @click="scrollTimeline(-1)"
       />
       <div
@@ -145,6 +146,7 @@
         class="timeline-nav"
         data-cy="timeline-scroll-right"
         :disabled="!canScrollRight"
+        :title="$t('ControlActions.scrollRight')"
         @click="scrollTimeline(1)"
       />
     </div>

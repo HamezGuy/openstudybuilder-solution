@@ -17,6 +17,9 @@
         data-cy="toggle-sidebar"
         color="primary"
         size="small"
+        :title="
+          $t(mini ? 'ControlActions.expandMenu' : 'ControlActions.collapseMenu')
+        "
         @click="toggleMenu"
       />
     </template>

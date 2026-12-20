@@ -257,6 +257,7 @@
               variant="outlined"
               color="nnBaseBlue"
               :readonly="isReadOnly"
+              :title="$t('ControlActions.removeCodelist')"
               @click="removeCodelist(item)"
             />
           </template>
@@ -287,6 +288,7 @@
               variant="outlined"
               color="nnBaseBlue"
               :readonly="isReadOnly"
+              :title="$t('ControlActions.addCodelist')"
               @click="addCodelist(item)"
             />
           </template>
@@ -356,6 +358,7 @@
                     variant="text"
                     :color="isTermRemoved(item) ? 'error' : ''"
                     :readonly="isReadOnly"
+                    :title="$t('CtCatalogueTable.remove_term')"
                     @click="removeTerm(item)"
                   />
                 </td>
@@ -398,6 +401,7 @@
                 isComment ||
                 selectedTerms.find((e) => e.term_uid === item.term_uid)
               "
+              :title="$t('CodelistTermDetail.add_term')"
               @click="addTerm(item)"
             />
           </template>
@@ -459,6 +463,7 @@
               :disabled="isComment"
               variant="text"
               :readonly="isReadOnly"
+              :title="$t('ControlActions.removeUnit')"
               @click="removeUnit(index)"
             />
           </template>

@@ -38,7 +38,7 @@ const props = defineProps({
 })
 
 const helpItems = [
-  'FootnoteTemplateForm.indications',
+  'FootnoteTemplateForm.indication',
   'FootnoteTemplateForm.group',
   'FootnoteTemplateForm.sub_group',
   'FootnoteTemplateForm.activity',

@@ -44,6 +44,7 @@
             color="primary"
             icon="mdi-eye-arrow-right-outline"
             variant="text"
+            :title="$t('Workspace.open_study')"
             @click="goToStudy(item)"
           />
         </template>

@@ -84,6 +84,7 @@
               size="small"
               color="primary"
               icon="mdi-delete-outline"
+              :title="$t('ControlActions.removeAttribute')"
               @click="removeAttribute(attr)"
             />
           </v-col>

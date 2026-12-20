@@ -71,6 +71,13 @@
           variant="text"
           size="small"
           data-cy="standards-import-review-queue-expand"
+          :title="
+            $t(
+              isExpanded(internalItem)
+                ? 'CRFCompare.collapse'
+                : 'CRFCompare.expand'
+            )
+          "
           @click="toggleExpand(internalItem)"
         />
       </template>

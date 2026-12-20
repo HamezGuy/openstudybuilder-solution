@@ -7,6 +7,11 @@
             :icon="getExpandIcon(medProductExpanded)"
             variant="text"
             density="compact"
+            :title="
+              $t(
+                medProductExpanded ? 'CRFCompare.collapse' : 'CRFCompare.expand'
+              )
+            "
             @click="medProductExpanded = !medProductExpanded"
           />
           <slot name="prepend" />
@@ -68,6 +73,13 @@
                   :icon="getExpandIcon(pharmaProductStates[pharmaProduct.uid])"
                   variant="text"
                   density="compact"
+                  :title="
+                    $t(
+                      pharmaProductStates[pharmaProduct.uid]
+                        ? 'CRFCompare.collapse'
+                        : 'CRFCompare.expand'
+                    )
+                  "
                   @click="
                     pharmaProductStates[pharmaProduct.uid] =
                       !pharmaProductStates[pharmaProduct.uid]

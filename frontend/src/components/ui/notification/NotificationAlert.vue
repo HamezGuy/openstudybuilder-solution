@@ -68,6 +68,7 @@
               size="small"
               density="compact"
               icon="mdi-close"
+              :title="$t('NotificationPanel.remove_notification')"
               @click="notificationHub.remove(props.notification)"
             />
           </v-progress-circular>
@@ -78,6 +79,7 @@
             size="small"
             density="compact"
             icon="mdi-close"
+            :title="$t('NotificationPanel.remove_notification')"
             @click.stop="notificationHub.remove(props.notification)"
           />
         </template>

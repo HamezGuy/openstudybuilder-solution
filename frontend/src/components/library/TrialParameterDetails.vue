@@ -427,6 +427,7 @@
               :disabled="
                 isCdiscTerm || !accessGuard.checkPermission(roles.LIBRARY_WRITE)
               "
+              :title="$t('ControlActions.editCodelist')"
               @click.stop="editCodelist(item)"
             >
               <v-icon>mdi-pencil-outline</v-icon>

@@ -8,6 +8,7 @@
         size="small"
         variant="text"
         :disabled="adding"
+        :title="$t('_global.back')"
         @click="emit('cancel')"
       />
       <span class="font-weight-medium ml-1">

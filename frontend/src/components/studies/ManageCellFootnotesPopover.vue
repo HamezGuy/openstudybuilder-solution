@@ -17,6 +17,7 @@
         variant="text"
         density="compact"
         data-cy="close-footnotes-button"
+        :title="$t('_global.close')"
         @click="$emit('close')"
       >
         <v-icon size="16">mdi-close</v-icon>
@@ -30,6 +31,9 @@
           size="small"
           color="nnBaseBlue"
           data-cy="footnote-chip"
+          :close-label="
+            $t('ControlActions.unlinkFootnote', { letter: footnote.letter })
+          "
           closable
           @click:close="removeFootnoteFromElement(footnote.uid)"
         >

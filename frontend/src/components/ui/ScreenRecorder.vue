@@ -4,6 +4,7 @@
     color="red"
     density="compact"
     icon="mdi-video-outline"
+    :title="$t('ControlActions.startRecording')"
     @click="toggleRecording"
   />
 </template>

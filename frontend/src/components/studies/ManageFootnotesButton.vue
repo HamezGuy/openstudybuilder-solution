@@ -87,6 +87,7 @@
               color="secondary"
               size="small"
               variant="text"
+              :title="$t('_global.back')"
               @click="creatingFootnote = false"
             />
             <span class="font-weight-medium ml-1">
@@ -163,6 +164,7 @@
               color="secondary"
               size="small"
               variant="text"
+              :title="$t('_global.back')"
               @click="linkingFootnote = null"
             />
             <span class="font-weight-medium ml-1">

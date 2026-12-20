@@ -23,6 +23,7 @@
             color="error"
             icon="mdi-close"
             variant="text"
+            :title="$t('StudyTable.unselect')"
             @click="removeItem(item)"
           />
         </td>

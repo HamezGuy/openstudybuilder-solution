@@ -213,6 +213,34 @@ function sourceFiles(dir = SRC, out = []) {
   return out
 }
 
+// Comparing the catalogs alone misses a panel or notification whose key is
+// absent in both. The help component resolves two messages per item.
+test('literal interface messages and help panel titles and descriptions resolve in both languages', () => {
+  const messages = ['enMessages', 'jaMessages'].map((language) =>
+    Object.assign({}, ...catalogs.map((catalog) => catalog[language]))
+  )
+  const missing = new Set()
+  for (const { file, text } of sourceFiles()) {
+    function check(key) {
+      if (messages.some((catalog) => !at(catalog, key.split('.')))) {
+        missing.add(`${file}: ${key}`)
+      }
+    }
+    const literal =
+      /(?:\b(?:t|tc)|\$t|\$tc)\(\s*['"`]([a-zA-Z_][\w.]*\.[\w.]+)['"`](?!\s*\+)/g
+    for (const [, key] of text.matchAll(literal)) check(key)
+    const groups =
+      /\b\w*[hH]elpItems\s*[:=]\s*(?:computed\(\(\)\s*=>[^[]*|ref\()?\[([^\]]*)\]/g
+    for (const [, items] of text.matchAll(groups)) {
+      for (const [, key] of items.matchAll(/['"]([\w.]+\.[\w.]+)['"]/g)) {
+        check(key)
+        check('_help.' + key)
+      }
+    }
+  }
+  assert.deepEqual([...missing], [])
+})
+
 test('a change description the client stores comes from a message that stays English', () => {
   const [serverBound] = Object.entries(EXCEPTIONS.identical)
     .filter(([group]) => group.includes('server'))
@@ -443,7 +471,7 @@ test('a message missing from Japanese falls back to the bundled English', () => 
   assert.equal(global.t('_global.save'), '保存')
 })
 
-test('all nonempty English messages have a Japanese catalog entry', (t) => {
+test('all English messages have a Japanese catalog entry', (t) => {
   for (const c of catalogs) {
     const english = leaves(c.enMessages)
     const missing = english
@@ -454,14 +482,9 @@ test('all nonempty English messages have a Japanese catalog entry', (t) => {
         (missing.length ? ` (${missing.slice(0, 10).join(', ')})` : '')
     )
     assert.deepEqual(
-      missing.filter((id) => !Object.hasOwn(EXCEPTIONS.untranslated, id)),
+      missing,
       [],
       'New interface messages require Japanese translations'
     )
-    for (const { path, value } of english) {
-      if (Object.hasOwn(EXCEPTIONS.untranslated, idOf(c, path))) {
-        assert.equal(value, '', 'Only empty source messages may be omitted')
-      }
-    }
   }
 })

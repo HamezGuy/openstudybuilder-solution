@@ -36,6 +36,7 @@
                     data-cy="expand-item"
                     variant="text"
                     class="mr-n2"
+                    :title="$t('CRFCompare.collapse')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn
@@ -44,6 +45,7 @@
                     data-cy="expand-item"
                     variant="text"
                     class="mr-n2"
+                    :title="$t('CRFCompare.expand')"
                     @click="toggleExpand(internalItem)"
                   />
                   <v-btn v-else icon variant="text" class="mr-n2" />
