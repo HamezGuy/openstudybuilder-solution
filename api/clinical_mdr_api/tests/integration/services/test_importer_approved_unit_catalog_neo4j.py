@@ -1,9 +1,10 @@
-"""Approved native units -> real HTTP pages -> the actual importer lookup.
+"""Native units -> real HTTP pages -> the importer's own paged read.
 
-Uses the existing collector-owned disposable graph. The HTTP principal is the
-ordinary fixture principal: this proves catalogue/consumer custody, not RBAC or
-approval of a live catalogue. Importer construction/CT-package preflight and a
-whole study import are deliberately outside this read-only lookup proof.
+Uses the collector-owned disposable graph. The HTTP principal is the ordinary
+fixture principal: this proves that the importer's bindings read the whole unit
+catalogue with its approval status and write nothing, not RBAC or the approval
+of a live catalogue. The bindings' connection and CT-package checks are outside
+this read.
 """
 
 # pytest fixtures are injected by parameter name
@@ -29,8 +30,8 @@ from starlette_context import request_cycle_context
 from starlette_context.middleware import RawContextMiddleware
 
 from clinical_mdr_api.routers.concepts.unit_definitions.unit_definitions import router
-from clinical_mdr_api.tests.integration.services.test_native_item_observation_neo4j import (
-    native,
+from clinical_mdr_api.tests.fixtures.native_study_neo4j import (  # noqa: F401
+    native_study_uid,
 )
 from clinical_mdr_api.tests.integration.utils.utils import TestUtils
 from common.auth.dependencies import (
@@ -44,37 +45,23 @@ pytestmark = pytest.mark.estate_fixture
 
 # Both sides use their declared Python environment; the API fixture must not
 # borrow or replace libraries from the importer's independent environment.
-_IMPORTER_LOOKUP = """
-import copy, json, logging, sys
+_IMPORTER_READ = """
+import json, logging, sys
 from contextlib import redirect_stdout
-from functools import partial
-from importers.run_import_360i import Import360i, ImportCensus
 from importers.utils.api_bindings import ApiBinding
 from importers.utils.metrics import Metrics
-request = json.load(sys.stdin)
 api = object.__new__(ApiBinding)
-api.api_base_url = request['origin']
+api.api_base_url = sys.argv[1]
 api.api_headers = {'Accept': 'application/json'}
 api.metrics = Metrics()
 api.log = logging.getLogger('native-unit-catalogue-fixture')
-api.get_all_from_api_paged = partial(api.get_all_from_api_paged, page_size=1)
-worker = object.__new__(Import360i)
-worker.api = api
-worker.census = ImportCensus()
-before = copy.deepcopy(request['payload'])
-try:
-    with redirect_stdout(sys.stderr):
-        bindings = worker.ensure_units(request['payload'])
-    result = {'bindings': bindings, 'census': worker.census.as_dict()}
-except ValueError as error:
-    result = {'error': str(error)}
-assert request['payload'] == before
-assert isinstance(worker.census.created, list) and not worker.census.created
-print(json.dumps(result))
+with redirect_stdout(sys.stderr):
+    units = api.get_all_from_api_paged('/concepts/unit-definitions', page_size=1)
+print(json.dumps(units))
 """
 
 
-def _resolve(python, origin, payload):
+def _read_units(python, origin):
     environment = {
         key: os.environ[key]
         for key in ("SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP")
@@ -85,8 +72,7 @@ def _resolve(python, origin, payload):
         Path(__file__).resolve().parents[5] / "import_sponsor_data"
     )
     result = subprocess.run(
-        [python, "-c", _IMPORTER_LOOKUP],
-        input=json.dumps({"origin": origin, "payload": payload}),
+        [python, "-c", _IMPORTER_READ, origin],
         text=True,
         encoding="utf-8",
         capture_output=True,
@@ -128,19 +114,8 @@ def _loopback(app):
         assert not thread.is_alive(), "Owned unit HTTP fixture did not stop"
 
 
-def _payload(spellings):
-    return {
-        "odm": {
-            "units": spellings,
-            "unitGovernanceVersion": "measured-unit/2",
-            "unitGovernanceKernel": "governed-unit/3",
-            "unitGovernance": [{"key": "mg/kg", "spellings": spellings}],
-        }
-    }
-
-
-@pytest.mark.usefixtures("native")
-def test_full_name_approved_native_catalogue_through_actual_importer_pages(monkeypatch):
+@pytest.mark.usefixtures("native_study_uid")
+def test_native_unit_catalogue_through_actual_importer_pages(monkeypatch):
     python = os.environ.get("OSB_UNIT_IMPORTER_PYTHON")
     assert (
         python and Path(python).is_file()
@@ -176,7 +151,7 @@ def test_full_name_approved_native_catalogue_through_actual_importer_pages(monke
             draft = TestUtils.create_unit_definition(
                 name="pending milligrams per kilogram", approve=False
             )
-            TestUtils.create_unit_definition(name="Unrelated catalogue page")
+            other = TestUtils.create_unit_definition(name="Unrelated catalogue page")
 
         # Neomodel's per-thread connections use this exact owned driver as well.
         monkeypatch.setattr(neomodel_config, "DRIVER", db.driver)
@@ -201,51 +176,21 @@ def test_full_name_approved_native_catalogue_through_actual_importer_pages(monke
         nodes_before = db.cypher_query("MATCH (n) RETURN count(n)")[0]
         relationships_before = db.cypher_query("MATCH ()-[r]->() RETURN count(r)")[0]
         with _loopback(app) as origin:
-            payload = _payload(["mg/kg", "milligrams per kilogram"])
-            result = _resolve(python, origin, payload)
-            assert result["bindings"] == {
-                "mg/kg": approved.uid,
-                "milligrams per kilogram": approved.uid,
-            }
-            assert (
-                result["census"]["stopped"]
-                == result["census"]["release_blockers"]
-                == []
-            )
-            first_read = list(requests)
-            assert len(first_read) == 4
-            assert [query["page_number"] for _, _, query in first_read] == [
-                "1",
-                "2",
-                "3",
-                "4",
-            ]
-            assert first_read[0][2]["total_count"] == "True"
-            assert all(
-                query["total_count"] == "False" for _, _, query in first_read[1:]
-            )
-            for missing in [
-                "Milligrams per kilogram",
-                "missing milligrams per kilogram",
-                draft.name,
-            ]:
-                result = _resolve(python, origin, _payload([missing]))
-                assert isinstance(result["bindings"], dict) and not result["bindings"]
-                assert (
-                    result["census"]["stopped"] and result["census"]["release_blockers"]
-                )
-            before_mismatch = len(requests)
-            payload["odm"]["unitGovernanceKernel"] = "governed-unit/2"
-            assert (
-                "OSB_UNIT_GOVERNANCE_VERSION_UNSUPPORTED"
-                in _resolve(python, origin, payload)["error"]
-            )
-            assert len(requests) == before_mismatch
+            units = _read_units(python, origin)
 
-        assert all(
-            method == "GET" and path == "/concepts/unit-definitions"
-            for method, path, _ in requests
-        )
+        # The route answers in the order of the length of the name.
+        assert [(unit["uid"], unit["name"], unit["status"]) for unit in units] == [
+            (approved.uid, "milligrams per kilogram", "Final"),
+            (other.uid, "Unrelated catalogue page", "Final"),
+            (draft.uid, "pending milligrams per kilogram", "Draft"),
+        ]
+        assert units[0]["ucum"]["name"] == "mg/kg"
+        assert [(method, path) for method, path, _ in requests] == [
+            ("GET", "/concepts/unit-definitions")
+        ] * 4
+        assert [
+            (query["page_number"], query["total_count"]) for _, _, query in requests
+        ] == [("1", "True"), ("2", "False"), ("3", "False"), ("4", "False")]
         assert db.cypher_query("MATCH (n) RETURN count(n)")[0] == nodes_before
         assert (
             db.cypher_query("MATCH ()-[r]->() RETURN count(r)")[0]

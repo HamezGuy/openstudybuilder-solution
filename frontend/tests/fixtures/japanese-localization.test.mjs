@@ -129,8 +129,7 @@ test('CRF selection resolves Japanese by text type and keeps authored content in
 
 test('no interface code reads the browser language', () => {
   // Owner decision, 11 December 2026: English unless the reader chose Japanese. The order is the launch hand-off,
-  // the stored preference, then English (tests/interface-language-default.test.mjs runs it); a browser read here
-  // would choose for the reader.
+  // the stored preference, then English; a browser read here would choose for the reader.
   const src = new URL('../../src/', import.meta.url)
   const browserLanguage =
     /navigator\s*\.\s*(languages?|userLanguage|browserLanguage)\b|navigator\s*\[\s*['"`](languages?|userLanguage|browserLanguage)['"`]|\}\s*=\s*(window\s*\.\s*|globalThis\s*\.\s*)?navigator\b|resolvedOptions\(\)\s*\.\s*locale\b/

@@ -84,10 +84,6 @@
           </v-table>
         </v-card-text>
       </v-card>
-      <EdcLegacyComparison
-        v-if="review?.mode === 'legacy'"
-        :key="studyUid + '/' + studyVersion"
-      />
     </template>
   </div>
 </template>
@@ -98,7 +94,6 @@ import { useI18n } from 'vue-i18n'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import edcExport from '@/api/edcExport'
 import exportLoader from '@/utils/exportLoader'
-import EdcLegacyComparison from '@/components/studies/EdcLegacyComparison.vue'
 import {
   loadWorkingCounts,
   readFailure,

@@ -10,9 +10,6 @@ from clinical_mdr_api.domain_repositories.controlled_terminologies import (
 from clinical_mdr_api.models.study_selections.study import (
     StudyPatchRequestJsonModel,
 )
-from clinical_mdr_api.services.integrations.proposal_review import (
-    ProposalReviewPrincipal,
-)
 from clinical_mdr_api.services.studies import (
     study as study_service,
     study_visibility as vis,
@@ -583,34 +580,6 @@ def test_mapping_context_requires_exact_native_study_in_delegated_mode():
         vis.assert_mapping_context_scope(None)
 
     vis.assert_mapping_context_scope("Study_000999", require_write=True)
-
-
-def test_proposal_review_requires_purpose_and_capability():
-    principal = ProposalReviewPrincipal(
-        actor_id="synthetic-reviewer",
-        human_user_id="synthetic-reviewer",
-        token_id="synthetic-session",
-        tenant_id="tenant-synthetic",
-        scoped_study_ids=frozenset({"Study_000999"}),
-        organization_ids=frozenset(),
-        roles=frozenset({"Study.Write"}),
-        authentication_verified=True,
-        purpose="workflow-orchestration",
-        capabilities=frozenset({"study:write"}),
-        enforce_delegated_scope=True,
-    )
-    principal.assert_proposal_access("tenant-synthetic", "Study_000999", "Study.Write")
-
-    invalid = ProposalReviewPrincipal(
-        **{
-            **principal.__dict__,
-            "capabilities": frozenset({"study:read"}),
-        }
-    )
-    with pytest.raises(ValueError, match="CAPABILITY_REQUIRED"):
-        invalid.assert_proposal_access(
-            "tenant-synthetic", "Study_000999", "Study.Write"
-        )
 
 
 def test_delegated_root_listing_never_calls_unscoped_repository(monkeypatch):

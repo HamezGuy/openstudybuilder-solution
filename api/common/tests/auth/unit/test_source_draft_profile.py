@@ -129,14 +129,6 @@ COMMAND_CENTER_INTERACTIVE_OSB_CAPABILITIES = [
 ]
 COMMAND_CENTER_WORKER_ONLY_OSB_CAPABILITIES = ["regimen:onboard"]
 
-# Demanded by the governed item association routes, but in no allowlist and never
-# issued by Command Center, so those routes are unreachable until owner decision
-# OD-4 (OSB_PERMISSIONS.md OP-21) retires them or issues both capabilities.
-KNOWN_UNISSUED_CAPABILITIES = {
-    "governed-item-association:read",
-    "governed-item-association:review",
-}
-
 API_ROOT = Path(__file__).resolve().parents[4]
 PRINCIPAL_HELPERS = {"_platform_principal", "principal_for"}
 CAPABILITY_SHAPE = re.compile(r"^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$")
@@ -197,7 +189,6 @@ def test_default_profile_is_exactly_what_command_center_can_issue():
         COMMAND_CENTER_INTERACTIVE_OSB_CAPABILITIES
     ) | set(COMMAND_CENTER_WORKER_ONLY_OSB_CAPABILITIES)
     assert "platform-command:execute" not in default_capabilities()
-    assert not KNOWN_UNISSUED_CAPABILITIES & default_capabilities()
 
 
 def test_env_example_lists_the_default_capabilities():
@@ -340,8 +331,10 @@ def _demanded_in(*parts: str) -> set[str]:
     )
 
 
-def test_every_capability_a_router_demands_is_in_the_default_profile():
-    demanded = _demanded_in("routers", "integrations")
+def test_every_capability_a_router_or_service_demands_is_in_the_default_profile():
+    demanded = _demanded_in("routers", "integrations") | _demanded_in(
+        "services", "integrations"
+    )
     # The scan must see the known demands, or it proves nothing.
     assert {
         "draft:stage",
@@ -351,17 +344,3 @@ def test_every_capability_a_router_demands_is_in_the_default_profile():
         "native-identity:inventory",
     } <= demanded
     assert demanded - default_capabilities() == set()
-
-
-def test_every_capability_an_integration_service_demands_is_known():
-    demanded = _demanded_in("services", "integrations")
-    # The scan must see the known demands, or it proves nothing.
-    assert {
-        "candidate:read",
-        "study:read",
-        "study:write",
-        *KNOWN_UNISSUED_CAPABILITIES,
-    } <= demanded
-    # Only the governed item association capabilities are outside the default,
-    # and they stay outside it until OD-4.
-    assert demanded - default_capabilities() == KNOWN_UNISSUED_CAPABILITIES

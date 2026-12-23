@@ -1,6 +1,6 @@
 """The OSB vocabulary registry (owned by ClinicalSemanticLayer, copied here byte for byte) is the one source the
-executors' tables are derived from: proposal_target_capabilities, osb_family_map, mapping_context's family node
-models and native_capture_projection's read-back types.
+executors' tables are derived from: osb_family_map, mapping_context's family node models and
+native_capture_projection's read-back types.
 
 One object used to be named five ways across the two repositories with nothing proving the names agreed (overlap
 report F7, gap G-I7); until 2026-09-21 the registry only asserted the hand-kept tables, now it replaces them. These
@@ -43,15 +43,6 @@ from clinical_mdr_api.services.integrations.osb_vocabulary_registry import (
     canonical_resource_type,
     load_registry,
 )
-from clinical_mdr_api.services.integrations.proposal_target_capabilities import (
-    NATIVE_CREATE_REQUEST_RESOURCE_TYPES,
-    NATIVE_DECLINABLE_RESOURCE_TYPES,
-    NATIVE_DUAL_MODE_RESOURCE_TYPES,
-    NATIVE_EXECUTOR_RESOURCE_TYPES,
-    NATIVE_SELECTION_RESOURCE_TYPES,
-    TARGET_CAPABILITIES,
-    target_capability,
-)
 
 
 def test_registry_is_the_expected_contract_and_its_hash_covers_families_and_rows() -> (
@@ -75,71 +66,6 @@ def test_a_registry_edited_without_restamping_refuses_to_load(tmp_path: Path) ->
         OsbVocabularyRegistryError, match="OSB_VOCABULARY_REGISTRY_HASH_MISMATCH"
     ):
         load_registry(path)
-
-
-def test_target_capabilities_and_native_sets_are_the_registry_rows() -> None:
-    assert set(TARGET_CAPABILITIES) == set(ROWS)
-    for name, row in ROWS.items():
-        assert target_capability(name) == row["osbCapability"]
-        assert (name in NATIVE_EXECUTOR_RESOURCE_TYPES) == row[
-            "osbNativeExecutor"
-        ], name
-        assert (name in NATIVE_SELECTION_RESOURCE_TYPES) == row["osbSelection"], name
-        assert (name in NATIVE_DUAL_MODE_RESOURCE_TYPES) == row["osbDualMode"], name
-        assert (name in NATIVE_CREATE_REQUEST_RESOURCE_TYPES) == row[
-            "osbCreateRequest"
-        ], name
-        assert (name in NATIVE_DECLINABLE_RESOURCE_TYPES) == row["osbDeclinable"], name
-    # The facts the executors and the reviewer rely on, pinned so a registry edit cannot move them silently.
-    assert TARGET_CAPABILITIES["StudySelectionArm"] == "native_study_mutation"
-    assert TARGET_CAPABILITIES["CTTerm"] == "governed_library_reference"
-    assert TARGET_CAPABILITIES["IntegrationExtension"] == "governed_extension"
-    assert TARGET_CAPABILITIES["Unresolved"] == "unresolved"
-    # Registry 1.3.1 (CSL c966054): cohorts and branch arms are native study
-    # mutations outside every selection family. No OSB resource-type executor
-    # or create request is claimed; the governed route is the regimen command.
-    # A branch arm depends only on its arm, so the two rows form no cycle.
-    for name, path in (
-        ("StudySelectionCohort", "/studies/{studyUid}/study-cohorts"),
-        ("StudySelectionBranchArm", "/studies/{studyUid}/study-branch-arms"),
-    ):
-        assert TARGET_CAPABILITIES[name] == "native_study_mutation"
-        assert ROWS[name]["apiPath"] == path
-        assert ROWS[name]["osbFamily"] is None
-        assert name not in NATIVE_EXECUTOR_RESOURCE_TYPES
-        assert name not in NATIVE_CREATE_REQUEST_RESOURCE_TYPES
-    assert ROWS["StudySelectionCohort"]["cslObjectType"] == "StudyCohort"
-    assert ROWS["StudySelectionBranchArm"]["cslObjectType"] is None
-    assert ROWS["StudySelectionBranchArm"]["dependencies"] == ["study-arm"]
-    assert "study-branch-arm" in ROWS["StudySelectionCohort"]["dependencies"]
-    assert {
-        "StudyMetadata",
-        "StudyVisit",
-        "StudyActivitySchedule",
-        "OdmForm",
-    } <= NATIVE_EXECUTOR_RESOURCE_TYPES
-    assert NATIVE_SELECTION_RESOURCE_TYPES == {
-        "StudySelectionObjective",
-        "StudySelectionEndpoint",
-        "StudySelectionCriteria",
-        "StudySelectionActivity",
-        "StudySelectionCompound",
-        "StudyActivityInstruction",
-        "StudySelectionActivityInstance",
-    }
-    assert NATIVE_DUAL_MODE_RESOURCE_TYPES == {
-        "OdmForm",
-        "OdmItemGroup",
-        "OdmItem",
-        "OdmMethod",
-        "OdmCondition",
-    }
-    assert NATIVE_DECLINABLE_RESOURCE_TYPES == {
-        "StudyStandardVersion",
-        "StudySelectionCompound",
-        "StudyCompoundDosing",
-        "StudyActivityInstruction",
-    }
 
 
 def test_family_tables_are_the_registry_families() -> None:

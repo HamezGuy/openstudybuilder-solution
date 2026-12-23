@@ -21,8 +21,8 @@ runtime snapshots that delete whole top-level trees. Their added files were land
 > `AGENTS.md` and `C:\Projects\CLAUDE.md`. Where this file or an upstream skill
 > talks about PRs, topic branches or changes "ahead of `origin/main`", read that
 > as unpushed commits on `main`. The fork's own integration (Command Center
-> deployment, fork migrations, the retired Proposal V2 worker) is described under
-> *AccuraTrial fork* in `README.md`.
+> deployment, fork migrations) is described under *AccuraTrial fork* in
+> `README.md`.
 
 OpenStudyBuilder / Clinical-MDR — clinical trial metadata management for pharma research. Monorepo of independently-built components sharing one Neo4j graph database as the integration point.
 

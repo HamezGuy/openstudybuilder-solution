@@ -75,7 +75,6 @@ def _standards():
 
 def test_release_blockers_name_native_to_usdm_losses():
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native("DRAFT"),
         usdm=_usdm(),
         standards=[],
@@ -110,7 +109,6 @@ def test_release_blockers_name_native_to_usdm_losses():
 def test_complete_native_study_and_usdm_has_no_blockers():
     endpoints = [_complete_endpoint()]
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(objectives=1, endpoints=1),
         standards=_standards(),
@@ -121,20 +119,6 @@ def test_complete_native_study_and_usdm_has_no_blockers():
         usdm_extensions=_build_usdm_extensions(endpoints, []),
     )
     assert blockers == []
-
-
-def test_legacy_mode_cannot_establish_mapping_authority():
-    blockers = _mapping_blockers(
-        authority_mode="legacy",
-        native_study=_native(),
-        usdm=_usdm(),
-        standards=_standards(),
-        objectives=[],
-        endpoints=[],
-        criteria=[],
-        integrity={"all_passed": True},
-    )
-    assert [blocker.code for blocker in blockers] == ["LEGACY_AUTHORITY_MODE"]
 
 
 def test_authority_snapshot_hash_is_key_order_independent():
@@ -161,7 +145,6 @@ def test_v1_edc_projection_never_claims_osb_authority():
 
 def test_empty_endpoint_units_are_release_blocking():
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(objectives=1, endpoints=1),
         standards=_standards(),
@@ -186,7 +169,6 @@ def test_auto_selected_or_unidentified_standard_packages_block_release():
     standards[0]["automatically_created"] = True
     standards[1]["ct_package"]["effective_date"] = None
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=standards,
@@ -216,7 +198,6 @@ def test_criteria_are_covered_by_the_versioned_governed_extension():
     ]
     extension = _build_usdm_extensions([], criteria)
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -236,7 +217,6 @@ def test_criteria_are_covered_by_the_versioned_governed_extension():
 def test_endpoint_collection_disposition_never_defaults_to_a_crf_field():
     endpoints = [_complete_endpoint(collection_disposition=None)]
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(objectives=1, endpoints=1),
         standards=_standards(),
@@ -282,7 +262,6 @@ def test_identity_reconciliation_catches_equal_count_swapped_arms():
 
 def test_nonmatched_identity_row_blocks_release():
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -305,7 +284,6 @@ def test_nonmatched_identity_row_blocks_release():
 
 def test_historical_integrity_unavailability_remains_explicit():
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -332,7 +310,6 @@ def test_zero_timing_without_anchor_is_not_reclassified_as_missing():
         "max_visit_window_value": None,
     }
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -356,7 +333,6 @@ def test_nonzero_timing_without_anchor_blocks_instead_of_minting_one():
         "visit_contact_mode": {"term_uid": "C2"},
     }
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -377,7 +353,6 @@ def test_multiple_global_anchors_block_single_timeline_projection():
         {"uid": "V2", "is_global_anchor_visit": True},
     ]
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -401,7 +376,6 @@ def test_activity_semantics_cannot_be_satisfied_by_hardcoded_defaults():
     ]
     extension = _build_usdm_extensions([], [], activities=activities)
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),
@@ -428,7 +402,6 @@ def test_void_usdm_codes_block_release():
         "decode": "",
     }
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=usdm,
         standards=_standards(),
@@ -504,7 +477,6 @@ def test_study_reachable_odm_hierarchy_is_complete_and_deduplicated():
 
 def test_native_compound_without_usdm_intervention_blocks_release():
     blockers = _mapping_blockers(
-        authority_mode="shadow",
         native_study=_native(),
         usdm=_usdm(),
         standards=_standards(),

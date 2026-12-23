@@ -82,13 +82,13 @@ application behind Command Center:
   compose.production.yaml -f compose.production-signing.yml up -d --no-build`.
   Without `compose.production-signing.yml` the APIs are recreated without the
   production posture, delegated claims and review signing it sets.
-- `MAPPING_AUTHORITY_MODE=shadow` or `enforced` deliberately blocks the legacy
-  StudyBundleV1 EDC sender. Command Center's EDC-send action must remain disabled
-  until the governed native release package is implemented and validated.
+- OSB sends nothing to an EDC. A study reaches it through the semantic layer and
+  Command Center. `MAPPING_AUTHORITY_MODE` decides how the EDC study bundle
+  (`GET /integrations/edc/studies/{uid}/study-bundle`) is served: `shadow` exports
+  it as a draft for review, `enforced` refuses it.
 
 Never copy the EDC JWT signing secret into this repository. OSB trusts only
-Command Center's HTTPS discovery/JWKS endpoint; EDC imports use a separate,
-narrowly scoped `x-api-key`.
+Command Center's HTTPS discovery/JWKS endpoint.
 
 ### Authenticated receipt signing in Docker
 
@@ -152,8 +152,9 @@ facts are not visible in these files:
   name `api` resolves to both APIs on this network. Address this API by container
   name (`opensourcebuilder-api-1`), as the frontend proxy does.
 - The release leg attaches `opensourcebuilder-api-1` to `accuratrial-edc_edc_private`
-  with `docker network connect` after every recreate. A recreate without the leg
-  loses that attachment.
+  with `docker network connect` after every recreate. Nothing in this API calls the
+  EDC; the release tool's own reachability checks use the attachment. A recreate
+  without the leg loses it.
 
 Host versus git on 2026-10-19:
 
@@ -224,20 +225,6 @@ never collide with upstream's numbering (`_001` … `_009` were `migration_024` 
 `text` to CODMDT so `text` items keep their datatype
 ([`migration_overview_accuratrial_010.md`](db_schema_migration/migrations/migration_overview_accuratrial_010.md)).
 
-### Retired Proposal V2 delivery worker
-
-The former `import_osb_proposal_v2` command now refuses execution before opening
-an API or database client. IL retired direct Proposal V2 delivery and removed its
-outbox in migration 061. SourceFactPackageV1 ingestion and the governed Package V2
-workflow are the supported authority path. The old worker and hash validators
-remain for forensic tests with explicitly injected adapters; no environment flag
-re-enables delivery and no replacement delivery API is introduced.
-
-The separate `import_360i` legacy helper remains limited to disposable migration
-work with explicit unsafe-legacy opt-in. It now reads and records through the
-[IL owner ledger API](import_sponsor_data/README.md#legacy-il-ledger-owner-api),
-with the same payload hashes and native upsert behavior. Importer1.18 also
-includes the coordinated native measured-unit preflight correction.
 ### Line endings on Windows
 
 The repository `.gitattributes` forces Unix line endings for shell and AWK

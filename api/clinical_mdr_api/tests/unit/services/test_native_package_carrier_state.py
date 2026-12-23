@@ -354,6 +354,17 @@ def test_even_self_consistent_carrier_must_equal_actual_definition(reader, field
     assert error.value.code == "OSB_CARRIER_CANONICAL_DEFINITION_MISMATCH"
 
 
+@pytest.mark.parametrize("field", ["studyUid", "studyValueVersion", "usdmVersion"])
+def test_an_export_of_another_study_or_version_is_refused(reader, field):
+    module, port = reader
+    request = request_for(port)
+    part = "document" if field == "usdmVersion" else "mappingReport"
+    port.export[part][field] = "incorrect"
+    with pytest.raises(module.OsbCandidateSetError) as error:
+        module.observe_carrier_native_state(**request)
+    assert error.value.code == "OSB_CANONICAL_DEFINITION_SCOPE_MISMATCH"
+
+
 @pytest.mark.parametrize(
     "field", ["receiptPayloadHash", "signedEnvelopeHash", "trustBundleHash"]
 )

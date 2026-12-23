@@ -6,18 +6,15 @@
 import base64
 import gzip
 import json
-import re
 
 import pytest
 
 from clinical_mdr_api.services.integrations.edc_export import (
-    EdcExportError,
     EdcExportService,
     _carrier_json,
     _native_study_projection,
     _source_study_id,
 )
-from clinical_mdr_api.tests.unit.services.test_edc_study_exchange import exchange
 
 
 def _service():
@@ -292,48 +289,6 @@ def test_non_arm_group_classes_are_not_dropped_when_arms_are_refreshed():
     assert restored["studyGroupClasses"][1]["groups"][0]["name"] == "Current"
 
 
-@pytest.mark.parametrize("mode", ["shadow", "enforced"])
-def test_v1_send_is_blocked_outside_explicit_legacy_recovery(monkeypatch, mode):
-    from clinical_mdr_api.services.integrations import edc_export
-
-    monkeypatch.setattr(edc_export.config.settings, "mapping_authority_mode", mode)
-    service = _service()
-    with pytest.raises(EdcExportError, match=f"MAPPING_AUTHORITY_{mode.upper()}"):
-        service.send_to_edc("Study_1", dry_run=True)
-
-
-def test_v1_legacy_send_requires_nonproduction_explicit_opt_in(monkeypatch):
-    from clinical_mdr_api.services.integrations import edc_export
-
-    monkeypatch.setattr(edc_export.config.settings, "mapping_authority_mode", "legacy")
-    monkeypatch.setattr(
-        edc_export.config.settings, "deployment_environment", "development"
-    )
-    monkeypatch.setattr(
-        edc_export.config.settings, "allow_unsafe_legacy_edc_send", False
-    )
-    service = _service()
-    with pytest.raises(
-        EdcExportError, match="LEGACY_EDC_SEND_EXPLICIT_OPT_IN_REQUIRED"
-    ):
-        service.send_to_edc("Study_1", dry_run=True)
-
-
-def test_v1_real_send_is_always_prohibited(monkeypatch):
-    from clinical_mdr_api.services.integrations import edc_export
-
-    monkeypatch.setattr(edc_export.config.settings, "mapping_authority_mode", "legacy")
-    monkeypatch.setattr(
-        edc_export.config.settings, "deployment_environment", "development"
-    )
-    monkeypatch.setattr(
-        edc_export.config.settings, "allow_unsafe_legacy_edc_send", True
-    )
-    service = _service()
-    with pytest.raises(EdcExportError, match="LEGACY_EDC_ACTIVATION_PROHIBITED"):
-        service.send_to_edc("Study_1", dry_run=False)
-
-
 def test_export_census_counts_gate_on_actual_loss_only():
     service = _service()
     service.census = [
@@ -350,83 +305,3 @@ def test_export_census_counts_gate_on_actual_loss_only():
         "ambiguous_joins": 1,
         "lossy": 3,
     }
-
-
-def _sendable_service(monkeypatch, bundle, body):
-    from clinical_mdr_api.services.integrations import edc_export
-
-    monkeypatch.setattr(edc_export.config.settings, "mapping_authority_mode", "legacy")
-    monkeypatch.setattr(
-        edc_export.config.settings, "deployment_environment", "development"
-    )
-    monkeypatch.setattr(
-        edc_export.config.settings, "allow_unsafe_legacy_edc_send", True
-    )
-    monkeypatch.setattr(edc_export.config.settings, "edc_base_url", "http://edc.test")
-    monkeypatch.setattr(
-        edc_export.config.settings,
-        "edc_api_key",
-        type("Key", (), {"get_secret_value": lambda self: "secret"})(),
-    )
-    service = _service()
-    service.build_bundle = lambda study_uid: json.loads(json.dumps(bundle))
-    captured = {}
-
-    class _Response:
-        status_code = 200
-        is_success = True
-
-        @staticmethod
-        def json():
-            return body
-
-    def _post(url, **kwargs):
-        captured["url"] = url
-        captured["json"] = kwargs.get("json")
-        return _Response()
-
-    monkeypatch.setattr(edc_export.httpx, "post", _post)
-    return service, captured
-
-
-def test_send_keeps_export_census_on_the_wire(monkeypatch):
-    census = {
-        "rows": [{"kind": "mapping_authority", "ref": "s", "detail": "d"}],
-        "counts": {"total": 1, "downgrades": 0, "ambiguous_joins": 0, "lossy": 0},
-    }
-    bundle = exchange(
-        census=census, disclosure={"mode": "legacy", "deploymentAllowed": False}
-    )
-    service, captured = _sendable_service(monkeypatch, bundle, {"success": True})
-    result = service.send_to_edc("Study_1", dry_run=True)
-    assert captured["json"]["bundle"]["extensions"]["_osbExport"]["census"] == census
-    assert result["exportCensus"] == census
-
-
-@pytest.mark.parametrize(
-    "body,expect",
-    [
-        ({"success": True, "partial": True}, "partial=True"),
-        (
-            {"success": True, "census": {"counts": {"unknown": 2}}},
-            r"census\.counts\.unknown=2",
-        ),
-        ({"success": True, "assignmentsSkipped": 3}, "assignmentsSkipped=3"),
-        (
-            {
-                "success": True,
-                "census": {
-                    "counts": {"unknown": 0},
-                    "studyTasksSkipped": [{"ref": "T1"}],
-                },
-            },
-            "studyTasksSkipped=",
-        ),
-    ],
-)
-def test_send_rejects_narrowed_edc_acceptance(monkeypatch, body, expect):
-    bundle = exchange()
-    service, _ = _sendable_service(monkeypatch, bundle, body)
-    with pytest.raises(EdcExportError, match="EDC_IMPORT_NARROWED") as caught:
-        service.send_to_edc("Study_1", dry_run=True)
-    assert re.search(expect, str(caught.value))

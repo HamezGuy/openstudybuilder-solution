@@ -6,6 +6,9 @@ from typing import Any, Callable
 from fastapi.encoders import jsonable_encoder
 from neomodel import db
 
+from clinical_mdr_api.domain_repositories.integrations.mapping_context import (
+    MappingContextRepository,
+)
 from clinical_mdr_api.models.integrations.mapping_context import (
     MappingContextCandidate,
     MappingContextCandidateGroup,
@@ -25,9 +28,6 @@ from clinical_mdr_api.services.integrations.osb_family_map import (
     BLOCKER_ONLY_FAMILY_CODES,
     COLLECTION_MODE_FAMILIES,
     FAMILY_NODE_MODELS,
-)
-from clinical_mdr_api.services.integrations.proposal_review import (
-    Neo4jProposalReviewRepository,
 )
 from clinical_mdr_api.services.studies.study_standard_version_selection import (
     StudyStandardVersionService,
@@ -54,7 +54,7 @@ class MappingContextService:
         self._standard_version_loader = (
             standard_version_loader or self._load_standard_versions
         )
-        self._context_registry = context_registry or Neo4jProposalReviewRepository()
+        self._context_registry = context_registry or MappingContextRepository()
 
     @staticmethod
     def _load_standard_versions(**kwargs) -> list[Any]:
@@ -91,10 +91,10 @@ class MappingContextService:
         families = list(dict.fromkeys(request.resource_families))
         packages = self._selected_packages(request, warnings, release_blockers)
         data_models = self._selected_data_models(request, release_blockers)
-        # The primary Proposal V2 contract is USDM study definition -> OSB.
-        # DDF CT is its terminology snapshot. CDASH/SDTM packages and models are
-        # prerequisites only for the separate collection-standard family; making
-        # them unconditional blocked every pure-USDM study proposal.
+        # A mapping starts from a USDM study definition, whose terminology
+        # snapshot is DDF CT. CDASH/SDTM packages and models are prerequisites
+        # only for the separate collection-standard family: a study that names
+        # no collection standard must not be blocked for want of them.
         collection_mapping_requested = "cdash_variables" in families
         required_catalogues = {"DDF CT"}
         if collection_mapping_requested:

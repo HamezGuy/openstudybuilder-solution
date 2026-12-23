@@ -11,8 +11,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from clinical_mdr_api.routers.integrations import (
+    bounded_native_work,
     native_identity,
-    native_item_observation as bounded_reader,
     native_package_review_context as route,
 )
 from clinical_mdr_api.tests.unit.services import test_native_package_v2 as fixture
@@ -182,7 +182,7 @@ def test_original_authentication_and_expiry_are_required(
 
 def test_native_reader_capacity_is_bounded_before_native_query(monkeypatch):
     api, _ = client(monkeypatch)
-    monkeypatch.setattr(bounded_reader, "_slots", BoundedSemaphore(0))
+    monkeypatch.setattr(bounded_native_work, "_slots", BoundedSemaphore(0))
     calls = []
     monkeypatch.setattr(route, "review_context", lambda **kwargs: calls.append(kwargs))
     response = api.post(

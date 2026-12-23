@@ -3,9 +3,8 @@
 `schemas/platform/osb-vocabulary-registry-v1.json` is a byte copy of the ClinicalSemanticLayer-owned registry
 (`packages/mappings/osb-vocabulary-registry-v1.json`). It states, once, how an OSB proposal resource type, its
 capability kind, its native-executor flags, its candidate family, the family's section, plane, read model, blocker
-code and aliases, and its CSL counterpart correspond. `proposal_target_capabilities.py`, `osb_family_map.py`,
-`mapping_context.py` and `native_capture_projection.py` derive their tables from it; before this module each of them
-kept its own copy and nothing proved the copies agreed.
+code and aliases, and its CSL counterpart correspond. `osb_family_map.py`, `mapping_context.py` and
+`native_capture_projection.py` derive their tables from it.
 
 The registry hash is recomputed here over the families and the rows with the platform's canonical JSON (keys sorted,
 no whitespace, UTF-8), so a copy edited by hand without restamping refuses to load.
@@ -79,7 +78,3 @@ FORMER_NAMES: dict[str, str] = {
 def canonical_resource_type(name: str) -> str:
     """The canonical OSB resource type for a name any ruleset has used (CtTerm -> CTTerm)."""
     return FORMER_NAMES.get(name, name)
-
-
-def resource_types_where(flag: str) -> frozenset[str]:
-    return frozenset(name for name, row in ROWS.items() if row.get(flag) is True)

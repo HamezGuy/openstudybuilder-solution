@@ -42,8 +42,8 @@ map $sent_http_content_type $expires {
 }
 
 server {
-    # Protocol-scale mapping contexts and Proposal V2.1 are bounded at 128 MiB
-    # by both producer and API validation. The proxy must accept that contract.
+    # The API bounds source draft stages and native package artifacts at 128 MiB.
+    # The proxy must accept the same size.
     client_max_body_size 128m;
     listen       $PORT;
     server_name  localhost;

@@ -4,7 +4,6 @@
       "environment": {
         "DEPLOYMENT_ENVIRONMENT": "production",
         "MAPPING_AUTHORITY_MODE": "enforced",
-        "ALLOW_UNSAFE_LEGACY_EDC_SEND": "false",
         "OAUTH_ENABLED": "true",
         "OAUTH_RBAC_ENABLED": "true",
         "OIDC_DELEGATED_CLAIMS_REQUIRED": "true",
@@ -41,7 +40,6 @@
       "environment": {
         "DEPLOYMENT_ENVIRONMENT": "production",
         "MAPPING_AUTHORITY_MODE": "enforced",
-        "ALLOW_UNSAFE_LEGACY_EDC_SEND": "false",
         "OAUTH_ENABLED": "true",
         "OAUTH_RBAC_ENABLED": "true",
         "OIDC_DELEGATED_CLAIMS_REQUIRED": "true",
@@ -54,7 +52,6 @@
       "environment": {
         "DEPLOYMENT_ENVIRONMENT": "production",
         "MAPPING_AUTHORITY_MODE": "enforced",
-        "ALLOW_UNSAFE_LEGACY_EDC_SEND": "false",
         "OAUTH_ENABLED": "true",
         "OAUTH_RBAC_ENABLED": "true",
         "OIDC_DELEGATED_CLAIMS_REQUIRED": "true",

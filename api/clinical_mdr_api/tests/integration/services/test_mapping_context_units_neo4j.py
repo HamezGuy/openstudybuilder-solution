@@ -1,4 +1,4 @@
-"""Native unit lifecycle -> HTTP mapping context -> retained review identity.
+"""Native unit lifecycle -> HTTP mapping context -> retained context.
 
 Uses the existing collector-owned disposable graph fixture. Authentication is
 the ordinary local test principal; this is data-custody evidence, not RBAC proof.
@@ -16,6 +16,9 @@ from neomodel import db
 from starlette_context import request_cycle_context
 from starlette_context.middleware import RawContextMiddleware
 
+from clinical_mdr_api.domain_repositories.integrations.mapping_context import (
+    MappingContextRepository,
+)
 from clinical_mdr_api.models.dictionaries.dictionary_term import DictionaryTermEditInput
 from clinical_mdr_api.routers.integrations.mapping_context import router
 from clinical_mdr_api.services.concepts.unit_definitions.unit_definition import (
@@ -25,12 +28,8 @@ from clinical_mdr_api.services.dictionaries.dictionary_term_generic_service impo
     DictionaryTermGenericService,
 )
 from clinical_mdr_api.services.integrations.mapping_context import MappingContextService
-from clinical_mdr_api.services.integrations.proposal_review import (
-    Neo4jProposalReviewRepository,
-    _context_candidate,
-)
-from clinical_mdr_api.tests.integration.services.test_native_item_observation_neo4j import (
-    native,
+from clinical_mdr_api.tests.fixtures.native_study_neo4j import (  # noqa: F401
+    native_study_uid,
 )
 from clinical_mdr_api.tests.integration.utils.utils import TestUtils
 from common.auth.dependencies import (
@@ -43,8 +42,8 @@ from common.auth.dependencies import (
 pytestmark = pytest.mark.estate_fixture
 
 
-@pytest.mark.usefixtures("native")
-def test_native_unit_metadata_history_http_and_retained_identity():
+@pytest.mark.usefixtures("native_study_uid")
+def test_native_unit_metadata_history_http_and_retained_context():
     # The reused fixture has verified an empty, explicitly owned graph before
     # creating its own nodes. Remove only this test's exact additional node IDs.
     original_ids = [
@@ -167,20 +166,16 @@ def test_native_unit_metadata_history_http_and_retained_identity():
             assert v2.status_code == 200, v2.text
         response = v2.json()
         assert response["candidate_groups"][0]["complete"] is True
-        retained = Neo4jProposalReviewRepository.get_context(response["context_hash"])
+        retained = MappingContextRepository.get_context(response["context_hash"])
         assert retained["candidateGroups"] == response["candidate_groups"]
-        candidate = _context_candidate(
-            retained["candidateGroups"][0]["candidates"][0], response["context_hash"]
-        )
+        candidate = retained["candidateGroups"][0]["candidates"][0]
         assert (
             candidate["uid"],
             candidate["version"],
-            candidate["ucumExpression"],
+            candidate["ucum_expression"],
             candidate["dimension"],
-            candidate["conversionFactorToMaster"],
+            candidate["conversion_factor_to_master"],
         ) == (unit.uid, "1.0", "mg", None, 0.001)
-        assert candidate["contextHash"] == response["context_hash"]
-        assert len(candidate["candidateKey"]) == 64
     finally:
         extra_ids = [
             row[0]

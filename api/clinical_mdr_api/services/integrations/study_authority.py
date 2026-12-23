@@ -1143,7 +1143,6 @@ def _expected_id(
 
 def _mapping_blockers(  # pylint: disable=too-many-locals
     *,
-    authority_mode: AuthorityMode,
     native_study: dict[str, Any],
     usdm: dict[str, Any],
     standards: list[dict[str, Any]],
@@ -1600,15 +1599,6 @@ def _mapping_blockers(  # pylint: disable=too-many-locals
             )
         )
 
-    if authority_mode == "legacy":
-        blockers.append(
-            StudyAuthorityBlocker(
-                code="LEGACY_AUTHORITY_MODE",
-                path="authorityMode",
-                detail="Legacy mode is available for comparison only and cannot establish an OSB-authoritative release.",
-            )
-        )
-
     return blockers
 
 
@@ -1808,7 +1798,6 @@ class StudyAuthorityService:
             }
         authority_mode: AuthorityMode = settings.mapping_authority_mode
         blockers = _mapping_blockers(
-            authority_mode=authority_mode,
             native_study=native_study,
             usdm=usdm,
             standards=standards,

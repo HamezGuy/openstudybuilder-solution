@@ -29,8 +29,8 @@ from clinical_mdr_api.services.integrations.edc_native_odm_candidates import (
 from clinical_mdr_api.services.odms.forms import OdmFormService
 from clinical_mdr_api.services.odms.item_groups import OdmItemGroupService
 from clinical_mdr_api.services.odms.items import OdmItemService
-from clinical_mdr_api.tests.integration.services.test_native_item_observation_neo4j import (
-    native,
+from clinical_mdr_api.tests.fixtures.native_study_neo4j import (  # noqa: F401
+    native_study_uid,
 )
 from clinical_mdr_api.tests.integration.utils.data_library import (
     STARTUP_CODMDT_CODELIST,
@@ -42,7 +42,9 @@ from common.exceptions import BusinessLogicException
 pytestmark = pytest.mark.estate_fixture
 
 
-def test_native_odm_exact_versions_placements_precision_and_group_metadata(native):
+def test_native_odm_exact_versions_placements_precision_and_group_metadata(
+    native_study_uid,  # noqa: F811
+):
     original_ids = [
         row[0] for row in db.cypher_query("MATCH (n) RETURN elementId(n)")[0]
     ]
@@ -219,12 +221,12 @@ def test_native_odm_exact_versions_placements_precision_and_group_metadata(nativ
                 CREATE (item)-[:LINKS_TO_ACTIVITY_ITEM]->(activityItem)
             """,
                 {
-                    "study": native.params["nativeStudyId"],
+                    "study": native_study_uid,
                     "items": [item.uid for item in items],
                 },
             )
             candidates = read_study_odm_candidates(
-                native.params["nativeStudyId"],
+                native_study_uid,
                 None,
                 form_reader=OdmFormService().get_by_uid,
                 group_reader=OdmItemGroupService().get_by_uid,
@@ -239,7 +241,7 @@ def test_native_odm_exact_versions_placements_precision_and_group_metadata(nativ
             ]
             exporter = EdcExportService()
             exporter._native_form_candidates = candidates["candidates"]
-            projected = exporter._forms(None, None, native.params["nativeStudyId"])[0]
+            projected = exporter._forms(None, None, native_study_uid)[0]
             # Current native Draft content must not replace the exact Final value
             # still linked by the study's selected activity and group ITEM_REF.
             original = (
@@ -258,7 +260,7 @@ def test_native_odm_exact_versions_placements_precision_and_group_metadata(nativ
             )
             OdmItemService().edit_draft(items[0].uid, OdmItemPatchInput(**patch))
             reread = read_study_odm_candidates(
-                native.params["nativeStudyId"],
+                native_study_uid,
                 None,
                 form_reader=OdmFormService().get_by_uid,
                 group_reader=OdmItemGroupService().get_by_uid,

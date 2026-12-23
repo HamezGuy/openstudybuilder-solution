@@ -7,8 +7,8 @@ import time
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from clinical_mdr_api.generated.platform_contracts.hash_signing_v1 import canonical_json
-from clinical_mdr_api.routers.integrations.native_item_observation import (
-    run_bounded_native_item_observation,
+from clinical_mdr_api.routers.integrations.bounded_native_work import (
+    run_bounded_native_work,
 )
 from clinical_mdr_api.services.integrations.candidate_set import OsbCandidateSetError
 from clinical_mdr_api.services.integrations.native_package_v2 import review_context
@@ -46,7 +46,7 @@ def _invalid_constant(_value):
 
 
 class _ReviewContextRead:
-    """Use the existing bounded native-reader pool and original token lifetime."""
+    """One review-context read within the original token lifetime."""
 
     def __init__(self, tenant_id, study_id):
         original = auth()
@@ -149,11 +149,7 @@ async def read_native_package_review_context(request: Request) -> Response:
         # Validate all JSON scalars before any native read, including surrogates
         # and overflowed numbers. No await occurs within a native transaction.
         canonical_json(value)
-        result = await run_bounded_native_item_observation(
-            reader,
-            value,
-            request,
-        )
+        result = await run_bounded_native_work(reader, value, request)
         return Response(
             result,
             media_type="application/json",
@@ -174,9 +170,11 @@ async def read_native_package_review_context(request: Request) -> Response:
             408, detail="OSB_REVIEW_CONTEXT_REQUEST_TIMEOUT", headers=NO_STORE
         ) from error
     except HTTPException as error:
-        if isinstance(error.detail, str) and error.detail.startswith("OSB_ITEM_READ_"):
+        if isinstance(error.detail, str) and error.detail.startswith(
+            "OSB_NATIVE_WORK_"
+        ):
             error.detail = error.detail.replace(
-                "OSB_ITEM_READ_", "OSB_REVIEW_CONTEXT_READ_", 1
+                "OSB_NATIVE_WORK_", "OSB_REVIEW_CONTEXT_READ_", 1
             )
         error.headers = {**(error.headers or {}), **NO_STORE}
         raise

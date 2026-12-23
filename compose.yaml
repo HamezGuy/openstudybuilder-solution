@@ -110,14 +110,9 @@ services:
       MS_GRAPH_INTEGRATION_ENABLED: "${MS_GRAPH_INTEGRATION_ENABLED:-}"
       MS_GRAPH_GROUPS_QUERY: "${MS_GRAPH_GROUPS_QUERY:-}"
       DEPLOYMENT_ENVIRONMENT: "${DEPLOYMENT_ENVIRONMENT:-development}"
-      # AccuraTrial EDC push (/integrations/edc); empty = push disabled.
-      EDC_BASE_URL: "${EDC_BASE_URL:-}"
-      EDC_API_KEY: "${EDC_API_KEY:-}"
-      # Safe transition: carrier-compatible V1 exports are explicitly shadow
-      # artifacts. Set to enforced only when the native released-version package
-      # is enabled; enforced mode refuses the legacy source-overlay exporter.
+      # shadow exports the EDC study bundle as a draft for review; enforced
+      # refuses it, because only the signed native package carries a release.
       MAPPING_AUTHORITY_MODE: "${MAPPING_AUTHORITY_MODE:-shadow}"
-      ALLOW_UNSAFE_LEGACY_EDC_SEND: "${ALLOW_UNSAFE_LEGACY_EDC_SEND:-false}"
 
       # Platform control plane (governed candidate round-trip). Both default OFF
       # so an ordinary local preview is unchanged; the router is mounted either

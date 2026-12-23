@@ -2934,25 +2934,8 @@ ALL_ROUTES_METHODS_ROLES = (  # type: ignore[var-annotated]
     ("/studies/{study_uid}/working-source-projection", "PUT", {"Study.Write"}),
     ("/integrations/edc/studies/{study_uid}/draft-ecrf", "POST", {"Study.Write"}),
     ("/integrations/edc/studies/{study_uid}/study-bundle", "GET", {"Study.Read"}),
-    (
-        "/integrations/edc/studies/{study_uid}/study-bundle/send",
-        "POST",
-        {"Study.Write"},
-    ),
     ("/integrations/mapping-context/contexts", "POST", {"Study.Read"}),
     ("/integrations/mapping-context/contexts/v2", "POST", {"Study.Write"}),
-    ("/integrations/proposal-reviews", "POST", {"Study.Write"}),
-    ("/integrations/proposal-reviews/{proposal_hash}", "GET", {"Study.Read"}),
-    (
-        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/decisions",
-        "POST",
-        {"Study.Write"},
-    ),
-    (
-        "/integrations/proposal-reviews/{proposal_hash}/execution-authorizations",
-        "POST",
-        {"Study.Write"},
-    ),
     (
         "/integrations/study-authority/studies/{study_uid}/native-observation",
         "GET",
@@ -2975,19 +2958,6 @@ ALL_ROUTES_METHODS_ROLES += tuple(  # type: ignore[assignment]
 # Command Center routes require platform_security even with interactive OAuth off.
 # Their delegated commands are not authorized by a Library or Study role.
 PLATFORM_ROUTES = {
-    (
-        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/item-associations",
-        "POST",
-    ),
-    (
-        "/integrations/proposal-reviews/{proposal_hash}/objects/{proposal_object_id}/item-associations/current-observation",
-        "POST",
-    ),
-    ("/integrations/platform-control/native-items/current-observation", "POST"),
-    (
-        "/integrations/platform-control/selected-activity-items/current-observation",
-        "POST",
-    ),
     ("/integrations/platform-control/artifacts/source-draft-stages", "POST"),
     ("/integrations/platform-control/commands/source-draft", "POST"),
     (

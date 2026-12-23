@@ -19,8 +19,8 @@ from clinical_mdr_api.generated.platform_contracts.platform_command_v1 import (
     command_intent,
 )
 from clinical_mdr_api.routers.integrations import (
+    bounded_native_work,
     native_identity,
-    native_item_observation as bounded,
     native_package_carrier as route,
 )
 from clinical_mdr_api.tests.unit.services import signed_command_test_fixtures
@@ -189,7 +189,7 @@ def test_body_byte_limit_ignores_forged_length(monkeypatch):
 
 def test_shared_physical_worker_capacity_applies(monkeypatch):
     api, principal = client(monkeypatch)
-    monkeypatch.setattr(bounded, "_slots", BoundedSemaphore(0))
+    monkeypatch.setattr(bounded_native_work, "_slots", BoundedSemaphore(0))
     response = api.post(
         PATH,
         json=body(),

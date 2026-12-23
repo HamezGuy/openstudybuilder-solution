@@ -72,7 +72,7 @@ export function reviewSnapshot(snapshot, studyUid, version) {
     snapshot.mapping_authority !== 'OpenStudyBuilder' ||
     snapshot.study_uid !== studyUid ||
     (snapshot.study_version ?? null) !== requestedVersion ||
-    !['enforced', 'shadow', 'legacy'].includes(snapshot.authority_mode) ||
+    !['enforced', 'shadow'].includes(snapshot.authority_mode) ||
     typeof snapshot.release_eligible !== 'boolean' ||
     !Array.isArray(snapshot.blockers) ||
     snapshot.blockers.some(
@@ -90,7 +90,6 @@ export function reviewSnapshot(snapshot, studyUid, version) {
     throw new Error('The response did not match the requested study snapshot.')
   return {
     state: snapshot.release_eligible ? 'eligible' : 'held',
-    mode: snapshot.authority_mode,
     hash: snapshot.content_hash,
     counts: snapshot.counts,
     blockers: snapshot.blockers,

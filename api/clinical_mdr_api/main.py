@@ -486,11 +486,6 @@ app.include_router(
     tags=["OpenStudyBuilder mapping context"],
 )
 app.include_router(
-    routers.integrations.proposal_review.router,
-    prefix="/integrations/proposal-reviews",
-    tags=["OpenStudyBuilder proposal review"],
-)
-app.include_router(
     routers.integrations.study_authority.router,
     prefix="/integrations/study-authority",
     tags=["OpenStudyBuilder mapping authority"],

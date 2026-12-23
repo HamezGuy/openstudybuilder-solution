@@ -3,7 +3,6 @@ from clinical_mdr_api.routers.integrations import (
     mapping_context,
     msgraph,
     native_identity,
-    proposal_review,
     study_authority,
 )
 
@@ -12,6 +11,5 @@ __all__ = [
     "mapping_context",
     "msgraph",
     "native_identity",
-    "proposal_review",
     "study_authority",
 ]

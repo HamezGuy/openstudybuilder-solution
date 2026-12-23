@@ -6,7 +6,7 @@ import {
   readFailure,
   reviewSnapshot,
   workingResources,
-} from '../src/utils/edcReleaseReview.js'
+} from '../../src/utils/edcReleaseReview.js'
 
 const uid = 'Study_test'
 const snapshot = {
@@ -47,10 +47,6 @@ test('accepts only the exact study and requested version; eligibility agrees wit
     { schema_version: 'new-shape' },
   ])
     assert.throws(() => reviewSnapshot({ ...snapshot, ...changed }, uid, 0))
-  assert.equal(
-    reviewSnapshot({ ...snapshot, authority_mode: 'legacy' }, uid, 0).mode,
-    'legacy'
-  )
 })
 
 test('handles native source decisions, access and unrelated API failures separately', () => {

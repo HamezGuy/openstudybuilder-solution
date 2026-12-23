@@ -19,8 +19,8 @@ from clinical_mdr_api.generated.platform_contracts.platform_command_v1 import (
     PlatformCommandPrincipalV1,
 )
 from clinical_mdr_api.routers.integrations import native_identity
-from clinical_mdr_api.routers.integrations.native_item_observation import (
-    run_bounded_native_item_observation,
+from clinical_mdr_api.routers.integrations.bounded_native_work import (
+    run_bounded_native_work,
 )
 from clinical_mdr_api.routers.integrations.native_package_review_context import (
     _invalid_constant,
@@ -169,7 +169,7 @@ async def upload_carrier_prerequisite(artifact_kind: str, request: Request) -> R
     payload = await _bytes(
         request, reader, min(MAX_CARRIER_ARTIFACT_BYTES, reference["byteSize"])
     )
-    encoded = await run_bounded_native_item_observation(reader, payload, request)
+    encoded = await run_bounded_native_work(reader, payload, request)
     return Response(encoded, media_type="application/json", headers=NO_STORE)
 
 
@@ -202,7 +202,7 @@ async def get_carrier_artifact(
             )
             return retained["bytes"], retained["artifactRef"]
 
-        result, retained_reference = await run_bounded_native_item_observation(
+        result, retained_reference = await run_bounded_native_work(
             _CarrierOperation(read), None, request
         )
         return Response(
@@ -306,7 +306,7 @@ async def execute_carrier_native_state_command(request: Request) -> Response:
         if not isinstance(body, dict):
             raise ValueError("Command must be an object.")
         canonical_json(body)
-        result = await run_bounded_native_item_observation(reader, body, request)
+        result = await run_bounded_native_work(reader, body, request)
         return Response(result, media_type="application/json", headers=NO_STORE)
     except (OsbCandidateSetError, PlatformCommandError) as error:
         raise HTTPException(
@@ -397,9 +397,7 @@ async def _review_read(request: Request, kind: str) -> Response:
         )
         if not isinstance(body, dict):
             raise ValueError("Object required.")
-        result, headers = await run_bounded_native_item_observation(
-            reader, body, request
-        )
+        result, headers = await run_bounded_native_work(reader, body, request)
         return Response(result, media_type="application/json", headers=headers)
     except OsbCandidateSetError as error:
         detail = {"code": error.code, "message": str(error)}

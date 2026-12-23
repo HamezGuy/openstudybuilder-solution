@@ -31,26 +31,13 @@ COMMAND_CENTER_CLIENTS: Final = frozenset(
 def assert_mapping_authority_configuration(
     *,
     environment: str,
-    mode: str,
     mode_explicit: bool,
-    allow_unsafe_legacy_edc_send: bool,
 ) -> None:
     """Pure startup guard, separated from global Settings for executable tests."""
-    normalized_environment = environment.strip().lower()
-    if normalized_environment in {"prod", "production"} and not mode_explicit:
+    if environment.strip().lower() in {"prod", "production"} and not mode_explicit:
         raise ValueError(
             "MAPPING_AUTHORITY_MODE_REQUIRED: production must explicitly select "
             "shadow or enforced mode"
-        )
-    if normalized_environment in {"prod", "production"} and mode == "legacy":
-        raise ValueError(
-            "MAPPING_AUTHORITY_LEGACY_PRODUCTION_PROHIBITED: production must use "
-            "shadow or enforced mode"
-        )
-    if normalized_environment in {"prod", "production"} and allow_unsafe_legacy_edc_send:
-        raise ValueError(
-            "LEGACY_EDC_SEND_PRODUCTION_PROHIBITED: "
-            "ALLOW_UNSAFE_LEGACY_EDC_SEND cannot be enabled in production"
         )
 
 
@@ -352,55 +339,15 @@ class Settings(BaseSettings):
     # Third-party Integrations
     ms_graph_integration_enabled: bool = False
     ms_graph_groups_query: str = "``"
-    # AccuraTrial EDC push (/integrations/edc). The key is the EDC's M2M
-    # x-api-key, scoped to forms:import-study-bundle on the EDC side. Both
-    # empty = push disabled; the bundle GET (file download) works regardless.
 
-    edc_base_url: str = Field(default="", alias="EDC_BASE_URL")
-    edc_api_key: SecretStr = Field(default=SecretStr(""), alias="EDC_API_KEY")
-
-    @field_validator("edc_base_url")
-    @classmethod
-    def refuse_production_edc_host(cls, value: str) -> str:
-        """Platform-wide safety policy: accuratrials.com (double "c") is the
-        live production EDC and must be structurally unreachable; the
-        acuratrials.com (single "c") testing estate stays allowed. An empty
-        value (push disabled) remains valid."""
-        if not value:
-            return value
-        hostname = (
-            urlparse(value).hostname
-            # Tolerate a scheme-less value so omitting the protocol
-            # cannot bypass the policy.
-            or urlparse(f"https://{value}").hostname
-            or ""
-        ).lower()
-        # A root-anchored FQDN ("accuratrials.com.") is the same host to DNS
-        # and TLS - strip the trailing dot before matching.
-        hostname = hostname.rstrip(".")
-        if hostname == "accuratrials.com" or hostname.endswith(".accuratrials.com"):
-            raise ValueError(
-                "EDC_BASE_URL_PRODUCTION_PROHIBITED: edc_base_url resolves to the "
-                "live production EDC (accuratrials.com); policy makes production "
-                "structurally unreachable - target the acuratrials.com testing "
-                "estate instead"
-            )
-        return value
-
-    # Authority transition for OSB -> EDC releases:
-    # - legacy: current carrier-compatible StudyBundleV1 export is available;
-    # - shadow: current export remains available but is explicitly non-authoritative;
-    # - enforced: legacy/carrier export is refused until the native released-version
-    #   package is implemented. This prevents an x360i source carrier from being
-    #   mistaken for an OpenStudyBuilder-approved mapping.
-    mapping_authority_mode: Literal["legacy", "shadow", "enforced"] = Field(
+    # How the EDC study bundle (/integrations/edc) is served:
+    # - shadow: exported as a draft for review and marked non-authoritative;
+    # - enforced: refused, because only the signed native package carries a release.
+    mapping_authority_mode: Literal["shadow", "enforced"] = Field(
         default="shadow", alias="MAPPING_AUTHORITY_MODE"
     )
     deployment_environment: str = Field(
         default="development", alias="DEPLOYMENT_ENVIRONMENT"
-    )
-    allow_unsafe_legacy_edc_send: bool = Field(
-        default=False, alias="ALLOW_UNSAFE_LEGACY_EDC_SEND"
     )
     native_identity_endpoint_enabled: bool = Field(
         default=False, alias="OSB_NATIVE_IDENTITY_ENDPOINT_ENABLED"
@@ -529,16 +476,14 @@ class Settings(BaseSettings):
             )
 
     def assert_mapping_authority_startup_safe(self) -> None:
-        """Refuse implicit or legacy production authority before startup."""
+        """Refuse an implicit production authority mode before startup."""
         assert_mapping_authority_configuration(
             environment=self.deployment_environment,
-            mode=self.mapping_authority_mode,
             # Pydantic records fields supplied by env, .env, init values or other
             # configured settings sources. Checking os.environ alone falsely
             # rejected an explicit production mode loaded from the repository's
             # configured .env source.
             mode_explicit="mapping_authority_mode" in self.model_fields_set,
-            allow_unsafe_legacy_edc_send=self.allow_unsafe_legacy_edc_send,
         )
 
     # API Base URLs

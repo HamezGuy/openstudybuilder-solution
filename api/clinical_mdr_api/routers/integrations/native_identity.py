@@ -35,9 +35,6 @@ from clinical_mdr_api.generated.platform_contracts.platform_command_v1 import (
     execute_signed_platform_command,
     validate_platform_command,
 )
-from clinical_mdr_api.routers.integrations.native_item_observation import (
-    router as native_item_observation_router,
-)
 from clinical_mdr_api.routers.integrations.native_package_carrier import (
     router as native_package_carrier_router,
 )
@@ -46,9 +43,6 @@ from clinical_mdr_api.routers.integrations.native_package_carrier import (
 )
 from clinical_mdr_api.routers.integrations.native_package_review_context import (
     router as native_package_review_context_router,
-)
-from clinical_mdr_api.routers.integrations.selected_activity_item_observation import (
-    router as selected_activity_item_observation_router,
 )
 from clinical_mdr_api.routers.integrations.source_draft_stage import (
     _enabled as _platform_commands_enabled,
@@ -124,9 +118,6 @@ from common.config import settings
 
 router = APIRouter()
 
-# Additive companion; existing mapping evidence bytes and contracts are unchanged.
-router.include_router(native_item_observation_router)
-router.include_router(selected_activity_item_observation_router)
 router.include_router(source_draft_stage_router)
 router.include_router(native_package_review_context_router)
 router.include_router(native_package_carrier_router)

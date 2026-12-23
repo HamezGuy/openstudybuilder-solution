@@ -7,9 +7,6 @@ dependencies = [
     "aiohttp~=3.14.1",
     "typing-extensions~=4.15.0",
     "pyyaml~=6.0",
-    # Retained historical Proposal V2 forensic adapters/tests use psycopg.
-    # The live legacy360i bridge uses the IL owner HTTP API, not foreign SQL.
-    "psycopg[binary]~=3.2",
     # poethepoet is a main (not dev) dependency here: the docker image (see
     # Dockerfile/compose.yaml) invokes tasks in production via `uv run poe
     # <task>` and is synced with `--no-dev`, unlike api's split dev/prod
@@ -57,7 +54,6 @@ compounds = "python -m importers.run_import_compounds"
 crfs = "python -m importers.run_import_crfs"
 mockdata = "python -m importers.run_import_mockdata"
 mockdatajson = "python -m importers.run_import_mockdatajson"
-import_osb_proposal_v2 = "python -m importers.run_import_osb_proposal_v2"
 e2e = "python -m importers.run_import_e2e"
 sponsormodels = "python -m importers.run_import_sponsormodels"
 nonstandard_variables = "python -m importers.run_import_nonstandard_variables"
@@ -99,11 +95,3 @@ max-public-methods = 81
 max-returns = 9
 max-statements = 200
 max-nested-blocks = 10
-
-[tool.ruff.lint.per-file-ignores]
-# AccuraTrial fork modules. The Proposal V2 native operation planner and the
-# 360i ODM writer keep each reviewed, signed flow in one function instead of
-# being split to fit the shared complexity limits during an upstream merge.
-"importers/mappings/proposal_v2_native_operations.py" = ["PLR0911", "PLR0912", "PLR0915"]
-"importers/run_import_360i.py" = ["PLR0915"]
-"importers/tests/test_proposal_v2_worker.py" = ["PLR0911"]

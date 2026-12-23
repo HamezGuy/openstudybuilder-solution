@@ -49,10 +49,10 @@ dependencies = [
     "pyasn1~=0.6.5",
     "pillow~=13.0.0",
     "mako~=1.4.3",
-    # AccuraTrial fork: the governed carrier and regimen contracts and the USDM
-    # observation runtime validate with jsonschema (Draft 2020-12). Its
-    # FormatChecker needs the RFC 3339 / RFC 3986 validators for date-time and
-    # URI formats; without them those formats are silently not checked.
+    # AccuraTrial fork: the governed carrier and regimen contracts validate with
+    # jsonschema (Draft 2020-12). Its FormatChecker needs the RFC 3339 / RFC 3986
+    # validators for date-time and URI formats; without them those formats are
+    # silently not checked.
     "jsonschema==4.26.0",
     "rfc3339-validator==0.1.4",
     "rfc3986-validator==0.1.1",
@@ -164,11 +164,9 @@ extend-exclude = '''
     clinical_mdr_api/generated/platform_contracts/
     | clinical_mdr_api/main\.py
     | clinical_mdr_api/models/integrations/mapping_context\.py
-    | clinical_mdr_api/models/integrations/proposal_review\.py
     | clinical_mdr_api/models/integrations/study_authority\.py
     | clinical_mdr_api/routers/integrations/native_identity\.py
     | clinical_mdr_api/services/integrations/edc_export\.py
-    | clinical_mdr_api/services/integrations/governed_artifact_store\.py
     | clinical_mdr_api/services/integrations/native_capture_projection\.py
     | clinical_mdr_api/services/integrations/native_identity\.py
     | clinical_mdr_api/services/integrations/native_package_v2\.py
@@ -191,11 +189,9 @@ extend_skip_glob = [
     'clinical_mdr_api/generated/platform_contracts/*',
     'clinical_mdr_api/main.py',
     'clinical_mdr_api/models/integrations/mapping_context.py',
-    'clinical_mdr_api/models/integrations/proposal_review.py',
     'clinical_mdr_api/models/integrations/study_authority.py',
     'clinical_mdr_api/routers/integrations/native_identity.py',
     'clinical_mdr_api/services/integrations/edc_export.py',
-    'clinical_mdr_api/services/integrations/governed_artifact_store.py',
     'clinical_mdr_api/services/integrations/native_capture_projection.py',
     'clinical_mdr_api/services/integrations/native_identity.py',
     'clinical_mdr_api/services/integrations/native_package_v2.py',
@@ -217,11 +213,9 @@ extend-exclude = [
     "clinical_mdr_api/generated/platform_contracts",
     "clinical_mdr_api/main.py",
     "clinical_mdr_api/models/integrations/mapping_context.py",
-    "clinical_mdr_api/models/integrations/proposal_review.py",
     "clinical_mdr_api/models/integrations/study_authority.py",
     "clinical_mdr_api/routers/integrations/native_identity.py",
     "clinical_mdr_api/services/integrations/edc_export.py",
-    "clinical_mdr_api/services/integrations/governed_artifact_store.py",
     "clinical_mdr_api/services/integrations/native_capture_projection.py",
     "clinical_mdr_api/services/integrations/native_identity.py",
     "clinical_mdr_api/services/integrations/native_package_v2.py",
@@ -340,11 +334,9 @@ exclude = [
     '^clinical_mdr_api/generated/platform_contracts/',
     '^clinical_mdr_api/main\.py$',
     '^clinical_mdr_api/models/integrations/mapping_context\.py$',
-    '^clinical_mdr_api/models/integrations/proposal_review\.py$',
     '^clinical_mdr_api/models/integrations/study_authority\.py$',
     '^clinical_mdr_api/routers/integrations/native_identity\.py$',
     '^clinical_mdr_api/services/integrations/edc_export\.py$',
-    '^clinical_mdr_api/services/integrations/governed_artifact_store\.py$',
     '^clinical_mdr_api/services/integrations/native_capture_projection\.py$',
     '^clinical_mdr_api/services/integrations/native_identity\.py$',
     '^clinical_mdr_api/services/integrations/native_package_v2\.py$',
@@ -364,11 +356,9 @@ exclude = [
     '^clinical_mdr_api/generated/platform_contracts/',
     '^clinical_mdr_api/main\.py$',
     '^clinical_mdr_api/models/integrations/mapping_context\.py$',
-    '^clinical_mdr_api/models/integrations/proposal_review\.py$',
     '^clinical_mdr_api/models/integrations/study_authority\.py$',
     '^clinical_mdr_api/routers/integrations/native_identity\.py$',
     '^clinical_mdr_api/services/integrations/edc_export\.py$',
-    '^clinical_mdr_api/services/integrations/governed_artifact_store\.py$',
     '^clinical_mdr_api/services/integrations/native_capture_projection\.py$',
     '^clinical_mdr_api/services/integrations/native_identity\.py$',
     '^clinical_mdr_api/services/integrations/native_package_v2\.py$',
@@ -399,11 +389,9 @@ module = [
     "clinical_mdr_api.generated.platform_contracts.*",
     "clinical_mdr_api.main",
     "clinical_mdr_api.models.integrations.mapping_context",
-    "clinical_mdr_api.models.integrations.proposal_review",
     "clinical_mdr_api.models.integrations.study_authority",
     "clinical_mdr_api.routers.integrations.native_identity",
     "clinical_mdr_api.services.integrations.edc_export",
-    "clinical_mdr_api.services.integrations.governed_artifact_store",
     "clinical_mdr_api.services.integrations.native_capture_projection",
     "clinical_mdr_api.services.integrations.native_identity",
     "clinical_mdr_api.services.integrations.native_package_v2",

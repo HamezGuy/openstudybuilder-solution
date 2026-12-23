@@ -1,4 +1,4 @@
-"""Bounded live OSB mapping context for constrained Proposal V2 retrieval."""
+"""The bounded, live OSB library context that study content is mapped against."""
 
 from typing import Any
 

@@ -5,8 +5,8 @@ relationship to a term of the DDF ``CODMDT`` codelist instead of a free-text
 ``datatype`` property (migration_024 converts existing items). The term's
 codelist submission value is the ODM 1.3 datatype string (``integer``,
 ``text``, ``float``, ...), which is what the AccuraTrial integration contracts
-(native capture evidence, EDC field typing, Proposal V2 reconciliation) have
-always carried. This module is the one place that translates between the two.
+(native capture evidence, EDC field typing) have always carried. This module is
+the one place that translates between the two.
 """
 
 from typing import Any

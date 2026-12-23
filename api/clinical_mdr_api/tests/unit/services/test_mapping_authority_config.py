@@ -83,40 +83,11 @@ def test_governed_creation_requires_an_absolute_token_file(monkeypatch):
 def test_production_requires_explicit_authority_mode():
     with pytest.raises(ValueError, match="MAPPING_AUTHORITY_MODE_REQUIRED"):
         assert_mapping_authority_configuration(
-            environment="production",
-            mode="shadow",
-            mode_explicit=False,
-            allow_unsafe_legacy_edc_send=False,
+            environment="production", mode_explicit=False
         )
-
-
-def test_production_rejects_legacy_and_unsafe_send():
-    with pytest.raises(
-        ValueError, match="MAPPING_AUTHORITY_LEGACY_PRODUCTION_PROHIBITED"
-    ):
+    for environment, explicit in (("production", True), ("development", False)):
         assert_mapping_authority_configuration(
-            environment="production",
-            mode="legacy",
-            mode_explicit=True,
-            allow_unsafe_legacy_edc_send=False,
-        )
-
-    with pytest.raises(ValueError, match="LEGACY_EDC_SEND_PRODUCTION_PROHIBITED"):
-        assert_mapping_authority_configuration(
-            environment="production",
-            mode="shadow",
-            mode_explicit=True,
-            allow_unsafe_legacy_edc_send=True,
-        )
-
-
-def test_explicit_production_shadow_and_enforced_are_startup_safe():
-    for mode in ("shadow", "enforced"):
-        assert_mapping_authority_configuration(
-            environment="production",
-            mode=mode,
-            mode_explicit=True,
-            allow_unsafe_legacy_edc_send=False,
+            environment=environment, mode_explicit=explicit
         )
 
 
@@ -127,8 +98,7 @@ def test_explicit_mode_loaded_from_dotenv_is_recognized(tmp_path, monkeypatch):
     env_file.write_text(
         "NEO4J_DSN=bolt://neo4j:test@127.0.0.1:7687/mdrdb\n"
         "DEPLOYMENT_ENVIRONMENT=production\n"
-        "MAPPING_AUTHORITY_MODE=shadow\n"
-        "ALLOW_UNSAFE_LEGACY_EDC_SEND=false",
+        "MAPPING_AUTHORITY_MODE=shadow",
         encoding="utf-8",
     )
 
