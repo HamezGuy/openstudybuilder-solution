@@ -37,9 +37,8 @@ Pipenv. The API image differs from upstream's in one respect: it runs
 `/app/.venv/bin/python -m uvicorn` as PID 1 (upstream runs `uv run uvicorn`),
 because Command Center's delegated-capability check requires a `.../bin/python`
 PID 1, and it sets `UV_NO_DEV=1` so nothing syncs the dev group at runtime.
-Command Center's OpenStudyBuilder release tooling (schema upgrade, importer
-install, platform verification) still calls Pipenv; it must move to uv before a
-2.12 image is released through it.
+Command Center's OpenStudyBuilder schema upgrade runs the importer and the
+migrator with uv too, and refuses an image whose label names another runner.
 
 Before upgrading an existing database, review the [2.12 release notes](CHANGELOG.md)
 and the [updated migration 024](db_schema_migration/migrations/migration_overview_024.md).
@@ -143,10 +142,11 @@ stays on the host. Command Center's release leg (`scripts/deploy/legs/osb.mjs`)
 refuses to deploy without this file and checks the posture it sets. On this host it
 takes the place of `compose.signing.yaml`, which mounts the token at a different path.
 
-The release leg builds the images and pins them in `.env.production`. It does not
-copy compose files, so a change here reaches the host only when someone copies the
-file. Compare with `sha256sum` against `git show origin/main:<file>`. Two network
-facts are not visible in these files:
+The release leg builds the images and pins them in `.env.production`. It compares
+the host's three compose files with these and names each difference, but copies
+them only when the release states it (`osb_install_compose`, off by default). Until
+then a change here does not reach the host. Two network facts are not visible in
+these files:
 
 - The Intelligence Layer's api and worker join `opensourcebuilder_default`, so the
   name `api` resolves to both APIs on this network. Address this API by container
@@ -156,31 +156,26 @@ facts are not visible in these files:
   EDC; the release tool's own reachability checks use the attachment. A recreate
   without the leg loses it.
 
-Host versus git on 2026-10-19:
+Host versus git on 2026-12-23 (merged configuration of the three files):
 
-- `compose.production-signing.yml` existed only on the host until it was added here
-  byte for byte.
-- The host's `compose.production.yaml` is this file plus six `${...:-}` pass-throughs
-  on each API service, added by Command Center's `osb-enable` content leg on
-  2026-09-01. The signing overlay replaced their effect: it forces the three
-  booleans to false, and on the main API it sets two of the three URLs. What still
-  gets through is the development gateway's URLs, and they reach only services whose
-  features are off. They are deliberately not carried here. Removing them from the
-  host file, and the six matching keys from `.env.production`, makes the host file
-  equal to this one.
-- The host's `compose.yaml` is the 2026-08-12 version (`4e9cfff6`). Since then, git
-  has added:
-  - restart policies
-  - the Neo4j stop grace period, a named `/logs` volume and the `IF NOT EXISTS`
-    seed initializer
-  - a loopback API port (5003)
-  - the delegated-claims and platform-control pass-throughs
-  - the extensions API's `API_BASE_URL` (set it by container name, see
-    `.env.production.example`)
-  - a frontend that no longer waits on optional services
-
-  A deployment from git differs from the host on these points until the host
-  adopts them.
+- Switches the API here passes on and the host does not: `JOB_STALE_AFTER_SECONDS`,
+  `MAX_PACKAGE_FILE_BYTES`, `OIDC_ALLOWED_ROLES`, `OSB_GOVERNED_CANDIDATES_ENABLED`,
+  `OSB_NATIVE_REGIMEN_WRITES_ENABLED`, `OSB_PLATFORM_ARTIFACT_REGION`,
+  `OSB_PLATFORM_ARTIFACT_SIGNING_URL`, `OSB_PLATFORM_PRODUCER_VERSION`,
+  `PLATFORM_DOMAIN_AUDIT_MODE`, `PLATFORM_REGION`, `STAGING_BATCH_SIZE`, the three
+  `STANDARDS_IMPORT_*` and `UVICORN_H11_MAX_INCOMPLETE_EVENT_SIZE`. None is set in
+  the host's `.env.production`, so the code defaults apply.
+- `API_BASE_URL` of the extensions API does not arrive either. Its default here
+  names `api`, which is two APIs on this network: set it by container name (see
+  `.env.production.example`) before the files are copied.
+- Only on the host: `EDC_BASE_URL`, `EDC_API_KEY` and `ALLOW_UNSAFE_LEGACY_EDC_SEND`,
+  which no code reads any more, and three signing URLs on the consumer and
+  extensions APIs, whose features are off there.
+- Also new here: the loopback API port (5003), the database's stop grace period,
+  its `/logs` volume and the `IF NOT EXISTS` seed initializer, and a frontend that
+  no longer waits on optional services. The database takes its part only when its
+  container is recreated. The volume `studybuilder_database` and the network
+  `opensourcebuilder_default` keep their names.
 
 ### Running the full stack in Docker
 
