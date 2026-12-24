@@ -375,6 +375,34 @@ class EdcExportService:
                 }
             )
 
+    def _state_unexported_rules(
+        self, form_ref: str, links: list[tuple[str, dict[str, Any]]]
+    ) -> None:
+        """Name each native method or condition a form links that EDC will not run.
+
+        A form built from native records carries no edit check and no validation
+        rule: an ODM formal expression is free text in a named language, never
+        translated here. The definition itself is retained with the native
+        records (`_retain_linked_definitions`).
+        """
+        for ref, link in links:
+            for kind, property_name in (
+                ("method", "method_oid"),
+                ("condition", "collection_exception_condition_oid"),
+            ):
+                oid = link.get(property_name)
+                if oid:
+                    self.census.append(
+                        {
+                            "kind": "native_rule_not_exported",
+                            "ref": f"{form_ref}/{ref}",
+                            "detail": (
+                                f"Native {kind} {oid} is retained as written but is not an EDC rule; "
+                                "add the check in EDC or in the semantic layer"
+                            ),
+                        }
+                    )
+
     def _retain_linked_definitions(self) -> None:
         for kind, property_name in (
             ("method", "method_oid"),
@@ -665,6 +693,7 @@ class EdcExportService:
                     "ext_unparseable",
                     "ext_value_unparseable",
                     "unresolved_native_reference",
+                    "native_rule_not_exported",
                 }
             ),
         }
@@ -1369,6 +1398,7 @@ class EdcExportService:
 
             sections = []
             fields = []
+            linked_rules: list[tuple[str, dict[str, Any]]] = []
             for gi, group_ref in enumerate(form.get("item_groups", []) or [], start=1):
                 group_uid = group_ref.get("uid")
                 candidate_group = (
@@ -1397,6 +1427,7 @@ class EdcExportService:
                     if candidate is not None
                     else _sanitize_ref(group.get("oid") or group.get("name"))
                 )
+                linked_rules.append((section_id, group_ref))
                 description = _english_text(group, "Description")
                 instructions = _english_text(group, "osb:CompletionInstructions")
                 sections.append(
@@ -1464,6 +1495,7 @@ class EdcExportService:
                             section_ref=section_id if candidate is not None else None,
                         )
                     )
+                    linked_rules.append((fields[-1]["refKey"], item_ref))
             fields = self._restore_source_fields(fields, source_form)
             if source_form:
                 restored_form = {**source_form, "fields": fields}
@@ -1499,6 +1531,7 @@ class EdcExportService:
                         "formLinks": [],
                     }
                 )
+                self._state_unexported_rules(exported_ref, linked_rules)
             if not self._uses_semantic_source():
                 _apply_native_text(forms[-1], form, {"Description": "description"})
                 if source_form:
