@@ -214,17 +214,9 @@ def _assemble_study_odm_metadata(
     }
 
 
-def _get_study_odm_metadata(
-    study_uid: str, study_value_version: str | None
-) -> dict[str, Any]:
-    """Load ODM forms/groups/items/events reachable from one native study version.
-
-    Version aliases on the same bound value follow the native ODM reference
-    readers' newest start_date rule. We never follow a root's newer value, and
-    equal-time aliases remain visible for ambiguity/closure validation.
-    """
-    query = (
-        """
+# Every ODM form, item group and item reachable from the activity instances of one
+# study version. The full metadata read and the UID read below share this pattern.
+_STUDY_ODM_REACHABILITY = """
         MATCH (study_root:StudyRoot {uid: $study_uid})
               -[study_version:HAS_VERSION|LATEST]->(study_value:StudyValue)
         WHERE ($study_value_version IS NULL AND type(study_version) = 'LATEST')
@@ -269,6 +261,38 @@ def _get_study_odm_metadata(
             MATCH (odm_form_root)-[newer:HAS_VERSION]->(odm_form)
             WHERE newer.start_date > odm_form_version.start_date
         }
+"""
+
+
+def study_odm_element_uids(study_uid: str) -> dict[str, list[str]]:
+    """The UIDs of the ODM elements reachable from the latest version of a study.
+
+    Same reachability as _get_study_odm_metadata, without its record payloads and
+    without its one-by-one activity item class reads.
+    """
+    rows, _ = db.cypher_query(
+        _STUDY_ODM_REACHABILITY + """
+        RETURN collect(DISTINCT odm_form_root.uid),
+               collect(DISTINCT odm_item_group_root.uid),
+               collect(DISTINCT odm_item_root.uid)
+    """,
+        {"study_uid": study_uid, "study_value_version": None},
+    )
+    return dict(zip(("odm_forms", "odm_item_groups", "odm_items"), rows[0]))
+
+
+def _get_study_odm_metadata(
+    study_uid: str, study_value_version: str | None
+) -> dict[str, Any]:
+    """Load ODM forms/groups/items/events reachable from one native study version.
+
+    Version aliases on the same bound value follow the native ODM reference
+    readers' newest start_date rule. We never follow a root's newer value, and
+    equal-time aliases remain visible for ambiguity/closure validation.
+    """
+    query = (
+        _STUDY_ODM_REACHABILITY
+        + """
         OPTIONAL MATCH (odm_study_event:OdmStudyEventValue)
               -[form_ref:FORM_REF]->(odm_form)
         OPTIONAL MATCH (odm_study_event_root:OdmStudyEventRoot)

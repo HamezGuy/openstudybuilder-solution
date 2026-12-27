@@ -413,6 +413,20 @@ class NativeCapturePort:
             )
         return binding
 
+    def bound_odm_element_uids(self, native_study_id):
+        """The UIDs of the ODM elements that capture bound to one study."""
+        rows, _ = db.cypher_query(
+            """MATCH (:StudyRoot {uid:$study})-[:HAS_PLATFORM_NATIVE_CAPTURE]->
+                     (binding:PlatformNativeCaptureBinding)
+               WHERE binding.family IN $families
+               RETURN binding.family,collect(DISTINCT binding.native_uid)""",
+            {
+                "study": native_study_id,
+                "families": ["odm_forms", "odm_item_groups", "odm_items"],
+            },
+        )
+        return dict(rows)
+
     def bind(self, binding):
         rows, _ = db.cypher_query(
             """MATCH (study:StudyRoot {uid:$study})

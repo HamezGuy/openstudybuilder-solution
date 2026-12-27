@@ -1,15 +1,26 @@
 import unittest
 from copy import deepcopy
-from unittest.mock import patch
+from datetime import UTC, datetime
+from unittest.mock import create_autospec, patch
 
+from clinical_mdr_api.domain_repositories.odms.form_repository import FormRepository
+from clinical_mdr_api.domain_repositories.odms.item_group_repository import (
+    ItemGroupRepository,
+)
+from clinical_mdr_api.domain_repositories.odms.item_repository import ItemRepository
 from clinical_mdr_api.services.integrations import (
+    native_capture_mapping,
     native_observation as native_observation_module,
+    study_authority,
 )
 from clinical_mdr_api.services.integrations.native_observation import (
     NativeObservationError,
     canonical_hash,
     collect_native_observation,
     comparison_record,
+)
+from clinical_mdr_api.services.studies.study_form_wording import (
+    StudyFormWordingService,
 )
 from common.exceptions import NotFoundException
 
@@ -639,6 +650,26 @@ class NativeObservationUserProjectionTests(unittest.TestCase):
             ({"retired-user", "native-2", "legacy"}, {"name-only", "legacy"}),
         )
 
+    def test_the_author_of_form_wording_is_projected_without_an_edit_history(self):
+        def entry(collection):
+            return {
+                "collection": collection,
+                "record": {"author_id": "edc:7", "author_username": "translator"},
+            }
+
+        self.assertEqual(
+            native_observation_module._editor_projection_keys(
+                [], [entry("study_form_wording"), entry("study_arms")]
+            ),
+            ({"edc:7"}, set()),
+        )
+        self.assertEqual(
+            native_observation_module._editor_projection_keys(
+                [], [entry("study_arms")]
+            ),
+            (set(), set()),
+        )
+
     def test_user_projection_reads_exactly_the_editors_the_history_names(self):
         captured = {}
 
@@ -693,3 +724,359 @@ class NativeObservationUserProjectionTests(unittest.TestCase):
         self.assertEqual(
             native_observation_module.collect_user_projection(set(), set()), []
         )
+
+
+def caption(language, text, text_type="Description"):
+    return {"text_type": text_type, "language": language, "text": text}
+
+
+def odm_element(uid, name, translated_texts, **fields):
+    """One row as the ODM repositories return it for the fields that are selected."""
+    return {
+        "uid": uid,
+        "oid": f"OID.{uid}",
+        "name": name,
+        "version": "0.2",
+        "status": "Draft",
+        "start_date": datetime(2026, 12, 27, 3, 4, 5, 678901, UTC),
+        "author_id": "edc:7",
+        "author_username": "translator",
+        "translated_texts": translated_texts,
+        **fields,
+    }
+
+
+def choice(code, text, name, order, translations=None):
+    return {
+        "uid": f"Term_{code}",
+        "submission_value": code,
+        "display_text": text,
+        "name": name,
+        "order": order,
+        "mandatory": True,
+        "display_text_translations": translations,
+    }
+
+
+class StudyFormWordingObservationTests(unittest.TestCase):
+    """The Japanese that a person writes on a study's ODM forms, item groups and items."""
+
+    def setUp(self):
+        self.forms = [
+            odm_element(
+                "Form_1",
+                "Demographics",
+                [caption("ja", "人口統計"), caption("en", "Demographics")],
+                # The repository lists a linked element once for each of its versions.
+                item_groups=[{"uid": "Group_1"}, {"uid": "Group_1"}],
+            )
+        ]
+        self.groups = [
+            odm_element(
+                "Group_1",
+                "Subject",
+                [caption("eng", "Subject"), caption("jpn", "被験者")],
+                items=[{"uid": "Item_1"}, {"uid": "Item_2"}, {"uid": "Item_3"}],
+            )
+        ]
+        self.items = [
+            odm_element(
+                "Item_1",
+                "Sex",
+                [
+                    caption("en", "Sex at birth", "Question"),
+                    caption("ja", "出生時の性別", "Question"),
+                ],
+                prompt="Sex",
+                terms=[],
+            ),
+            odm_element(
+                "Item_2",
+                "Consent",
+                [caption("en", "Consent given")],
+                prompt=None,
+                terms=[
+                    choice("N", "No", "No", 2),
+                    choice("Y", "Yes", "Yes", 1, {"ja": "はい"}),
+                ],
+            ),
+            odm_element(
+                "Item_3",
+                "Initials",
+                [caption("en", "Initials"), caption("ja", " ")],
+                prompt="Initials",
+                terms=[choice("X", "Other", "Other", 1)],
+            ),
+            odm_element(
+                "Item_4",
+                "Weight",
+                [caption("ja", "体重")],
+                prompt=None,
+                terms=[],
+            ),
+        ]
+
+    def wording(self, study_uid):
+        """Read through strict doubles of both UID readers and the repositories."""
+
+        def bound(uid):
+            self.assertEqual(uid, "S1")
+            return {"odm_forms": ["Form_1"]}
+
+        def reachable(uid):
+            self.assertEqual(uid, "S1")
+            return {"odm_forms": [], "odm_item_groups": [], "odm_items": ["Item_4"]}
+
+        def repository(repository_class, rows):
+            def find_all_minimal(*, select_fields, uids):
+                self.assertTrue(uids, "No UID would read the whole library.")
+                return [
+                    {key: row[key] for key in ("uid", *select_fields)}
+                    for row in deepcopy(rows)
+                    if row["uid"] in uids
+                ], 0
+
+            double = create_autospec(repository_class, instance=True, spec_set=True)
+            double.find_all_minimal.side_effect = find_all_minimal
+            return double
+
+        return StudyFormWordingService(
+            uid_readers=(bound, reachable),
+            repositories={
+                "odm_forms": repository(FormRepository, self.forms),
+                "odm_item_groups": repository(ItemGroupRepository, self.groups),
+                "odm_items": repository(ItemRepository, self.items),
+            },
+        ).get_wording(study_uid)
+
+    def observe(self, reader=None):
+        arm = {"study_uid": "S1", "arm_uid": "A1", "name": "Arm"}
+        return collect_native_observation(
+            "S1",
+            native_study={"uid": "S1"},
+            readers={
+                "study_arms": (lambda **_: [arm], lambda **_: []),
+                "study_form_wording": (reader or self.wording, None),
+            },
+        )
+
+    @staticmethod
+    def wording_entries(observation):
+        return [
+            entry
+            for entry in observation["records"]
+            if entry["collection"] == "study_form_wording"
+        ]
+
+    def test_japanese_on_a_form_group_item_and_choice_arrives_as_full_records(self):
+        shared = {
+            "study_uid": "S1",
+            "prompt": None,
+            "version": "0.2",
+            "status": "Draft",
+            "start_date": "2026-12-27T03:04:05.678901+00:00",
+            "author_id": "edc:7",
+            "author_username": "translator",
+            "terms": [],
+            "item_group_oids": [],
+            "form_oids": [],
+        }
+        result = self.observe()
+        entries = {entry["nativeUid"]: entry for entry in self.wording_entries(result)}
+        self.assertEqual(
+            {uid: entry["record"] for uid, entry in entries.items()},
+            {
+                "Form_1": {
+                    **shared,
+                    "uid": "Form_1",
+                    "kind": "form",
+                    "oid": "OID.Form_1",
+                    "name": "Demographics",
+                    "translated_texts": [
+                        caption("en", "Demographics"),
+                        caption("ja", "人口統計"),
+                    ],
+                },
+                "Group_1": {
+                    **shared,
+                    "uid": "Group_1",
+                    "kind": "item_group",
+                    "oid": "OID.Group_1",
+                    "name": "Subject",
+                    "translated_texts": [
+                        caption("eng", "Subject"),
+                        caption("jpn", "被験者"),
+                    ],
+                    "form_oids": ["OID.Form_1"],
+                },
+                "Item_1": {
+                    **shared,
+                    "uid": "Item_1",
+                    "kind": "item",
+                    "oid": "OID.Item_1",
+                    "name": "Sex",
+                    "prompt": "Sex",
+                    "translated_texts": [
+                        caption("en", "Sex at birth", "Question"),
+                        caption("ja", "出生時の性別", "Question"),
+                    ],
+                    "item_group_oids": ["OID.Group_1"],
+                    "form_oids": ["OID.Form_1"],
+                },
+                "Item_2": {
+                    **shared,
+                    "uid": "Item_2",
+                    "kind": "item",
+                    "oid": "OID.Item_2",
+                    "name": "Consent",
+                    "translated_texts": [caption("en", "Consent given")],
+                    "terms": [
+                        {
+                            "submission_value": "Y",
+                            "display_text": "Yes",
+                            "name": "Yes",
+                            "display_text_translations": {"ja": "はい"},
+                        },
+                        {
+                            "submission_value": "N",
+                            "display_text": "No",
+                            "name": "No",
+                            "display_text_translations": None,
+                        },
+                    ],
+                    "item_group_oids": ["OID.Group_1"],
+                    "form_oids": ["OID.Form_1"],
+                },
+                # An activity instance alone reaches this item, so it has no parent.
+                "Item_4": {
+                    **shared,
+                    "uid": "Item_4",
+                    "kind": "item",
+                    "oid": "OID.Item_4",
+                    "name": "Weight",
+                    "translated_texts": [caption("ja", "体重")],
+                },
+            },
+        )
+        for entry in entries.values():
+            self.assertEqual(entry["resourceType"], "StudyFormWording")
+            self.assertEqual(entry["comparisonHash"], canonical_hash(entry["record"]))
+        self.assertEqual(
+            result["coverage"]["collections"][-1],
+            {
+                "collection": "study_form_wording",
+                "resourceType": "StudyFormWording",
+                "complete": True,
+                "recordCount": 5,
+                "auditStatus": "unavailable",
+                "auditCount": 0,
+                "auditReason": "No native audit reader is exposed for this collection",
+            },
+        )
+        self.assertNotIn("unreadCollections", result["coverage"])
+
+    def test_an_element_is_absent_once_its_japanese_is_gone(self):
+        for row in [*self.forms, *self.groups, *self.items]:
+            row["translated_texts"] = [caption("en", row["name"])]
+        self.items[1]["terms"][1]["display_text_translations"] = None
+        result = self.observe()
+        self.assertEqual(self.wording_entries(result), [])
+        # A complete reading of nothing is what lets the reader see the deletions.
+        coverage = result["coverage"]["collections"][-1]
+        self.assertEqual(
+            (coverage["collection"], coverage["complete"], coverage["recordCount"]),
+            ("study_form_wording", True, 0),
+        )
+
+    def test_the_same_state_gives_the_same_hash_in_any_order_of_the_rows(self):
+        def content_hash():
+            result = self.observe()
+            return canonical_hash(
+                {
+                    key: value
+                    for key, value in result.items()
+                    if key not in ("capturedAt", "contentHash")
+                }
+            )
+
+        first = content_hash()
+        for rows in (self.forms, self.groups, self.items):
+            rows.reverse()
+            for row in rows:
+                for key in ("translated_texts", "terms", "item_groups", "items"):
+                    row.get(key, []).reverse()
+        self.assertEqual(content_hash(), first)
+        self.items[0]["translated_texts"][0]["text"] = "Another text"
+        self.assertNotEqual(content_hash(), first)
+
+    def test_a_failed_reading_of_the_wording_keeps_the_rest_of_the_study(self):
+        def broken(study_uid):
+            raise RuntimeError(f"Connection 4711 was lost while reading {study_uid}.")
+
+        def doubled(study_uid):
+            return self.wording(study_uid)[:1] * 2
+
+        def foreign(study_uid):
+            rows = self.wording(study_uid)
+            return [*rows[:-1], {**rows[-1], "study_uid": "S2"}]
+
+        for reader, reason in (
+            (broken, "RuntimeError"),
+            (
+                doubled,
+                "NATIVE_OBSERVATION_RECORD_IDENTITY_AMBIGUOUS:study_form_wording",
+            ),
+            (foreign, "NATIVE_OBSERVATION_RECORD_SCOPE_MISMATCH:study_form_wording"),
+        ):
+            with (
+                self.subTest(reason=reason),
+                self.assertLogs(native_observation_module.log, "WARNING"),
+            ):
+                result = self.observe(reader)
+                self.assertEqual(
+                    [entry["collection"] for entry in result["records"]],
+                    ["native_study", "study_arms"],
+                )
+                # It is not in the census, where no record would mean a deletion.
+                self.assertEqual(
+                    [row["collection"] for row in result["coverage"]["collections"]],
+                    ["native_study", "study_arms"],
+                )
+                self.assertEqual(
+                    result["coverage"]["unreadCollections"],
+                    [
+                        {
+                            "collection": "study_form_wording",
+                            "resourceType": "StudyFormWording",
+                            "reason": reason,
+                        }
+                    ],
+                )
+
+    def test_the_two_uid_readers_ask_only_for_the_given_study(self):
+        calls = []
+
+        def answer(rows):
+            def cypher_query(query, params):
+                calls.append((query, params))
+                return rows, []
+
+            return cypher_query
+
+        with patch.object(
+            native_capture_mapping.db, "cypher_query", answer([["odm_forms", ["F1"]]])
+        ):
+            bound = native_capture_mapping.NativeCapturePort().bound_odm_element_uids(
+                "S1"
+            )
+        with patch.object(
+            study_authority.db, "cypher_query", answer([[["F1"], [], ["I1"]]])
+        ):
+            reachable = study_authority.study_odm_element_uids("S1")
+        self.assertEqual(bound, {"odm_forms": ["F1"]})
+        self.assertEqual(
+            reachable,
+            {"odm_forms": ["F1"], "odm_item_groups": [], "odm_items": ["I1"]},
+        )
+        self.assertEqual(calls[0][1]["study"], "S1")
+        self.assertEqual(calls[1][1], {"study_uid": "S1", "study_value_version": None})

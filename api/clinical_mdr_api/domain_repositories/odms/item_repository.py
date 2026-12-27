@@ -437,6 +437,8 @@ class ItemRepository(OdmGenericRepository[OdmItemAR]):
                     allows_multi_choice: hc.allows_multi_choice
                 }
             ]) AS codelist""",
+            # A term whose code was changed keeps its ended codelist membership
+            # beside the current one, so the current code is asked for first.
             "terms": """[(odm_value)-[hct:HAS_CODELIST_TERM]->(ctc:CTTermContext)-[:HAS_SELECTED_TERM]->(tr:CTTermRoot) |
             {
                 uid: tr.uid,
@@ -446,8 +448,9 @@ class ItemRepository(OdmGenericRepository[OdmItemAR]):
                 mandatory: hct.mandatory,
                 order: hct.order,
                 name: head([(tr)-[:HAS_NAME_ROOT]->(:CTTermNameRoot)-[:LATEST]->(tnv:CTTermNameValue) | tnv.name]),
-                submission_value: head(
-                    [(tr)<-[:HAS_TERM_ROOT]->(cct:CTCodelistTerm)<-[:HAS_TERM]-(:CTCodelistRoot)<-[:HAS_CODELIST]-(odm_value) | cct.submission_value]
+                submission_value: coalesce(
+                    head([(tr)<-[:HAS_TERM_ROOT]-(cct:CTCodelistTerm)<-[ht:HAS_TERM]-(:CTCodelistRoot)<-[:HAS_CODELIST]-(odm_value) WHERE ht.end_date IS NULL | cct.submission_value]),
+                    head([(tr)<-[:HAS_TERM_ROOT]-(cct:CTCodelistTerm)<-[:HAS_TERM]-(:CTCodelistRoot)<-[:HAS_CODELIST]-(odm_value) | cct.submission_value])
                 )
             }] AS terms""",
             "vendor_elements": """[(odm_value)-[hve:HAS_VENDOR_ELEMENT]->(vev:OdmVendorElementValue)

@@ -6,6 +6,7 @@ nativeStudyAsOf), never arbitrary nested clinical metadata.
 """
 
 import hashlib
+import logging
 import re
 from collections.abc import Callable
 from copy import deepcopy
@@ -20,6 +21,8 @@ from clinical_mdr_api.services.integrations.edc_native_study_records import (
     collect_study_native_records,
 )
 from common.exceptions import NotFoundException
+
+log = logging.getLogger(__name__)
 
 
 class NativeObservationError(ValueError):
@@ -90,6 +93,9 @@ class NativeCollection:
     no_brackets: bool = False
     query_scope_only: bool = False
     record_kind: str | None = None
+    # A failed read leaves this collection out of the census and names it under
+    # unreadCollections, so the rest of the study is still observed.
+    may_stay_unread: bool = False
 
 
 def study_record_collection(kind, collection, resource_type, audit=None):
@@ -106,6 +112,8 @@ def study_record_collection(kind, collection, resource_type, audit=None):
         record_kind=kind,
     )
 
+
+FORM_WORDING_COLLECTION = "study_form_wording"
 
 COLLECTIONS = (
     NativeCollection(
@@ -332,6 +340,17 @@ COLLECTIONS = (
         "StudyCompoundDosingSelectionService",
         "get_all_compound_dosings",
     ),
+    NativeCollection(
+        FORM_WORDING_COLLECTION,
+        "StudyFormWording",
+        "uid",
+        "study_form_wording",
+        "StudyFormWordingService",
+        "get_wording",
+        audit=None,
+        paginated=False,
+        may_stay_unread=True,
+    ),
 )
 
 
@@ -445,7 +464,10 @@ USER_PROJECTION_FIELDS = (
 def _editor_projection_keys(history, records) -> tuple[set[str], set[str]]:
     ids: set[str] = set()
     names: set[str] = set()
-    for entry in history:
+    # A form's wording has no edit history here. The author of the version that is
+    # current now stands on the record itself.
+    authored = [row for row in records if row["collection"] == FORM_WORDING_COLLECTION]
+    for entry in [*history, *authored]:
         row = entry.get("record")
         if not isinstance(row, dict):
             continue
@@ -579,7 +601,7 @@ def collect_native_observation(
         ]
     if native_study.get("uid") != study_uid:
         raise NativeObservationError("NATIVE_OBSERVATION_STUDY_SCOPE_MISMATCH")
-    records, history, coverage = [], [], []
+    records, history, coverage, unread = [], [], [], []
 
     def add_record(collection, resource_type, uid, record):
         compared, ignored = comparison_record(record, collection)
@@ -685,9 +707,8 @@ def collect_native_observation(
                 "scope": "Native snapshot-history rows for locked and released metadata versions",
             }
         )
-    for spec in COLLECTIONS:
-        if readers is not None and spec.collection not in readers:
-            continue
+
+    def observe_current(spec):
         raw_history_reader = (raw_history_readers or {}).get(spec.collection)
         if readers is None:
             factory = getattr(
@@ -734,6 +755,42 @@ def collect_native_observation(
                 )
             seen.add(uid)
             add_record(spec.collection, spec.resource_type, uid, row)
+        return current, reading_issues, audit_reader, raw_history_reader
+
+    for spec in COLLECTIONS:
+        if readers is not None and spec.collection not in readers:
+            continue
+        records_before = len(records)
+        try:
+            current, reading_issues, audit_reader, raw_history_reader = observe_current(
+                spec
+            )
+        except Exception as error:
+            if not spec.may_stay_unread:
+                raise
+            # An empty or partial reading would report wording as deleted.
+            del records[records_before:]
+            log.warning(
+                "native observation of %s left %s unread",
+                study_uid,
+                spec.collection,
+                exc_info=True,
+            )
+            # The reason is part of what is compared between two observations. A
+            # driver message can carry a new identifier each time, so only the
+            # stable code or the kind of error is stated.
+            unread.append(
+                {
+                    "collection": spec.collection,
+                    "resourceType": spec.resource_type,
+                    "reason": (
+                        str(error)
+                        if isinstance(error, NativeObservationError)
+                        else type(error).__name__
+                    ),
+                }
+            )
+            continue
         audit_options: dict[str, Any] = {"study_uid": study_uid}
         if spec.collection == "study_criteria":
             audit_options["criteria_type_uid"] = None
@@ -900,6 +957,7 @@ def collect_native_observation(
         **({"users": users} if users is not None else {}),
         "coverage": {
             "collections": coverage,
+            **({"unreadCollections": unread} if unread else {}),
             "releaseAuthority": False,
             "excludedSurfaces": [
                 "USDM projection",
