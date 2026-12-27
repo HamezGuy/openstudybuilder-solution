@@ -591,6 +591,19 @@
       "note": "OSB has no glossary object: protocol abbreviations have no node. Ruleset 1.28.0 lands ABBREVIATION_DEFINITION on Abbreviation canonically; its RetainedNarrative resource is the retained-narrative plane, not a NarrativeContent object."
     },
     {
+      "cslObjectType": "WorkflowRecord",
+      "profile": "provenance-governance",
+      "dataPlane": "global-definition",
+      "osbClasses": [],
+      "osbResourceTypes": [],
+      "ilAssertionTypes": [],
+      "correspondence": "none",
+      "standardsBasis": [
+        "IL document workflow (il-document-workflow/1)"
+      ],
+      "note": "A record of a structure that a team designed for itself. OpenStudyBuilder has no class for it, and nothing sends it there."
+    },
+    {
       "cslObjectType": "Form",
       "profile": "capture-odm",
       "dataPlane": "global-definition",
@@ -7858,5 +7871,5 @@
       "note": "Domain audit export bundle; no CSL table."
     }
   ],
-  "mapHash": "sha256:62cc9cf3ef7757a734d860eeb9722a36e7d89fda9651d4bb150bc8d643fdd553"
+  "mapHash": "sha256:b3841ddd4a82288a8fe1c9771909fa40ffcd6b7a3c21011eccda0c33c4867835"
 }
