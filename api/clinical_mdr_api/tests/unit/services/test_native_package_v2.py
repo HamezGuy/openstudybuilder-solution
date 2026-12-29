@@ -113,8 +113,10 @@ METADATA = definitions(
         "ValidationException": NativePreviewBusinessError,
     },
 )
+TRANSLATIONS = definitions(SERVICES / "odm_translations.py")
 CAPTURE_PROJECTION = definitions(
-    SERVICES / "native_capture_projection.py", dependencies={**HASHING, **VOCABULARY}
+    SERVICES / "native_capture_projection.py",
+    dependencies={**HASHING, **VOCABULARY, **TRANSLATIONS},
 )
 CAPTURE_MAPPING = definitions(
     SERVICES / "native_capture_mapping.py",
