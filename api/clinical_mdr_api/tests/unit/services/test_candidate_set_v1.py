@@ -388,8 +388,8 @@ def test_incremented_minor_contract_version_is_accepted(version) -> None:
 
 def test_unknown_contract_version_is_rejected() -> None:
     values = list(_fixture())
-    # 1.4.0 became an accepted version on 2026-09-21 (plan item A5); 1.5.0 is the next unknown one.
-    _set_contract_version(values, "1.5.0")
+    # 1.5.0 became an accepted version on 2026-12-28 (PLAN-61); 1.6.0 is the next unknown one.
+    _set_contract_version(values, "1.6.0")
     assert _code(tuple(values)) == "OSB_CANDIDATE_REQUEST_ARTIFACT_INVALID"
 
 

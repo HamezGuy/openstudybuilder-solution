@@ -1,5 +1,5 @@
 """AUTO-GENERATED from CSL-owned SemanticSnapshotV1.
-Schema sha256:5df0855651e84f760ba433d7ae0afd1af0977d4d1501786b59705ebc2b1d72e0
+Schema sha256:9429047520c4ec1113b4b3b83b731cd7e4d6ae65a3e5b60d2958a58504eb1530
 Do not edit by hand. Run generate-p4-request-contracts.mjs.
 """
 

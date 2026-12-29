@@ -1,5 +1,5 @@
 """AUTO-GENERATED from OSB-owned OsbCandidateRequestV1.
-Schema sha256:0147b1cdb5573654812e42bc5b51d3e19f3a09d2b17b5533d523f4db8f2b5639
+Schema sha256:b2fca368fba781855a69d7f2776277b73802617b813a83d846bff3ba54e190c9
 Do not edit by hand. Run generate-p4-request-contracts.mjs.
 """
 
@@ -98,7 +98,7 @@ class OsbCandidateHashRefV1(TypedDict):
     excludedPaths: list[str]
 
 class OsbCandidateRequestV1(TypedDict):
-    contractVersion: Literal["OsbCandidateRequestV1@1.0.0", "OsbCandidateRequestV1@1.1.0", "OsbCandidateRequestV1@1.2.0", "OsbCandidateRequestV1@1.3.0", "OsbCandidateRequestV1@1.4.0"]
+    contractVersion: Literal["OsbCandidateRequestV1@1.0.0", "OsbCandidateRequestV1@1.1.0", "OsbCandidateRequestV1@1.2.0", "OsbCandidateRequestV1@1.3.0", "OsbCandidateRequestV1@1.4.0", "OsbCandidateRequestV1@1.5.0"]
     requestId: str
     requestVersionId: str
     tenantId: str
@@ -131,6 +131,24 @@ class OsbCandidateUpstreamExclusionsV1(TypedDict):
     sourcePackageCensusHash: str | None
     excludedSigned: int
     quarantined: int
+    upstreamHeld: NotRequired[OsbCandidateUpstreamHeldV1]
+    upstreamKept: NotRequired[list[OsbCandidateUpstreamKeptFactV1]]
+
+class OsbCandidateUpstreamHeldFactV1(TypedDict):
+    factId: str
+    revision: int
+    code: str
+    rule: str
+
+class OsbCandidateUpstreamHeldV1(TypedDict):
+    count: int
+    byCode: dict[str, Any]
+    listed: list[OsbCandidateUpstreamHeldFactV1]
+
+class OsbCandidateUpstreamKeptFactV1(TypedDict):
+    factId: str
+    keptRevision: int
+    holdCode: str
 
 class OsbCreateOptionV1(TypedDict):
     allowed: Literal[True]

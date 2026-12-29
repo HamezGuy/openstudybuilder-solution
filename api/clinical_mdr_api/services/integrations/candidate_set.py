@@ -33,6 +33,7 @@ from clinical_mdr_api.services.integrations.osb_candidate_request_versions impor
     ACCEPTED_REQUEST_CONTRACT_VERSIONS,
     METADATA_REQUEST_CONTRACT_VERSIONS,
     SOURCE_CONTEXT_REQUEST_CONTRACT_VERSIONS,
+    UPSTREAM_HOLDS_REQUEST_CONTRACT_VERSIONS,
 )
 from clinical_mdr_api.services.integrations.osb_family_map import (
     SUPPORTED_RESOURCE_FAMILIES,
@@ -74,6 +75,11 @@ CENSUS_DISPOSITION_COUNT_KEYS = {
 # Dispositions CSL's family router assigns to claims OSB cannot execute
 # natively: census rows with target null and multiplicity.target == 0.
 ROUTED_NON_NATIVE_DISPOSITIONS = frozenset({"governed_extension", "deferred_blocking"})
+
+# How request 1.5.0 names why a fact is held, and how many it names one by one.
+HOLD_CODE = re.compile(r"[A-Z][A-Z0-9_]{2,127}")
+HOLD_RULE = re.compile(r"[a-z][a-z0-9-]{1,126}@[1-9][0-9]{0,3}")
+UPSTREAM_HELD_LISTED_MAXIMUM = 200
 
 
 class OsbCandidateSetError(RuntimeError):
@@ -314,6 +320,92 @@ def _assert_request_source_context(
                 "Current source intents must retain their source and evidence members.",
                 422,
             )
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+def _assert_upstream_holds(payload: dict[str, Any]) -> None:
+    """Request 1.5.0 states the facts that were held before it was built.
+
+    A held fact is no member and no census row: nothing is searched for it, and
+    nothing is retired because of it. A kept fact is a held one whose earlier
+    revision stays in force. 1.5.0 exists to state them, so it always states
+    both; the readers of an older version do not look for them, so it never
+    does.
+    """
+    code = "OSB_CANDIDATE_REQUEST_CENSUS_MISMATCH"
+    census = payload.get("inputConservation")
+    upstream = census.get("upstreamExclusions") if isinstance(census, dict) else None
+    stated = {"upstreamHeld", "upstreamKept"} & set(
+        upstream if isinstance(upstream, dict) else {}
+    )
+    states_holds = (
+        payload.get("contractVersion") in UPSTREAM_HOLDS_REQUEST_CONTRACT_VERSIONS
+    )
+    if len(stated) != (2 if states_holds else 0):
+        raise OsbCandidateSetError(
+            "OSB_UPSTREAM_HOLDS_REQUEST_VERSION_REQUIRED",
+            "Held and kept facts are stated together, by request 1.5.0 only.",
+            422,
+        )
+    if not states_holds:
+        return
+    upstream = _record(upstream, code)
+    held = _record(upstream["upstreamHeld"], code)
+    count: Any = held.get("count")
+    by_code = _record(held.get("byCode"), code)
+    listed = [_record(item, code) for item in _list(held.get("listed"), code)]
+    kept = [_record(item, code) for item in _list(upstream["upstreamKept"], code)]
+    well_formed = (
+        set(held) == {"count", "byCode", "listed"}
+        and _is_count(count)
+        and all(
+            HOLD_CODE.fullmatch(name) and _is_count(number)
+            for name, number in by_code.items()
+        )
+        and all(
+            set(item) == {"factId", "revision", "code", "rule"}
+            and _is_count(item["revision"])
+            and HOLD_CODE.fullmatch(str(item["code"]))
+            and HOLD_RULE.fullmatch(str(item["rule"]))
+            for item in listed
+        )
+        and all(
+            set(item) == {"factId", "keptRevision", "holdCode"}
+            and _is_count(item["keptRevision"])
+            and HOLD_CODE.fullmatch(str(item["holdCode"]))
+            for item in kept
+        )
+        and all(
+            isinstance(item["factId"], str) and item["factId"].strip()
+            for item in [*listed, *kept]
+        )
+    )
+    if well_formed:
+        listed_ids = {item["factId"] for item in listed}
+        kept_ids = {item["factId"] for item in kept}
+        members = {
+            str(member.get("sourceFactId"))
+            for member in _list(payload.get("activeClaimRevisions"), code)
+            if isinstance(member, dict)
+        }
+        # The list stops at its limit, the count and the kept facts do not.
+        whole = count <= UPSTREAM_HELD_LISTED_MAXIMUM
+        well_formed = (
+            sum(by_code.values()) == count
+            and len(listed_ids)
+            == len(listed)
+            == min(count, UPSTREAM_HELD_LISTED_MAXIMUM)
+            and len(kept_ids) == len(kept) <= count
+            and not members & (listed_ids | kept_ids)
+            and (not whole or kept_ids <= listed_ids)
+        )
+    if not well_formed:
+        raise OsbCandidateSetError(
+            code, "The statement of held and kept facts is invalid.", 422
+        )
 
 
 def _assert_signed_request(
@@ -679,6 +771,7 @@ def _assert_request_projection(
                 "Upstream exclusion summary is invalid.",
                 422,
             )
+    _assert_upstream_holds(payload)
 
     evidence = _list(
         payload.get("evidenceArtifactRefs"), "OSB_CANDIDATE_REQUEST_EVIDENCE_REQUIRED"
@@ -955,6 +1048,7 @@ def store_candidate_request_bytes(
             )
         ],
     )
+    _assert_upstream_holds(payload)
     envelope_json = canonical_json(envelope)
     rows, _ = db.cypher_query(
         """MERGE (artifact:OsbInboundArtifact {tenant_id: $tenant_id, payload_hash: $payload_hash})
