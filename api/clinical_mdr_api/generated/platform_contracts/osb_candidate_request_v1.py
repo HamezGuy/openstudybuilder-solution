@@ -1,5 +1,5 @@
 """AUTO-GENERATED from OSB-owned OsbCandidateRequestV1.
-Schema sha256:b2fca368fba781855a69d7f2776277b73802617b813a83d846bff3ba54e190c9
+Schema sha256:022fbaeeee6530ead485177f6e7db2962955a7cb7ecd60acaccb16de9d275f8d
 Do not edit by hand. Run generate-p4-request-contracts.mjs.
 """
 

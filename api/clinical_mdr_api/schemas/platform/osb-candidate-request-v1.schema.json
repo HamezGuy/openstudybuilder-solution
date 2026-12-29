@@ -247,7 +247,11 @@
                 "required": [
                   "upstreamHeld",
                   "upstreamKept"
-                ]
+                ],
+                "properties": {
+                  "upstreamHeld": true,
+                  "upstreamKept": true
+                }
               }
             }
           }
