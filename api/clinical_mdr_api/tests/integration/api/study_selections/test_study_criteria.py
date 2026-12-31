@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 study: Study
 study_uid: str
 study_criteria_uid: str
+study_arm_uid: str
 url_prefix: str
 ct_term_inclusion_criteria: CTTerm
 ct_term_exclusion_criteria: CTTerm
@@ -70,6 +71,7 @@ def api_client(test_data):
 def test_data():
     global study
     global study_uid
+    global study_arm_uid
     global url_prefix
     global ct_term_inclusion_criteria
     global ct_term_exclusion_criteria
@@ -99,6 +101,11 @@ def test_data():
     study_uid = study.uid
     url_prefix = f"/studies/{study_uid}/study-criteria"
     change_description_approve = "Approved version"
+    # AccuraTrial fork: a criterion that is already selected can be selected again
+    # only with another scope, here this arm.
+    study_arm_uid = TestUtils.create_study_arm(
+        study_uid, name="Arm", short_name="Arm"
+    ).arm_uid
 
     # Create Template Parameter
     parameter_name = "TextValue"
@@ -319,6 +326,9 @@ def test_data():
         "study_version": None,
         "study_design_population_uids": [],
         "identifier": None,
+        "applies_to_arm_uids": [],
+        "applies_to_cohort_uids": [],
+        "applies_to_epoch_uids": [],
     }
 
 
@@ -810,6 +820,7 @@ def test_crud_study_criteria(api_client):
                         "terms": [target_parameter_term],
                     }
                 ],
+                "applies_to_arm_uids": [study_arm_uid],
             },
         ],
     )
@@ -886,8 +897,9 @@ def test_study_locking_study_criteria(api_client):
     # Create selection
     response = api_client.post(
         url=f"{url_prefix}?create_criteria=true",
-        json=default_study_criteria_input,
+        json={**default_study_criteria_input, "applies_to_arm_uids": [study_arm_uid]},
     )
+    assert_response_status_code(response, 201)
     res = response.json()
     study_criteria_uid = res["study_criteria_uid"]
 

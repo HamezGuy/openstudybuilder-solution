@@ -1041,6 +1041,9 @@ def test_epoch_reuses_existing_term_when_submission_value_matches_but_name_drift
     )
 
     washout_study = TestUtils.create_study()
+    # AccuraTrial fork: epoch term names resolve through the study's selected
+    # SDTM CT package; without one a reading names no epoch term.
+    TestUtils.set_study_standard_version(study_uid=washout_study.uid)
 
     # First epoch of the subtype reuses the subtype's own CTTerm ("Washout").
     response = api_client.post(

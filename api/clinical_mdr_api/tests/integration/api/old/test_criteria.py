@@ -159,9 +159,11 @@ def test_get_all(api_client):
     assert res["items"][0]["study_count"] == 1
 
 
-def test_creating_the_same_criteria_creates_a_new_selection_of_same_criteria(
-    api_client,
-):
+def test_creating_the_same_criteria_again_is_refused(api_client):
+    """AccuraTrial fork: one criterion with one scope is selected once per study.
+
+    The parent project adds a second selection of the same criterion here.
+    """
     data = {
         "criteria_data": {
             "criteria_template_uid": "CriteriaTemplate_000001",
@@ -173,48 +175,11 @@ def test_creating_the_same_criteria_creates_a_new_selection_of_same_criteria(
         "/studies/Study_000001/study-criteria?create_criteria=true", json=data
     )
 
-    assert_response_status_code(response, 201)
-
-    res = response.json()
-
-    assert res["study_uid"] == "Study_000001"
-    assert res["study_version"]
-    assert res["key_criteria"] is False
-    assert res["order"] == 2
-    assert res["project_number"] == "123"
-    assert res["project_name"] == "Project ABC"
-    assert res["study_criteria_uid"] == "StudyCriteria_000002"
-    assert res["criteria_type"]["term_uid"] == "C25532"
-    assert res["criteria_type"]["term_name"] == "INCLUSION CRITERIA"
-    assert res["criteria_type"]["codelist_uid"] == "CTCodelist_000111"
-    assert res["criteria_type"]["codelist_name"] == "Criteria Type"
-    assert res["criteria_type"]["codelist_submission_value"] == "CRITRTP"
-    assert res["criteria_type"]["order"] is None
-    assert res["criteria_type"]["submission_value"] == "Inclusion Criteria"
-    assert res["criteria_type"]["queried_effective_date"] is None
-    assert res["criteria_type"]["date_conflict"] is True
-    assert res["criteria"]["uid"] == "Criteria_000001"
-    assert res["criteria"]["name"] == "Test_Name_Template"
-    assert res["criteria"]["name_plain"] == "Test_Name_Template"
-    assert res["criteria"]["end_date"] is None
-    assert res["criteria"]["status"] == "Final"
-    assert res["criteria"]["version"] == "1.0"
-    assert res["criteria"]["change_description"] == "Approved version"
-    assert res["criteria"]["author_username"] == "unknown-user@example.com"
-    assert res["criteria"]["possible_actions"] == ["inactivate"]
-    assert res["criteria"]["template"]["name"] == "Test_Name_Template"
-    assert res["criteria"]["template"]["name_plain"] == "Test_Name_Template"
-    assert res["criteria"]["template"]["uid"] == "CriteriaTemplate_000001"
-    assert res["criteria"]["template"]["sequence_id"] == "CI1"
-    assert res["criteria"]["template"]["guidance_text"] is None
-    assert res["criteria"]["template"]["library_name"] == "Test library"
-    assert res["criteria"]["parameter_terms"] == []
-    assert res["criteria"]["library"]["name"] == "Test library"
-    assert res["criteria"]["library"]["is_editable"] is True
-    assert res["criteria"]["study_count"] == 0
-    assert res["author_username"] == "unknown-user@example.com"
-    assert res["latest_criteria"] is None
-    assert res["accepted_version"] is False
+    assert_response_status_code(response, 409)
+    assert response.json()["message"] == (
+        "There is already a Study Selection to a criteria with UID "
+        "'Criteria_000001' and the same scope."
+    )
 
 
 def test_get_all_still_returns_a_single_entry(api_client):

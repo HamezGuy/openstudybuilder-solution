@@ -295,6 +295,9 @@ class TestStudyListing(unittest.TestCase):
         )
 
         # Create study objectives
+        # AccuraTrial fork: the same objective is selected once per scope, so the second
+        # selection takes a template of its own.
+        objective_template = TestUtils.create_objective_template()
         study_objective = TestUtils.create_study_objective(
             study_uid=cls.study_uid,
             objective_template_uid=objective_template.uid,

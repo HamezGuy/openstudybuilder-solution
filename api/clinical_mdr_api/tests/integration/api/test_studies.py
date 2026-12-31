@@ -2250,7 +2250,7 @@ def test_cannot_lock_study_subpart(api_client):
     assert res["type"] == "BusinessLogicException"
     assert (
         res["message"]
-        == "Study Subparts cannot be locked independently from its Study Parent Part with UID 'Study_000002'."
+        == "Study Subparts lock only against an explicit locked version of their Study Parent Part with UID 'Study_000002' (parent_pin)."
     )
 
 
@@ -2270,7 +2270,7 @@ def test_cannot_unlock_study_subpart(api_client):
     assert res["type"] == "BusinessLogicException"
     assert (
         res["message"]
-        == "Study Subparts cannot be unlocked independently from its Study Parent Part with UID 'Study_000002'."
+        == "Study Subparts cannot be unlocked independently from its Study Parent Part with UID 'Study_000002' unless they were locked on their own clock."
     )
 
 

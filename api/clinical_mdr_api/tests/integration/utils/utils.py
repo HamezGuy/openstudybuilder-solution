@@ -698,7 +698,13 @@ def _resolve_ct_term(
 
 # Fields that describe how a response was read rather than what it contains.
 READING_PROVENANCE_KEYS = frozenset(
-    {"terminology_source", "queried_effective_date", "asOf", "studyValueVersion"}
+    {
+        "terminology_source",
+        "queried_effective_date",
+        "asOf",
+        "studyValueVersion",
+        "edit_revision",
+    }
 )
 
 
@@ -712,7 +718,8 @@ class TestUtils:
         A current reading of a locked study and a reading of that locked version
         record different modes and cut-off times (terminology_source,
         queried_effective_date, and the native library bindings' asOf and
-        studyValueVersion) by design; their content must still match.
+        studyValueVersion) by design, and only the current reading offers a
+        revision to edit (edit_revision); their content must still match.
         """
         if isinstance(value, dict):
             return {

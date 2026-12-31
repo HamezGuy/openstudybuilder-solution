@@ -488,9 +488,10 @@ def test_study_design_cell_with_study_epoch_relationship(api_client):
     )
     for i, _ in enumerate(before_unlock_elements["items"]):
         before_unlock_elements["items"][i]["study_version"] = mock.ANY
-    assert (
+    assert TestUtils.without_reading_provenance(
         before_unlock_elements
-        == api_client.get(
+    ) == TestUtils.without_reading_provenance(
+        api_client.get(
             f"/studies/{study.uid}/study-elements?study_value_version=2"
         ).json()
     )

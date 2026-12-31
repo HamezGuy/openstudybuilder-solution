@@ -300,7 +300,9 @@ def test_study_element_with_study_element_subtype_relationship(api_client):
     res = response.json()
     assert_response_status_code(response, 200)
     before_unlock["study_version"] = mock.ANY
-    assert res["items"][0] == before_unlock
+    assert TestUtils.without_reading_provenance(
+        res["items"][0]
+    ) == TestUtils.without_reading_provenance(before_unlock)
 
     # get specific study element of a specific study version
     response = api_client.get(
@@ -309,7 +311,9 @@ def test_study_element_with_study_element_subtype_relationship(api_client):
     res = response.json()
     assert_response_status_code(response, 200)
     before_unlock["study_version"] = mock.ANY
-    assert res == before_unlock
+    assert TestUtils.without_reading_provenance(
+        res
+    ) == TestUtils.without_reading_provenance(before_unlock)
 
     # get study element headers of specific study version
     response = api_client.get(
