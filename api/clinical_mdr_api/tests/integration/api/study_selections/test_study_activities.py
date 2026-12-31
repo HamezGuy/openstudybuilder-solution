@@ -2470,6 +2470,35 @@ def test_get_study_activity_by_uid(api_client):
     )
 
 
+def test_get_study_activities_of_one_project(api_client):
+    project_of_its_own = TestUtils.create_project(
+        name="Project with one study",
+        project_number="5678",
+        clinical_programme_uid=clinical_programme.uid,
+    )
+    study_of_project = TestUtils.create_study(
+        project_number=project_of_its_own.project_number
+    )
+    study_activity = TestUtils.create_study_activity(
+        study_uid=study_of_project.uid,
+        activity_uid=weight_activity.uid,
+        activity_subgroup_uid=randomisation_activity_subgroup.uid,
+        activity_group_uid=general_activity_group.uid,
+        soa_group_term_uid=term_efficacy_uid,
+    )
+    by_name = {"project_name": project_of_its_own.name}
+    by_number = {"project_number": project_of_its_own.project_number}
+    by_activity = {"activity_names[]": weight_activity.name}
+
+    for filters in (by_name, by_number, {**by_name, **by_number, **by_activity}):
+        response = api_client.get("/study-activities", params=filters)
+        assert_response_status_code(response, 200)
+        assert [
+            (item["study_uid"], item["study_activity_uid"])
+            for item in response.json()["items"]
+        ] == [(study_of_project.uid, study_activity.study_activity_uid)]
+
+
 def test_study_activity_version_selecting_ct_package(api_client):
     """change the name of a CTTerm, and verify that the study selection is still set to the old name of the CTTerm when the Sponsor Standard version is set"""
     study_selection_breadcrumb = "study-activities"

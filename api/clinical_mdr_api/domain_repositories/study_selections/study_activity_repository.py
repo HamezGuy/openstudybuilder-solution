@@ -117,7 +117,7 @@ class StudySelectionActivityRepository(
 
     def _additional_match(self, **kwargs) -> str:
         return (
-            "WITH sr, sv, sv AS study_value\n"
+            "\nWITH sr, sv, sv AS study_value\n"
             + queries.study_standard_version_ct_terms_datetime
             + """
             WITH sr, sv, ct_terms_datetime AS terms_at_specific_datetime
