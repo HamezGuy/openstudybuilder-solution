@@ -160,6 +160,9 @@ const knownCodelists = {
 }
 
 export default {
+  getTableSchema() {
+    return repository.get(`${resource}/table-schema`)
+  },
   getKnownCodelist(name) {
     return knownCodelists[name]
   },

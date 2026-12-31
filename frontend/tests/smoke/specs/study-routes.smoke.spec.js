@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../helpers/test.js'
 import { setupConsoleSpy } from '../helpers/consoleSpy.js'
 import { seedDemoAuth } from '../helpers/seedAuth.js'
 
@@ -16,6 +16,8 @@ test('study structure opens each selected panel and resolves an unknown tab to O
     await link.click()
     await expect(page).toHaveURL(new RegExp(structure + '/' + key + '$'))
     const panel = page.getByRole('region', { name: title, exact: true })
+    // The visits open on their timeline; its table is behind the view switch.
+    if (key === 'visits') await panel.locator('[data-cy="visit-view-type-table"]').click()
     await expect(panel.locator('[data-cy="data-table"] tbody tr:not(.v-data-table-rows-loading)').first()).toBeVisible()
   }
 })

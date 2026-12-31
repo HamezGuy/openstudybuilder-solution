@@ -165,6 +165,12 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // The column is known to hold booleans: it offers Yes and No without asking
+  // the API for its values
+  booleanFilter: {
+    type: Boolean,
+    default: false,
+  },
 })
 const emit = defineEmits(['filter'])
 
@@ -414,13 +420,26 @@ function ownFilterKey() {
   return props.item.filteringName || props.item.columnDataKey || props.item.key
 }
 
+// Yes and No are translated to true and false when the filter is sent (see filterTable)
+const BOOLEAN_CHOICES = ['Yes', 'No']
+
+function setBooleanChoices() {
+  booleanChoices.value = [...BOOLEAN_CHOICES]
+  items.value = [...BOOLEAN_CHOICES]
+}
+
 function getColumnData(value, options = {}) {
   const {
     useBooleanCache = true,
     ignoreSearch = false,
     yesNoRetry = false,
   } = options
-  if (!menuOpen.value || !props.resource[0]) {
+  if (!menuOpen.value) return
+  if (props.booleanFilter) {
+    setBooleanChoices()
+    return
+  }
+  if (!props.resource[0]) {
     return
   }
   if (value === 'actions') {
@@ -613,7 +632,9 @@ function filterTable() {
   }
 }
 
-if (props.initialData) {
+if (props.booleanFilter) {
+  setBooleanChoices()
+} else if (props.initialData) {
   items.value = [...props.initialData]
 }
 

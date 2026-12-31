@@ -58,31 +58,13 @@
           color="nnBaseBlue"
           rounded="lg"
         >
-          <v-card-text class="pa-4">
-            <div class="d-flex align-center flex-wrap ga-2">
-              <span class="text-body-medium font-weight-medium mr-2">
-                {{ exchangeHeading }}
-              </span>
-              <div
-                v-for="line in exchangeLines"
-                :key="line.key"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">{{ line.text }}</span>
-                <v-icon
-                  :icon="line.shown ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
-                  :color="line.shown ? 'success' : undefined"
-                  size="small"
-                  role="img"
-                  aria-hidden="false"
-                  :aria-label="
-                    line.shown
-                      ? $t('DetailedFlowchart.shown_in_protocol_soa')
-                      : $t('DetailedFlowchart.hidden_in_protocol_soa')
-                  "
-                />
-              </div>
-            </div>
+          <v-card-text class="pa-4 d-flex align-center flex-wrap ga-2">
+            <span class="text-body-medium font-weight-medium mr-2">
+              {{ exchangeHeading }}
+            </span>
+            <span v-if="exchangeActivityPath" class="text-body-medium">
+              {{ exchangeActivityPath }}
+            </span>
           </v-card-text>
         </v-card>
         <NNTable
@@ -190,31 +172,13 @@
           color="nnBaseBlue"
           rounded="lg"
         >
-          <v-card-text class="pa-4">
-            <div class="d-flex align-center flex-wrap ga-2">
-              <span class="text-body-medium font-weight-medium mr-2">
-                {{ exchangeHeading }}
-              </span>
-              <div
-                v-for="line in exchangeLines"
-                :key="line.key"
-                class="d-flex align-center ga-1"
-              >
-                <span class="text-body-medium">{{ line.text }}</span>
-                <v-icon
-                  :icon="line.shown ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
-                  :color="line.shown ? 'success' : undefined"
-                  size="small"
-                  role="img"
-                  aria-hidden="false"
-                  :aria-label="
-                    line.shown
-                      ? $t('DetailedFlowchart.shown_in_protocol_soa')
-                      : $t('DetailedFlowchart.hidden_in_protocol_soa')
-                  "
-                />
-              </div>
-            </div>
+          <v-card-text class="pa-4 d-flex align-center flex-wrap ga-2">
+            <span class="text-body-medium font-weight-medium mr-2">
+              {{ exchangeHeading }}
+            </span>
+            <span v-if="exchangeActivityPath" class="text-body-medium">
+              {{ exchangeActivityPath }}
+            </span>
           </v-card-text>
         </v-card>
         <NNTable
@@ -237,6 +201,10 @@
           column-data-resource="concepts/activities/activities"
           :filters-modify-function="modifyFilters"
           :loading-watcher="stopLoading"
+          advanced-search
+          :search-key="null"
+          :search-fields="[$t('StudyActivity.activity')]"
+          :table-schema="tableSchema"
           @filter="getActivities"
         >
           <template #beforeSwitches="">
@@ -564,6 +532,7 @@ import ChoiceField from '@/components/ui/ChoiceField.vue'
 import StudySelectorField from '@/components/studies/StudySelectorField.vue'
 import { useFeatureFlagsStore } from '@/stores/feature-flags'
 import { useValidationLanguage } from '@/composables/validationLanguage'
+import { useTableSchema } from '@/composables/tableSchema'
 
 const notificationHub = inject('notificationHub')
 const featureFlagsStore = useFeatureFlagsStore()
@@ -619,12 +588,26 @@ const selectionTable = ref()
 const selectionLibraryTable = ref()
 const selectedOnly = ref(false)
 const timeout = ref(null)
+const { schema: tableSchema } = useTableSchema(() =>
+  activitiesApi.getTableSchema('activities')
+)
 const sameGroup = ref(false)
 const unifiedGroup = ref(null)
 const unifiedGroupField = ref()
 const stopLoading = ref(null)
 const isExchangeActivityFromRequestLibrary = ref(false)
 const exchangeActivityData = ref(null)
+const exchangeActivityPath = computed(() => {
+  const data = exchangeActivityData.value
+  return [
+    data?.study_soa_group?.soa_group_term_name,
+    data?.study_activity_group?.activity_group_name,
+    data?.study_activity_subgroup?.activity_subgroup_name,
+    data?.activity?.name,
+  ]
+    .filter(Boolean)
+    .join(' > ')
+})
 
 // The choices, column titles and step titles are worded each time they are read, so they follow a language change;
 // the choices stay by their values, the columns by their keys and the steps by their names.
@@ -733,49 +716,11 @@ const successMessage = computed(() => {
   return t('StudyActivityForm.add_success')
 })
 
-// The study activity being exchanged, one line per level as read, each with whether that level is shown in the
-// protocol SoA.
 const exchangeHeading = computed(() =>
   isExchangeActivityFromRequestLibrary.value
     ? t('StudyActivityForm.exchanging_placeholder_heading')
     : t('StudyActivityForm.exchanging_study_activity_heading')
 )
-const exchangeLines = computed(() => {
-  const data = exchangeActivityData.value
-  if (!data) {
-    return []
-  }
-  return [
-    data.study_soa_group && {
-      key: 'soa_group',
-      text: t('StudyActivityForm.exchange_soa_group', {
-        name: data.study_soa_group.soa_group_term_name,
-      }),
-      shown: data.show_soa_group_in_protocol_flowchart,
-    },
-    data.study_activity_group && {
-      key: 'activity_group',
-      text: t('StudyActivityForm.exchange_activity_group', {
-        name: data.study_activity_group.activity_group_name,
-      }),
-      shown: data.show_activity_group_in_protocol_flowchart,
-    },
-    data.study_activity_subgroup && {
-      key: 'activity_subgroup',
-      text: t('StudyActivityForm.exchange_activity_subgroup', {
-        name: data.study_activity_subgroup.activity_subgroup_name,
-      }),
-      shown: data.show_activity_subgroup_in_protocol_flowchart,
-    },
-    data.activity && {
-      key: 'activity',
-      text: t('StudyActivityForm.exchange_activity', {
-        name: data.activity.name,
-      }),
-      shown: data.show_activity_in_protocol_flowchart,
-    },
-  ].filter(Boolean)
-})
 
 // A validation message already shown on the placeholder step, or on the SoA group chosen for all, follows a
 // language change (the stepper rewords only the forms its getter returns).
@@ -923,7 +868,10 @@ function getActivities(filters, options) {
       page_size: options && options.itemsPerPage ? options.itemsPerPage : 50,
       total_count: true,
       library_name: libConstants.LIBRARY_SPONSOR,
-      filters: `{"*":{"v":["${form.value.name}"]}, "status":{"v":["${statuses.FINAL}"]}}`,
+      filters: JSON.stringify({ status: { v: [statuses.FINAL] } }),
+      search: form.value.name,
+      search_mode: 'fulltext',
+      search_fields: 'name',
     }
     activitiesApi.get(params, 'activities').then((resp) => {
       const items = []
@@ -1073,6 +1021,18 @@ function getActivities(filters, options) {
     if (options && options.sortBy && options.sortBy.length) {
       const ascending = options.sortBy[0].order === 'asc'
       params.sort_by = `{"${options.sortBy[0].key}":${ascending}}`
+    }
+    const searchTerm = (
+      options?.search ??
+      selectionLibraryTable.value?.search ??
+      ''
+    ).trim()
+    if (searchTerm) {
+      params.search = searchTerm
+      params.search_mode = selectionLibraryTable.value?.searchMode
+      if (selectionLibraryTable.value?.searchFieldsParam) {
+        params.search_fields = selectionLibraryTable.value.searchFieldsParam
+      }
     }
     activitiesApi.get(params, 'activities').then((resp) => {
       activities.value = resp.data.items

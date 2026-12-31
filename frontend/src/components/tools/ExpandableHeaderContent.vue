@@ -36,6 +36,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useFeatureFlagsStore } from '@/stores/feature-flags'
+import { useAccessGuard } from '@/composables/accessGuard'
 const props = defineProps({ item: { type: Object, required: true } })
 const emit = defineEmits(['navigate'])
 function navigate(event, child) {
@@ -51,9 +52,12 @@ function navigate(event, child) {
   emit('navigate', child, props.item)
 }
 const flags = useFeatureFlagsStore()
+const { checkPermission } = useAccessGuard()
 const children = computed(() =>
   (props.item.children || []).filter(
-    (child) => !child.featureFlag || flags.getFeatureFlag(child.featureFlag)
+    (child) =>
+      (!child.requiredRole || checkPermission(child.requiredRole)) &&
+      (!child.featureFlag || flags.getFeatureFlag(child.featureFlag))
   )
 )
 </script>

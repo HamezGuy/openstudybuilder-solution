@@ -45,6 +45,7 @@ _HANDLER_REACHED = "The handler ran."
 _NON_CHILD = [
     "adam_report",
     "consecutive_visit_group_uid",
+    "custom_row_uid",
     "digest",
     "from_version",
     "new_order",
@@ -313,7 +314,7 @@ def test_non_child_path_parameters_cost_no_owner_query(monkeypatch, name):
 
 
 def test_the_child_and_non_child_tables_have_the_design_names():
-    assert len(study_access.CHILD_PATH_PARAMETERS) == 30
+    assert len(study_access.CHILD_PATH_PARAMETERS) == 35
     assert sorted(study_access.NON_CHILD_PATH_PARAMETERS) == _NON_CHILD
     classified = [
         study_access.STUDY_ROOT_PATH_PARAMETERS,
@@ -451,7 +452,7 @@ def test_strict_collection_route_with_path_parameters_is_refused():
 # that depends on enforce_visible_study is classified, and every route with a child
 # parameter names its study.
 
-# The seven routers that mount the dependency, the fifteen modules that add their
+# The seven routers that mount the dependency, the eighteen modules that add their
 # routes to the study router (OSB_ISOLATION_DESIGN.md section 4.1) and the three
 # that add theirs to the studies router.
 _GUARDED_ROUTE_MODULES = {
@@ -471,11 +472,14 @@ _GUARDED_ROUTE_MODULES = {
     "clinical_mdr_api.routers.studies.study_design_populations",
     "clinical_mdr_api.routers.studies.study_design_cell",
     "clinical_mdr_api.routers.studies.study_design_classes",
+    "clinical_mdr_api.routers.studies.study_dictionary_selection",
     "clinical_mdr_api.routers.studies.study_disease_milestones",
     "clinical_mdr_api.routers.studies.study_epochs",
     "clinical_mdr_api.routers.studies.study_soa_footnotes",
     "clinical_mdr_api.routers.studies.study_source_variables",
     "clinical_mdr_api.routers.studies.study_standard_version",
+    "clinical_mdr_api.routers.studies.study_stratifications",
+    "clinical_mdr_api.routers.studies.study_subgroups",
     "clinical_mdr_api.routers.studies.study_visits",
     "clinical_mdr_api.routers.studies.study_design_figure",
     "clinical_mdr_api.routers.studies.study_flowchart",
@@ -534,8 +538,8 @@ def test_every_path_parameter_of_a_guarded_route_is_classified(guarded_routes):
 
 
 def test_the_guarded_path_parameters_are_the_design_names(guarded_routes):
-    """Section 4.1: study_uid, target_study_uid, study_source_uid, the 30 children
-    and the 9 non-children, and no other name."""
+    """Section 4.1: study_uid, target_study_uid, study_source_uid, the 35 children
+    and the 10 non-children, and no other name."""
     found = set().union(*(names for _route, names, _module in guarded_routes))
 
     assert found == (

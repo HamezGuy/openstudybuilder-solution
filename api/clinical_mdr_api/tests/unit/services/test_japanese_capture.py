@@ -56,7 +56,8 @@ class Preferences:
 
 def test_account_language_metadata_and_legacy_defaults(monkeypatch):
     monkeypatch.setattr(
-        "clinical_mdr_api.services._utils.TransactionProxy", nullcontext
+        "clinical_mdr_api.domain_repositories._utils.transactions.TransactionProxy",
+        nullcontext,
     )
     service = object.__new__(PreferencesService)
     service.repo = Preferences()

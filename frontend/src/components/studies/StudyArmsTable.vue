@@ -112,11 +112,7 @@
       fullscreen
       content-class="fullscreen-dialog"
     >
-      <CohortsStepper
-        :design-class="designClass"
-        :initial-step="cohortsStepperInitialStep"
-        @close="closeCohortStepper"
-      />
+      <CohortsStepper :design-class="designClass" @close="closeCohortStepper" />
     </v-dialog>
     <StudyArmsForm
       :open="showArmsForm"
@@ -309,18 +305,6 @@ const studyArmHistoryTitle = computed(() => {
     })
   }
   return ''
-})
-
-// The creation-mode step (incl. "copy from another study") stays reachable
-// once arms already exist as long as the design class is still MANUAL,
-// since that mode only ever appends more arms without touching cohorts.
-// Once the design is FULL, jump straight past it to avoid re-exposing a
-// path that would try to downgrade a cohorts-bearing study to MANUAL.
-const cohortsStepperInitialStep = computed(() => {
-  if (!editStepper.value || designClass.value === cohortConstants.MANUAL) {
-    return 1
-  }
-  return 2
 })
 
 async function fetchArmsHistory() {

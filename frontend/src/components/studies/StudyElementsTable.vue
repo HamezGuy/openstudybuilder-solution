@@ -40,8 +40,18 @@
               <v-icon size="small"> mdi-sort </v-icon>
             </td>
             <td>{{ element.order }}</td>
-            <td>{{ element.element_type?.term_name || element.element_type?.sponsor_preferred_name }}</td>
-            <td>{{ element.element_subtype?.term_name || element.element_subtype?.sponsor_preferred_name }}</td>
+            <td>
+              {{
+                element.element_type?.term_name ||
+                element.element_type?.sponsor_preferred_name
+              }}
+            </td>
+            <td>
+              {{
+                element.element_subtype?.term_name ||
+                element.element_subtype?.sponsor_preferred_name
+              }}
+            </td>
             <td>{{ element.name }}</td>
             <td>{{ element.short_name }}</td>
             <td>{{ element.start_rule }}</td>
@@ -275,7 +285,6 @@ function getStudyElements(filters, options, filtersUpdated) {
     filters,
     filtersUpdated
   )
-  params.study_uid = studiesGeneralStore.selectedStudy.uid
   armsApi
     .getStudyElements(studiesGeneralStore.selectedStudy.uid, params)
     .then((resp) => {

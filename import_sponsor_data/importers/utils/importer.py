@@ -277,28 +277,24 @@ class BaseImporter:
         self, existing_data: dict, new_data: dict, session: aiohttp.ClientSession
     ):
         term_uid = existing_data["term_uid"]
-        # /ct/codelists/{uid}/terms (where find_term_in_codelists reads existing terms) returns the
-        # name flat; term-detail responses nest it under "name". Reading only the nested form saw
-        # None for every existing term and created a new name version on every run.
         existing_name = existing_data.get("sponsor_preferred_name")
-        if existing_name is None:
-            existing_name = (existing_data.get("name") or {}).get(
-                "sponsor_preferred_name"
-            )
         new_name = new_data["sponsor_preferred_name"]
-        if existing_name != new_name:
+        existing_sentence_case = existing_data.get(
+            "sponsor_preferred_name_sentence_case"
+        )
+        new_sentence_case = new_data["sponsor_preferred_name_sentence_case"]
+        if existing_name != new_name or existing_sentence_case != new_sentence_case:
             self.log.info(
-                f"Sponsor name for term '{term_uid}' changed from '{existing_name}' to "
-                f"'{new_name}', creating new version"
+                f"Sponsor names for term '{term_uid}' changed from "
+                f"'{existing_name}' / '{existing_sentence_case}' to "
+                f"'{new_name}' / '{new_sentence_case}', creating new version"
             )
             await self.update_term_version(
                 term_uid,
                 "names",
                 {
                     "sponsor_preferred_name": new_name,
-                    "sponsor_preferred_name_sentence_case": new_data[
-                        "sponsor_preferred_name_sentence_case"
-                    ],
+                    "sponsor_preferred_name_sentence_case": new_sentence_case,
                     "change_description": "Sponsor name updated during term import",
                 },
                 session,
@@ -407,7 +403,7 @@ class BaseImporter:
         if term_name:
             for codelist in codelists:
                 for term in terms_by_cl[codelist["codelist_uid"]]:
-                    if term.get("name", {}).get("sponsor_preferred_name") == term_name:
+                    if term.get("sponsor_preferred_name") == term_name:
                         self.log.debug(
                             f"Found term by sponsor preferred name '{term_name}' "
                             f"in codelist '{codelist['codelist_uid']}', uid '{term.get('term_uid')}'"
@@ -1034,7 +1030,7 @@ class BaseImporter:
                 "term": {
                     "concept_id": row.get("CONCEPT_ID"),
                     "catalogue_names": catalogue_names,
-                    "nci_preferred_name": row.get("NCI_NAME", "UNK"),
+                    "nci_preferred_name": row.get("NCI_PREFERRED_NAME", "UNK"),
                     "definition": row.get("DEFINITION"),
                     "sponsor_preferred_name": name,
                     "sponsor_preferred_name_sentence_case": name_sentence_case,

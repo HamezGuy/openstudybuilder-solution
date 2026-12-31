@@ -19,15 +19,34 @@ const term = (uid, name, order) => ({
   order,
 })
 
-const question = (text) => [{ text_type: 'osb:Question', language: 'en', text }]
+const question = (text) => [{ text_type: 'Question', language: 'en', text }]
+
+// Arrays the API returns on every form, group and item
+const odmLists = {
+  translated_texts: [],
+  aliases: [],
+  vendor_elements: [],
+  vendor_attributes: [],
+  vendor_element_attributes: [],
+}
+
+// What the API adds to every form, group and item in the library
+const stored = {
+  ...odmLists,
+  library_name: LIBRARY,
+  start_date: '2026-01-15T09:00:00Z',
+  status: 'Final',
+  change_description: 'Approved version',
+  possible_actions: [],
+}
 
 function item(uid, version, name, extra = {}) {
   return {
+    ...stored,
     uid,
     version,
     name,
-    library_name: LIBRARY,
-    status: 'Final',
+    oid: null,
     prompt: '',
     datatype: { submission_value: 'text', name: 'text' },
     length: null,
@@ -35,7 +54,6 @@ function item(uid, version, name, extra = {}) {
     terms: [],
     unit_definitions: [],
     activity_instances: [],
-    translated_texts: [],
     ...extra,
   }
 }
@@ -85,74 +103,68 @@ const itemRef = (uid, version, extra = {}) => ({
   uid,
   version,
   mandatory: 'No',
-  order: 1,
+  order_number: 1,
+  vendor: { attributes: [] },
   ...extra,
 })
 
-const GROUPS = {
-  'CrfGroup_000001@1.0': {
-    uid: 'CrfGroup_000001',
-    version: '1.0',
-    name: 'Vital Signs',
-    library_name: LIBRARY,
-    items: [
-      itemRef('CrfItem_000001', '1.0', { mandatory: 'Yes', order: 1 }),
-      itemRef('CrfItem_000002', '1.0', { order: 2 }),
-    ],
-  },
-  'CrfGroup_000001@2.0': {
-    uid: 'CrfGroup_000001',
-    version: '2.0',
-    name: 'Vital Signs',
-    library_name: LIBRARY,
-    items: [
-      itemRef('CrfItem_000001', '1.0', { mandatory: 'Yes', order: 1 }),
-      itemRef('CrfItem_000002', '2.0', { order: 2 }),
-    ],
-  },
-  'CrfGroup_000002@1.0': {
-    uid: 'CrfGroup_000002',
-    version: '1.0',
-    name: 'Blood pressure and pulse',
-    library_name: LIBRARY,
-    items: [
-      itemRef('CrfItem_000003', '1.0', { order: 1 }),
-      itemRef('CrfItem_000005', '1.0', { order: 2 }),
-    ],
-  },
-  'CrfGroup_000002@2.0': {
-    uid: 'CrfGroup_000002',
-    version: '2.0',
-    name: 'Blood pressure and pulse',
-    library_name: LIBRARY,
-    items: [
-      itemRef('CrfItem_000003', '2.0', { order: 1 }),
-      itemRef('CrfItem_000004', '1.0', { order: 2 }),
-      itemRef('CrfItem_000005', '1.0', { order: 3 }),
-    ],
-  },
-  'CrfGroup_000003@1.0': {
-    uid: 'CrfGroup_000003',
-    version: '1.0',
-    name: 'Demographics',
-    library_name: LIBRARY,
-    items: [itemRef('CrfItem_000006', '1.0')],
-  },
-}
-
-const groupRef = (uid, version, order) => ({
+const group = (uid, version, name, items) => ({
+  ...stored,
   uid,
   version,
-  order,
+  name,
+  oid: null,
+  sdtm_domains: [],
+  items,
+})
+
+const GROUPS = {
+  'CrfGroup_000001@1.0': group('CrfGroup_000001', '1.0', 'Vital Signs', [
+    itemRef('CrfItem_000001', '1.0', { mandatory: 'Yes' }),
+    itemRef('CrfItem_000002', '1.0', { order_number: 2 }),
+  ]),
+  'CrfGroup_000001@2.0': group('CrfGroup_000001', '2.0', 'Vital Signs', [
+    itemRef('CrfItem_000001', '1.0', { mandatory: 'Yes' }),
+    itemRef('CrfItem_000002', '2.0', { order_number: 2 }),
+  ]),
+  'CrfGroup_000002@1.0': group(
+    'CrfGroup_000002',
+    '1.0',
+    'Blood pressure and pulse',
+    [
+      itemRef('CrfItem_000003', '1.0'),
+      itemRef('CrfItem_000005', '1.0', { order_number: 2 }),
+    ]
+  ),
+  'CrfGroup_000002@2.0': group(
+    'CrfGroup_000002',
+    '2.0',
+    'Blood pressure and pulse',
+    [
+      itemRef('CrfItem_000003', '2.0'),
+      itemRef('CrfItem_000004', '1.0', { order_number: 2 }),
+      itemRef('CrfItem_000005', '1.0', { order_number: 3 }),
+    ]
+  ),
+  'CrfGroup_000003@1.0': group('CrfGroup_000003', '1.0', 'Demographics', [
+    itemRef('CrfItem_000006', '1.0'),
+  ]),
+}
+
+const groupRef = (uid, version, orderNumber) => ({
+  uid,
+  version,
+  order_number: orderNumber,
   mandatory: 'Yes',
+  vendor: { attributes: [] },
 })
 
 const FORMS = {
   [`${FORM_VS}@1.0`]: {
+    ...stored,
     uid: FORM_VS,
     name: 'Vital Signs',
     version: '1.0',
-    status: 'Final',
     oid: 'F.VS',
     item_groups: [
       groupRef('CrfGroup_000001', '1.0', 1),
@@ -160,6 +172,7 @@ const FORMS = {
     ],
   },
   [`${FORM_VS}@2.0`]: {
+    ...stored,
     uid: FORM_VS,
     name: 'Vital Signs',
     version: '2.0',
@@ -171,42 +184,36 @@ const FORMS = {
     ],
   },
   [`${FORM_DM}@1.0`]: {
+    ...stored,
     uid: FORM_DM,
     name: 'Demographics',
     version: '1.0',
-    status: 'Final',
     item_groups: [groupRef('CrfGroup_000003', '1.0', 1)],
   },
 }
 
-const FORM_VERSIONS = {
-  [FORM_VS]: [
-    { version: '2.0', status: 'Draft' },
-    { version: '1.0', status: 'Final' },
-  ],
-  [FORM_DM]: [{ version: '1.0', status: 'Final' }],
-}
-
-const versionNumber = (version) => Number(version)
+// Newest first, as on the API.
+const versionsOf = (store, uid) =>
+  Object.values(store)
+    .filter((element) => element.uid === uid)
+    .sort((a, b) => Number(b.version) - Number(a.version))
 
 // An element looked up without a version is its newest one, as on the API.
-function latestVersion(store, uid) {
-  const versions = Object.keys(store)
-    .filter((key) => key.startsWith(`${uid}@`))
-    .map((key) => key.split('@')[1])
-  return versions.sort((a, b) => versionNumber(b) - versionNumber(a))[0]
-}
+const elementOf = (store, uid, version) =>
+  versionsOf(store, uid).find(
+    (element) => !version || element.version === version
+  )
 
 // POST .../versions answers with a Draft copy of the newest version. Nothing is
 // stored; the write is only recorded in globalThis.__demoLastWrite.
-const newDraft = (regex, store) => ({
+const newDraft = (regex, store, samplePath) => ({
   method: 'POST',
   regex,
+  samplePath,
   respond: ({ routeParams, clone }) => {
-    const latest =
-      store[`${routeParams.uid}@${latestVersion(store, routeParams.uid)}`]
+    const latest = elementOf(store, routeParams.uid)
     if (!latest) return undefined
-    const next = (versionNumber(latest.version) + 0.1).toFixed(1)
+    const next = (Number(latest.version) + 0.1).toFixed(1)
     return { data: clone({ ...latest, version: next, status: 'Draft' }) }
   },
 })
@@ -220,6 +227,7 @@ export const crfHandlers = [
   {
     method: 'GET',
     regex: /^\/odms\/forms$/,
+    sampleParams: { library_name: LIBRARY, fields: 'uid,name' },
     respond: ({ params }) => {
       if (params?.library_name !== LIBRARY || params?.fields !== 'uid,name') {
         return undefined
@@ -234,56 +242,69 @@ export const crfHandlers = [
   {
     method: 'GET',
     regex: /^\/odms\/forms\/(?<uid>[^/]+)\/versions$/,
+    samplePath: `/odms/forms/${FORM_VS}/versions`,
     respond: ({ routeParams, clone }) => {
-      const versions = FORM_VERSIONS[routeParams.uid]
-      return versions ? { data: clone(versions) } : undefined
+      const versions = versionsOf(FORMS, routeParams.uid)
+      return versions.length ? { data: clone(versions) } : undefined
     },
   },
   {
     method: 'GET',
     regex: /^\/odms\/forms\/(?<uid>[^/]+)$/,
+    samplePath: `/odms/forms/${FORM_VS}`,
     respond: ({ routeParams, params, clone }) => {
-      const version =
-        params?.version ?? FORM_VERSIONS[routeParams.uid]?.[0]?.version
-      const form = FORMS[`${routeParams.uid}@${version}`]
-      return form
-        ? { data: clone({ library_name: LIBRARY, ...form }) }
-        : undefined
+      const form = elementOf(FORMS, routeParams.uid, params?.version)
+      return form ? { data: clone(form) } : undefined
     },
   },
   {
     method: 'GET',
     regex: /^\/odms\/item-groups\/(?<uid>CrfGroup_\d+)$/,
+    samplePath: '/odms/item-groups/CrfGroup_000001',
     respond: ({ routeParams, params, clone }) => {
-      const version = params?.version ?? latestVersion(GROUPS, routeParams.uid)
-      const group = GROUPS[`${routeParams.uid}@${version}`]
-      return group ? { data: clone(group) } : undefined
-    },
-  },
-  newDraft(/^\/odms\/item-groups\/(?<uid>CrfGroup_\d+)\/versions$/, GROUPS),
-  {
-    method: 'GET',
-    regex: /^\/odms\/items\/(?<uid>CrfItem_\d+)$/,
-    respond: ({ routeParams, params, clone }) => {
-      const version = params?.version ?? latestVersion(ITEMS, routeParams.uid)
-      const found = ITEMS[`${routeParams.uid}@${version}`]
+      const found = elementOf(GROUPS, routeParams.uid, params?.version)
       return found ? { data: clone(found) } : undefined
     },
   },
-  newDraft(/^\/odms\/items\/(?<uid>CrfItem_\d+)\/versions$/, ITEMS),
+  newDraft(
+    /^\/odms\/item-groups\/(?<uid>CrfGroup_\d+)\/versions$/,
+    GROUPS,
+    '/odms/item-groups/CrfGroup_000001/versions'
+  ),
+  {
+    method: 'GET',
+    regex: /^\/odms\/items\/(?<uid>CrfItem_\d+)$/,
+    samplePath: '/odms/items/CrfItem_000001',
+    respond: ({ routeParams, params, clone }) => {
+      const found = elementOf(ITEMS, routeParams.uid, params?.version)
+      return found ? { data: clone(found) } : undefined
+    },
+  },
+  newDraft(
+    /^\/odms\/items\/(?<uid>CrfItem_\d+)\/versions$/,
+    ITEMS,
+    '/odms/items/CrfItem_000001/versions'
+  ),
   // ODM XML parse (nothing stored): one "Vital Signs" form whose elements carry
   // synthetic OID uids and version 'file', as the real endpoint returns them.
   {
     method: 'POST',
     regex: /^\/odms\/metadata\/xmls\/parse$/,
     respond: ({ clone }) => {
+      const ref = (uid, mandatory) => ({
+        uid,
+        mandatory,
+        order_number: 1,
+        vendor: { attributes: [] },
+      })
       const fileItem = (oid, name, extra = {}) => ({
-        ref: { mandatory: 'No', order_number: 1 },
+        ref: ref(oid, 'No'),
         item: item(oid, 'file', name, { oid, ...extra }),
       })
       const forms = [
         {
           form: {
+            ...odmLists,
             uid: 'F.VS',
             version: 'file',
             name: 'Vital Signs',
@@ -291,8 +312,10 @@ export const crfHandlers = [
           },
           groups: [
             {
-              ref: { mandatory: 'Yes', order_number: 1 },
+              ref: ref('IG.VS', 'Yes'),
               group: {
+                ...odmLists,
+                sdtm_domains: [],
                 uid: 'IG.VS',
                 version: 'file',
                 name: 'Vital Signs',

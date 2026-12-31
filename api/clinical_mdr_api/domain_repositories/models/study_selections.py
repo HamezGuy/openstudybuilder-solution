@@ -171,6 +171,12 @@ class StudyDataSupplier(StudySelection):
         model=ClinicalMdrRel,
         cardinality=ZeroOrOne,
     )
+    has_data_supplier = RelationshipTo(
+        "clinical_mdr_api.domain_repositories.models.data_suppliers.DataSupplierValue",
+        "HAS_DATA_SUPPLIER",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
     study_activity_instance_has_study_data_supplier = RelationshipFrom(
         "StudyActivityInstance",
         "HAS_STUDY_DATA_SUPPLIER",
@@ -768,6 +774,7 @@ class StudyCohort(StudySelection):
     cohort_code = StringProperty()
     description = StringProperty()
     number_of_subjects = IntegerProperty()
+    cohort_type = StringProperty()
 
     study_value = RelationshipFrom(
         STUDY_VALUE_CLASS_NAME,
@@ -786,6 +793,18 @@ class StudyCohort(StudySelection):
         "STUDY_BRANCH_ARM_HAS_COHORT",
         model=ClinicalMdrRel,
         cardinality=ZeroOrMore,
+    )
+    has_design_population = RelationshipTo(
+        "StudyDesignPopulation",
+        "STUDY_COHORT_HAS_DESIGN_POPULATION",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+    has_data_response_value = RelationshipTo(
+        CTTermContext,
+        "HAS_DATA_RESPONSE_VALUE",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
     )
 
 
@@ -913,11 +932,110 @@ class StudyDesignPopulation(StudySelection):
     name = StringProperty()
     definition = StringProperty()
     notes = StringProperty()
+    population_type = StringProperty()
+    has_activity_instance = RelationshipTo(
+        ActivityInstanceValue,
+        "STUDY_DESIGN_POPULATION_HAS_ACTIVITY_INSTANCE",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
     has_study_design_population = RelationshipFrom(
         STUDY_VALUE_CLASS_NAME,
         "HAS_STUDY_DESIGN_POPULATION",
         cardinality=ZeroOrMore,
         model=ClinicalMdrRel,
+    )
+
+
+class StudySubgroupFactor(StudySelection):
+    name = StringProperty()
+    short_name = StringProperty()
+    code = StringProperty()
+    description = StringProperty()
+
+    study_value = RelationshipFrom(
+        STUDY_VALUE_CLASS_NAME,
+        "HAS_STUDY_SUBGROUP_FACTOR",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrMore,
+    )
+    measured_by = RelationshipTo(
+        ActivityInstanceValue,
+        "MEASURED_BY",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+
+
+class StudySubgroupLevel(StudySelection):
+    name = StringProperty()
+    short_name = StringProperty()
+    code = StringProperty()
+    description = StringProperty()
+
+    study_value = RelationshipFrom(
+        STUDY_VALUE_CLASS_NAME,
+        "HAS_STUDY_SUBGROUP_LEVEL",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrMore,
+    )
+    subgroup_factor = RelationshipTo(
+        StudySubgroupFactor,
+        "BELONGS_TO_FACTOR",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+    has_data_response_value = RelationshipTo(
+        CTTermContext,
+        "HAS_DATA_RESPONSE_VALUE",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+
+
+class StudyStratificationFactor(StudySelection):
+    name = StringProperty()
+    short_name = StringProperty()
+    code = StringProperty()
+    description = StringProperty()
+
+    study_value = RelationshipFrom(
+        STUDY_VALUE_CLASS_NAME,
+        "HAS_STUDY_STRATIFICATION_FACTOR",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrMore,
+    )
+    measured_by = RelationshipTo(
+        ActivityInstanceValue,
+        "MEASURED_BY",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+
+
+class StudyStratificationLevel(StudySelection):
+    name = StringProperty()
+    short_name = StringProperty()
+    code = StringProperty()
+    description = StringProperty()
+
+    study_value = RelationshipFrom(
+        STUDY_VALUE_CLASS_NAME,
+        "HAS_STUDY_STRATIFICATION_LEVEL",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrMore,
+    )
+    stratification_factor = RelationshipTo(
+        StudyStratificationFactor,
+        "BELONGS_TO_FACTOR",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
+    )
+    has_data_response_value = RelationshipTo(
+        CTTermContext,
+        "HAS_DATA_RESPONSE_VALUE",
+        model=ClinicalMdrRel,
+        cardinality=ZeroOrOne,
     )
 
 
@@ -999,6 +1117,10 @@ STUDY_SELECTION_CONCRETE_LABELS: frozenset[str] = frozenset(
         "StudyDesignClass",
         "StudyDesignPopulation",
         "StudySourceVariable",
+        "StudySubgroupFactor",
+        "StudyStratificationFactor",
+        "StudyStratificationLevel",
+        "StudySubgroupLevel",
         "StudyVersion",
         "StudyDefinitionDocument",
         "StudyEpoch",
@@ -1006,6 +1128,7 @@ STUDY_SELECTION_CONCRETE_LABELS: frozenset[str] = frozenset(
         "StudyDiseaseMilestone",
         "StudyAuxiliaryDevice",
         "StudyStandardVersion",
+        "StudyDictionarySelection",
     }
 )
 

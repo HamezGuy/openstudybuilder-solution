@@ -289,13 +289,15 @@ def test_the_guard_finds_a_service_that_would_stamp_unknown_user():
     [
         "study_auxiliary_device",
         "study_design_population",
+        "study_dictionary_selection",
         "study_disease_milestone",
         "study_standard_version_selection",
         "study_visit",
     ],
 )
 def test_the_guard_would_have_caught_each_service_as_it_was(service):
-    """The constructors as upstream 2.12.0 ships them (HEAD b4302bec)."""
+    """The constructors as upstream ships them (2.12.0, HEAD b4302bec; the
+    dictionary selections are new in 2.13.0)."""
     path = SERVICES / "studies" / f"{service}.py"
     source = path.read_text(encoding="utf-8")
     upstream = source.replace(

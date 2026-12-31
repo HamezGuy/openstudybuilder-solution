@@ -61,6 +61,11 @@ CHILD_PATH_PARAMETERS = {
     "study_disease_milestone_uid": "Study Disease Milestone",
     "study_data_supplier_uid": "Study Data Supplier",
     "study_standard_version_uid": "Study Standard Version",
+    "study_dictionary_selection_uid": "Study Dictionary Selection",
+    "study_subgroup_factor_uid": "Study Subgroup Factor",
+    "study_subgroup_level_uid": "Study Subgroup Level",
+    "study_stratification_factor_uid": "Study Stratification Factor",
+    "study_stratification_level_uid": "Study Stratification Level",
     "control_pool_uid": "Study Control Pool",
     "adaptation_reference_uid": "Study Adaptation Reference",
 }
@@ -68,9 +73,12 @@ CHILD_PATH_PARAMETERS = {
 # study's visits, a CT term, a library tag, an ADaM report name, an order and
 # two version numbers. The working projection also addresses a chunk by digest
 # and a visit by its source unit ID, both within the study's projection binding.
+# A custom row of the protocol SoA is an entry of the path study's own layout
+# document, not a node: the layout service looks for its uid only in there.
 NON_CHILD_PATH_PARAMETERS = frozenset(
     {
         "consecutive_visit_group_uid",
+        "custom_row_uid",
         "digest",
         "visit_unit_id",
         "ts_parameter_term_uid",

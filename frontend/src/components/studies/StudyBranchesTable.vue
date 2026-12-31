@@ -62,7 +62,7 @@
             !accessGuard.checkPermission($roles.STUDY_WRITE) ||
             studiesGeneralStore.selectedStudyVersion !== null
           "
-          :aria-label="$t('StudyBranchArms.cohorts_stepper')"
+          :aria-label="$t('CohortsStepper.edit_structure')"
           @click.stop="showCohortsStepper = true"
           @close="showCohortsStepper = false"
         >
@@ -70,7 +70,7 @@
             editStepper ? 'mdi-pencil-outline' : 'mdi-plus'
           }}</v-icon>
           <v-tooltip activator="parent" location="top">
-            {{ $t('StudyBranchArms.cohorts_stepper') }}
+            {{ $t('CohortsStepper.edit_structure') }}
           </v-tooltip>
         </v-btn>
       </template>
@@ -146,12 +146,14 @@
       fullscreen
       content-class="fullscreen-dialog"
     >
-      <StudyBranchesForm
-        :edited-branch-arm="branchArmToEdit"
-        :arms="arms"
-        @close="closeForm"
-      />
+      <StudyBranchesForm :arms="arms" @close="closeForm" />
     </v-dialog>
+    <StudyBranchArmEditForm
+      :open="showBranchArmEditForm"
+      :edited-branch-arm="branchArmToEdit"
+      :arms="arms"
+      @close="closeEditForm"
+    />
     <v-dialog
       v-model="showCohortsStepper"
       persistent
@@ -160,7 +162,7 @@
     >
       <CohortsStepper
         :design-class="designClass"
-        :initial-step="4"
+        :initial-step="3"
         @close="closeCohortStepper"
       />
     </v-dialog>
@@ -186,6 +188,7 @@
 import NNTable from '@/components/tools/NNTable.vue'
 import armsApi from '@/api/arms'
 import cohortsApi from '@/api/cohorts'
+import StudyBranchArmEditForm from '@/components/studies/StudyBranchArmEditForm.vue'
 import StudyBranchesForm from '@/components/studies/StudyBranchesForm.vue'
 import ActionsMenu from '@/components/tools/ActionsMenu.vue'
 import ConfirmDialog from '@/components/tools/ConfirmDialog.vue'
@@ -276,6 +279,7 @@ const actions = computed(() => [
 const total = ref(0)
 const arms = ref([])
 const showBranchArmsForm = ref(false)
+const showBranchArmEditForm = ref(false)
 const branchArmToEdit = ref({})
 const showBranchHistory = ref(false)
 const branchHistoryItems = ref([])
@@ -374,15 +378,20 @@ function closeCohortStepper() {
 }
 
 function closeForm() {
-  branchArmToEdit.value = {}
   showBranchArmsForm.value = false
+  table.value.filterTable()
+}
+
+function closeEditForm() {
+  branchArmToEdit.value = {}
+  showBranchArmEditForm.value = false
   table.value.filterTable()
 }
 
 function editBranchArm(item) {
   if (designClass.value === cohortConstants.MANUAL) {
     branchArmToEdit.value = item
-    showBranchArmsForm.value = true
+    showBranchArmEditForm.value = true
   } else {
     showCohortsStepper.value = true
   }

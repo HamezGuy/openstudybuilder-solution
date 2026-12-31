@@ -5,10 +5,10 @@ from typing import Any
 
 from neomodel import db
 
+from clinical_mdr_api.domain_repositories._utils.transactions import ensure_transaction
 from clinical_mdr_api.domain_repositories.study_selections.study_version_repository import (
     StudyVersionRepository,
 )
-from clinical_mdr_api.services._utils import ensure_transaction
 from common.exceptions import ValidationException
 
 MAX_SNAPSHOT_NODES = 10000

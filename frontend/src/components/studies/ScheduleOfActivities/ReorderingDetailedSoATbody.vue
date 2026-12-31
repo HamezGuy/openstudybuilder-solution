@@ -54,23 +54,6 @@
                 {{ row.cells[0].text }}
               </span>
             </v-tooltip>
-            <v-spacer />
-            <v-btn
-              icon
-              disabled
-              variant="text"
-              style="height: auto"
-              :aria-label="
-                row.hide
-                  ? $t('DetailedFlowchart.hidden_in_protocol_soa')
-                  : $t('DetailedFlowchart.shown_in_protocol_soa')
-              "
-            >
-              <v-icon v-if="!row.hide" size="x-small" color="success">
-                mdi-eye-outline
-              </v-icon>
-              <v-icon v-else size="x-small"> mdi-eye-off-outline </v-icon>
-            </v-btn>
           </div>
         </td>
         <td

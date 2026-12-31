@@ -8,6 +8,7 @@ from clinical_mdr_api import utils
 from clinical_mdr_api.domain_repositories._utils.helpers import (
     acquire_write_lock_study_value,
 )
+from clinical_mdr_api.domain_repositories._utils.transactions import ensure_transaction
 from clinical_mdr_api.domain_repositories.generic_repository import (
     _manage_versioning_with_relations,
 )
@@ -31,7 +32,6 @@ from clinical_mdr_api.domains.study_selections.study_selection_branch_arm import
     StudySelectionBranchArmAR,
     StudySelectionBranchArmVO,
 )
-from clinical_mdr_api.services._utils import ensure_transaction
 from common.exceptions import BusinessLogicException, NotFoundException
 from common.utils import convert_to_datetime
 

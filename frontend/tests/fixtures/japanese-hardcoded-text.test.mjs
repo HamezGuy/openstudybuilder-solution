@@ -176,6 +176,15 @@ const FUNCTIONS = new Set([
   'ObjectMethod',
   'ClassMethod',
 ])
+// The callback of an array method runs at once, so its messages are looked up with the code around it.
+const ARRAY_METHODS = new Set([
+  'map',
+  'flatMap',
+  'filter',
+  'forEach',
+  'reduce',
+  'from',
+])
 function setupTimeMessages(source, path) {
   let code = source
   let offset = 0
@@ -187,9 +196,16 @@ function setupTimeMessages(source, path) {
   }
   const found = []
   let depth = 0
+  const isDeferred = (node, parent) =>
+    FUNCTIONS.has(node.type) &&
+    !(
+      parent?.type === 'CallExpression' &&
+      parent.arguments.includes(node) &&
+      ARRAY_METHODS.has(parent.callee.property?.name)
+    )
   walk(babelParse(code, { sourceType: 'module' }), {
-    enter(node) {
-      if (FUNCTIONS.has(node.type)) depth += 1
+    enter(node, parent) {
+      if (isDeferred(node, parent)) depth += 1
       const callee = node.type === 'CallExpression' ? node.callee : null
       const name =
         callee?.type === 'Identifier'
@@ -201,8 +217,8 @@ function setupTimeMessages(source, path) {
         found.push(node.loc.start.line + offset)
       }
     },
-    leave(node) {
-      if (FUNCTIONS.has(node.type)) depth -= 1
+    leave(node, parent) {
+      if (isDeferred(node, parent)) depth -= 1
     },
   })
   return found
@@ -217,8 +233,10 @@ const live = computed(() => [{ title: t('c') }])
 function open() { return t('d') }
 const tab = { get title() { return i18n.t('e') } }
 const once = i18n.t('f')
+const items = KINDS.map((kind) => ({ title: t(kind) }))
+const liveItems = computed(() => KINDS.map((kind) => ({ title: t(kind) })))
 </script>`
-  assert.deepEqual(setupTimeMessages(sfc, 'x.vue'), [4, 8])
+  assert.deepEqual(setupTimeMessages(sfc, 'x.vue'), [4, 8, 9])
   assert.deepEqual(
     setupTimeMessages(
       `export const all = i18n.t('g')\nexport const f = () => i18n.t('h')`,

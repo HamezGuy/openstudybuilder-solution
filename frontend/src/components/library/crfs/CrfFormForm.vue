@@ -133,8 +133,8 @@ import CrfNewVersionSummaryConfirmDialog from '@/components/library/crfs/CrfNewV
 import { useAccessGuard } from '@/composables/accessGuard'
 import { useEditableLibraries } from '@/composables/editableLibraries'
 
-const CrfTranslatedTextSelection = defineAsyncComponent(() =>
-  import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
+const CrfTranslatedTextSelection = defineAsyncComponent(
+  () => import('@/components/library/crfs/CrfTranslatedTextSelection.vue')
 )
 const notificationHub = inject('notificationHub')
 const formRules = inject('formRules')

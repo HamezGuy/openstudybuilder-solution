@@ -245,7 +245,12 @@
       </v-row>
     </div>
     <div v-show="doc" class="mt-4">
-      <iframe class="frame" :srcdoc="doc" :title="$t('OdmViewer.html')" />
+      <iframe
+        class="frame"
+        :srcdoc="doc"
+        :title="$t('OdmViewer.html')"
+        @load="auth.watchFrameActivity($event.target.contentWindow)"
+      />
     </div>
   </div>
 </template>
@@ -258,6 +263,7 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useShake } from '@/composables/shake'
 import { useCrfExportActions } from '@/composables/crfExportActions'
+import { auth } from '@/plugins/auth'
 
 const { t } = useI18n()
 

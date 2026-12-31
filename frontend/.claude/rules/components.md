@@ -48,9 +48,10 @@ singletons, so each call site gets its own state. Check this list before writing
 | `useAccessGuard()` | `{ userInfo, checkPermission }` | `checkPermission(role)` returns **`true` unconditionally** unless both `OAUTH_ENABLED` and `OAUTH_RBAC_ENABLED` are set — so permission checks are inert in a default local setup. Fails closed on a null `userInfo`. |
 | `useErrorHandler(error)` | — (side effect) | Takes an Axios error, resolves a message from `api.errors.*` / `api.fields.*`, and raises a sticky error toast. **Already called by the repository interceptor** — see the double-toast warning in `patterns.md`. |
 | `useInfiniteScroll(fetchFn, opts)` | `{ items, loading, currentPage, hasMore, searchQuery, loadMore, reset, search }` | `fetchFn(page, searchQuery)`; `opts.pageSize` default 50, `opts.initialPage` default 1. |
+| `useTableSchema(fetchSchema)` | `{ schema }` | Loads once what the API says about a listing's fields (`GET .../table-schema`: searchable, filterable, search types). `schema` is null until loaded and stays null on failure. Pure helpers on the schema are in `@/utils/tableSchema`. `NNTable` takes it as `table-schema`. |
 | `useTabKeys()` | `{ tabKeys, updateTabKey }` | Increments a per-tab counter used as a `:key` to force remount of a tab's contents. |
 | `useShake(duration = 1000)` | `{ isShaking, activateShake }` | Sets a flag for ~1s to drive a shake animation. `activateShake(false)` is a no-op. |
-| `useNumericValues()` | `{ createNumericValue, createNumericValues }` | POSTs numeric-value-with-unit concepts; returns uids. Skips items missing `value` or `unit_definition_uid`. |
+| `useNumericValues()` | `{ createNumericValue, createNumericValues, createNumericValuePayload, hasNumericValue }` | `createNumericValuePayload(item)` validates finite numbers / decimal numeric strings (including scientific notation), rejects blanks and other types, and returns a new payload with a JSON numeric `value`, preserving other fields (including `sdtm_domain_uid`) without mutating the input or posting. `createNumericValue` uses this payload to POST numeric-value-with-unit concepts and returns a uid. `hasNumericValue(value)` checks presence only: absent / blank values are false, zero and malformed non-empty inputs are present (validation belongs to the payload helper). `createNumericValues` preserves zero, skips optional entries with absent / blank values or missing units, and validates all non-empty values before posting (even when a unit is missing). Local validation failures raise a localized sticky `notificationHub` error and throw; API failures are notified by the repository. Keep creation inside the forms' `try/finally` so working state resets on failures. |
 | `useActivities()` | `{ displayActivityGroups, displayActivitySubgroups }` | Builds bullet-joined **HTML strings** from `activity_groupings`, escaped via `@/utils/sanitize`. Intended for `v-html`; keep the escaping if you touch it. |
 | `usePharmaceuticalProducts()` | `{ getIngredientName, displayIngredients, displayDosageForms, displayRoutesOfAdministration }` | Display-formatting helpers for pharmaceutical product records. |
 | `useCrfExportActions()` | `{ exportActions, activeExportAction, openExportAction, closeExportAction }` | Export actions contributed by `src/extensions/*/crf-viewer/exportActions.js`, filtered by feature flag. The action list is collected once at module load; `activeExportAction` (the dialog to mount) is per call site. Used by both CRF viewers. |
@@ -66,15 +67,30 @@ singletons, so each call site gets its own state. Check this list before writing
 - Extensions are auto-discovered and loaded at build time
 
 ## Internationalization (i18n)
-- Plugin: `src/plugins/i18n.js`
-- Locale files: `src/locales/<lang>/` — a **directory** per language, not a single file. Currently only `en/`:
-  - `src/locales/en/app.json` — UI strings. New translation keys go here.
-  - `src/locales/en/api.json` — generated API field labels (see below); do not hand-edit.
-  - `src/locales/en/index.js` — merges and exports the above.
+- Plugin: `src/plugins/i18n.js`. The interface languages are English (`en`) and Japanese (`ja`); both are
+  bundled, and a message Japanese lacks falls back to English.
+- Locale files: `src/locales/<lang>/` — a **directory** per language, not a single file:
+  - `src/locales/<lang>/app.json` — UI strings. A new key goes into `en/app.json` **and** `ja/app.json` in the
+    same change, and a removed key leaves both: `tests/fixtures/japanese-catalog-parity.test.mjs` fails otherwise.
+  - `src/locales/<lang>/api.json` — API field labels. `en/` is generated with `node scripts/updateApiFields.js`,
+    do not hand-edit it; `ja/` is translated by hand.
+  - `src/locales/<lang>/index.js` — merges and exports the above.
   - There is no `src/locales/en.json`.
+- **English is the default, and Japanese appears only when the reader chooses it** (the 日本語 entry of the language
+  menu, stored as the account's `language` preference, or the choice handed over from Command Center). Never read the
+  browser's language. The rules are in `src/locales/language.js`.
+- **The language changes while the page is open.** `appStore` sets `i18n.locale`; nothing reloads. A label that is
+  looked up once, at setup or in `data()`, would stay in the old language, so look it up in the template, in a
+  function or in a `computed`. `tests/fixtures/japanese-hardcoded-text.test.mjs` checks this, along with English
+  text written straight into a component and icon buttons without a name.
+- This differs from the parent project, which finds languages by folder and reloads the page when the language
+  changes (`applyLanguagePreference`). Keep the version described here when a parent release is merged. The API offers
+  the languages in `TRANSLATED_LANGUAGES` (`api/clinical_mdr_api/domain_repositories/preferences_registry.py`).
+- Never bind a `data-cy` attribute to a translated text: the system tests find elements by it.
 - Use `$t()` function in templates and `t()` in script
-- API field translations can be generated with `node scripts/updateApiFields.js`
-- Frontend extensions ship their own `locales/en/` rather than adding keys to the core `app.json`
+- `npm run i18n:report` reports the coverage of Japanese against English (`--list` prints missing and obsolete keys,
+  `--check` exits 1 when keys are missing)
+- Frontend extensions ship their own `locales/en/` and `locales/ja/` rather than adding keys to the core `app.json`
 
 ## Styling
 - Vuetify 4 Material Design components

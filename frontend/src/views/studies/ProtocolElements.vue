@@ -3,13 +3,13 @@
     <div class="page-title d-flex align-center">
       {{
         $t('StudyProtocolElementsView.title_with_study', {
-          study: studyId ?? '',
+          study: studiesGeneralStore.studyId ?? '',
         })
       }}
       <HelpButton :help-text="$t('_help.ProtocolElementsTable.general')" />
       <v-spacer />
       <v-btn
-        v-if="tab === 'tab-1'"
+        v-if="currentTab === 'tab-1'"
         class="ml-2"
         icon
         size="small"
@@ -26,7 +26,7 @@
         </v-tooltip>
       </v-btn>
     </div>
-    <NavigationTabs :tabs="tabs" @tab-changed="tab = $event">
+    <NavigationTabs :tabs="tabs" @tab-changed="onTabChanged">
       <template #default="{ tabKeys, activePanel }">
         <v-window-item value="tab-0">
           <template v-if="activePanel === 'tab-0'">
@@ -91,8 +91,9 @@
   </div>
 </template>
 
-<script>
-import { computed } from 'vue'
+<script setup>
+import { computed, inject, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ProtocolElementsObjectiveTable from '@/components/studies/ProtocolElementsObjectiveTable.vue'
 import ProtocolElementsStudyPopulationSummary from '@/components/studies/ProtocolElementsStudyPopulationSummary.vue'
 import ProtocolElementsStudyDesign from '@/components/studies/ProtocolElementsStudyDesign.vue'
@@ -101,125 +102,94 @@ import ProtocolElementsProceduresAndActivities from '@/components/studies/Protoc
 import ProtocolFlowchart from '@/components/studies/ProtocolFlowchart.vue'
 import ProtocolTitlePage from '@/components/studies/ProtocolTitlePage.vue'
 import HelpButton from '@/components/tools/HelpButton.vue'
-import SoaSettingsForm from '@/components/studies/SoaSettingsForm.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
+import SoaSettingsForm from '@/components/studies/SoaSettingsForm.vue'
 import studyEpochs from '@/api/studyEpochs'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import { useSoaContentLoadingStore } from '@/stores/soa-content-loading'
 import { useAccessGuard } from '@/composables/accessGuard'
 
-export default {
-  components: {
-    NavigationTabs,
-    ProtocolElementsObjectiveTable,
-    ProtocolFlowchart,
-    ProtocolTitlePage,
-    ProtocolElementsStudyPopulationSummary,
-    ProtocolElementsStudyDesign,
-    ProtocolElementsStudyInterventions,
-    ProtocolElementsProceduresAndActivities,
-    HelpButton,
-    SoaSettingsForm,
-  },
-  setup() {
-    const studiesGeneralStore = useStudiesGeneralStore()
-    const soaContentLoadingStore = useSoaContentLoadingStore()
-    const accessGuard = useAccessGuard()
-    return {
-      selectedStudy: computed(() => studiesGeneralStore.selectedStudy),
-      selectedStudyVersion: computed(
-        () => studiesGeneralStore.selectedStudyVersion
-      ),
-      studyId: computed(() => studiesGeneralStore.studyId),
-      soaContentLoadingStore,
-      ...accessGuard,
-    }
-  },
-  data() {
-    return {
-      tab: null,
-      studyVisits: [],
-      updateFlowchart: 0,
-      updateObjectives: 0,
-      updateDesign: 0,
-      updateInterventions: 0,
-      showSoaSettings: false,
-    }
-  },
-  computed: {
-    // Worded when drawn, so the tab names follow a language change.
-    tabs() {
-      return [
-        { tab: 'tab-0', name: this.$t('Sidebar.study.protocol_title') },
-        {
-          tab: 'tab-1',
-          name: this.$t('StudyProtocolElementsView.protocol_soa'),
-        },
-        {
-          tab: 'tab-2',
-          name: this.$t('Sidebar.study.objective_endpoints_estimands'),
-        },
-        { tab: 'tab-3', name: this.$t('Sidebar.study.study_design') },
-        { tab: 'tab-4', name: this.$t('Sidebar.study.study_population') },
-        {
-          tab: 'tab-5',
-          name: this.$t('Sidebar.study.study_interventions_and_therapy'),
-        },
-        { tab: 'tab-6', name: this.$t('Sidebar.study.study_activities') },
-      ]
-    },
-    lockSettings() {
-      if (
-        !this.checkPermission(this.$roles.STUDY_WRITE) ||
-        this.selectedStudyVersion !== null
-      ) {
-        return true
-      }
-      return false
-    },
-  },
-  watch: {
-    tab(value) {
-      switch (value) {
-        case 'tab-1':
-          this.updateFlowchart++
-          this.getStudyVisits()
-          break
-        case 'tab-2':
-          this.updateObjectives++
-          break
-        case 'tab-3':
-          this.updateDesign++
-          break
-        case 'tab-5':
-          this.updateInterventions++
-          break
-      }
-    },
-  },
+const { t } = useI18n()
+const roles = inject('roles')
+const studiesGeneralStore = useStudiesGeneralStore()
+const soaContentLoadingStore = useSoaContentLoadingStore()
+const { checkPermission } = useAccessGuard()
 
-  methods: {
-    getStudyVisits() {
-      studyEpochs
-        .getStudyVisits(this.selectedStudy.uid, {
-          page_size: 0,
-          lite: true,
-        })
-        .then((resp) => {
-          this.studyVisits = resp.data.items
-        })
-        .catch((error) => {
-          // The repository interceptor has already shown the error toast.
-          console.error('Failed to load study visits', error)
-        })
-    },
-    openSoaSettings() {
-      this.showSoaSettings = true
-    },
-    closeSoaSettings() {
-      this.updateFlowchart++
-      this.showSoaSettings = false
-    },
+const selectedStudy = computed(() => studiesGeneralStore.selectedStudy)
+const selectedStudyVersion = computed(
+  () => studiesGeneralStore.selectedStudyVersion
+)
+
+const currentTab = ref(null)
+const studyVisits = ref([])
+const updateFlowchart = ref(0)
+const updateObjectives = ref(0)
+const updateDesign = ref(0)
+const updateInterventions = ref(0)
+const showSoaSettings = ref(false)
+// Worded when drawn, so the tab names follow a language change. The address
+// alone says which tab is open; none is remembered from an earlier visit.
+const tabs = computed(() => [
+  { tab: 'tab-0', name: t('Sidebar.study.protocol_title') },
+  { tab: 'tab-1', name: t('StudyProtocolElementsView.protocol_soa') },
+  {
+    tab: 'tab-2',
+    name: t('Sidebar.study.objective_endpoints_estimands'),
   },
+  { tab: 'tab-3', name: t('Sidebar.study.study_design') },
+  { tab: 'tab-4', name: t('Sidebar.study.study_population') },
+  {
+    tab: 'tab-5',
+    name: t('Sidebar.study.study_interventions_and_therapy'),
+  },
+  { tab: 'tab-6', name: t('Sidebar.study.study_activities') },
+])
+
+const lockSettings = computed(
+  () =>
+    !checkPermission(roles.STUDY_WRITE) || selectedStudyVersion.value !== null
+)
+
+function onTabChanged(value) {
+  currentTab.value = value
+  switch (value) {
+    case 'tab-1':
+      updateFlowchart.value++
+      getStudyVisits()
+      break
+    case 'tab-2':
+      updateObjectives.value++
+      break
+    case 'tab-3':
+      updateDesign.value++
+      break
+    case 'tab-5':
+      updateInterventions.value++
+      break
+  }
+}
+
+function getStudyVisits() {
+  studyEpochs
+    .getStudyVisits(selectedStudy.value.uid, {
+      page_size: 0,
+      lite: true,
+    })
+    .then((resp) => {
+      studyVisits.value = resp.data.items
+    })
+    .catch((error) => {
+      // The repository interceptor has already shown the error toast.
+      console.error('Failed to load study visits', error)
+    })
+}
+
+function openSoaSettings() {
+  showSoaSettings.value = true
+}
+
+function closeSoaSettings() {
+  updateFlowchart.value++
+  showSoaSettings.value = false
 }
 </script>

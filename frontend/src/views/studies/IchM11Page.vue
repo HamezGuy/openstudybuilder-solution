@@ -132,8 +132,9 @@
         v-else-if="previewHtml"
         class="frame flex-grow-1"
         :title="$t('IchM11Page.title')"
-        :srcdoc="previewHtml"
+        :srcdoc="previewHtml + FRAME_ACTIVITY_SCRIPT"
         sandbox="allow-scripts"
+        @load="auth.watchFrameActivity($event.target.contentWindow)"
       />
       <v-alert v-else type="info" role="status">
         {{ $t('IchM11Page.empty') }}
@@ -146,7 +147,9 @@
 import { computed, ref, watch } from 'vue'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import study from '@/api/study'
+import { auth } from '@/plugins/auth'
 import { readFailure } from '@/utils/edcReleaseReview'
+import { FRAME_ACTIVITY_SCRIPT } from '@/utils/idleTimeout'
 
 const studiesGeneralStore = useStudiesGeneralStore()
 

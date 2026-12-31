@@ -5,10 +5,12 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { chromium, expect } from '@playwright/test'
 import { compileScript, compileStyle, parse } from '@vue/compiler-sfc'
+import { FRAME_ACTIVITY } from '../src/utils/idleTimeout.js'
 
-// Compile the production SFC and API module. Only the store and HTTP transport
-// are substituted; rendering, watch cleanup, Vuetify, and iframe isolation run
-// in an actual browser without building the full application or contacting APIs.
+// Compile the production SFC, API module and sign-in plugin. Only the stores, the
+// identity provider and the HTTP transport are substituted; rendering, watch
+// cleanup, Vuetify, and iframe isolation run in an actual browser without
+// building the full application or contacting APIs.
 const require = createRequire(import.meta.url)
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 const translations = JSON.parse(await read('../src/locales/en/app.json'))
@@ -41,6 +43,48 @@ const routes = new Map([
       await read(
         '../node_modules/vue-router/dist/vue-router.esm-browser.prod.js'
       ),
+    ],
+  ],
+  [
+    '/plugins/auth.js',
+    ['text/javascript', await read('../src/plugins/auth.js')],
+  ],
+  [
+    '/plugins/eventBus',
+    ['text/javascript', await read('../src/plugins/eventBus.js')],
+  ],
+  [
+    '/idle-timeout.js',
+    ['text/javascript', await read('../src/utils/idleTimeout.js')],
+  ],
+  ['/roles.js', ['text/javascript', await read('../src/constants/roles.js')]],
+  [
+    '/lodash.js',
+    ['text/javascript', await readFile(require.resolve('lodash'), 'utf8')],
+  ],
+  [
+    '/throttle.js',
+    [
+      'text/javascript',
+      `import '/lodash.js'
+       export default globalThis._.throttle`,
+    ],
+  ],
+  [
+    '/sign-in-stubs.js',
+    [
+      'text/javascript',
+      `export const DEMO_MODE = false
+       export const demoAuthInterface = {}
+       export class UserManager {
+         getUser() { return Promise.resolve({ expired: false }) }
+       }
+       const timeout = {
+         warningDeadline: null,
+         showWarning(deadline) { timeout.warningDeadline = deadline },
+         clearWarning() { timeout.warningDeadline = null }
+       }
+       export const useSessionTimeoutStore = () => timeout`,
     ],
   ],
   ['/component.js', ['text/javascript', component]],
@@ -106,6 +150,7 @@ const routes = new Map([
        import { createMemoryHistory, createRouter } from '/router.js'
        import { createVuetify, components, directives } from '/vuetify.js'
        import IchM11Page from '/component.js'
+       import authPlugin, { auth } from '/plugins/auth.js'
        import { store } from '/store.js'
        const messages = ${JSON.stringify(translations)}
        window.m11Test = {
@@ -116,6 +161,10 @@ const routes = new Map([
          },
          resolve(index, data) { this.requests[index].resolve({ data }) },
          reject(index) { this.requests[index].reject(new Error('Synthetic request failure')) },
+         startIdleWatch() {
+           authPlugin.install(this.app, { config: { OAUTH_ENABLED: true } })
+           return auth.startIdleWatch()
+         },
          mount() {
            IchM11Page.__scopeId = 'data-v-m11-page'
            const app = createApp(IchM11Page)
@@ -126,6 +175,7 @@ const routes = new Map([
            app.config.globalProperties.$t = (key) => key.split('.').reduce((v, p) => v[p], messages)
            app.use(createVuetify({ components, directives }))
            app.mount('#app')
+           this.app = app
            this.unmount = () => app.unmount()
          }
        }
@@ -146,6 +196,14 @@ const routes = new Map([
            '@/api/study': '/api/study.js',
            '@/utils/edcReleaseReview': '/release-review.js',
            '@/constants/study': '/constants.js',
+           '@/constants/roles': '/roles.js',
+           '@/plugins/auth': '/plugins/auth.js',
+           '@/utils/idleTimeout': '/idle-timeout.js',
+           '@/stores/session-timeout': '/sign-in-stubs.js',
+           '@/demo/demoAuth': '/sign-in-stubs.js',
+           '@/demo/isDemoMode': '/sign-in-stubs.js',
+           'oidc-client-ts': '/sign-in-stubs.js',
+           'lodash/throttle': '/throttle.js',
          },
        })}</script></head><body>
        <iframe id="unrelated-frame" title="Unrelated frame" srcdoc="Unrelated content"></iframe>
@@ -572,6 +630,38 @@ test('loads the explicit version through the real API method and isolates script
       fullPage: true,
     })
   }
+})
+
+test('reading the sandboxed preview counts as activity for the idle logout', async (t) => {
+  const page = await openPage(t)
+  await page.evaluate(() => window.m11Test.startIdleWatch())
+  await select(page, 'Study_1', null, 1)
+  await page.evaluate(
+    (data) => window.m11Test.resolve(0, data),
+    html('Long protocol')
+  )
+  const heading = preview(page).contentFrame().getByRole('heading')
+  await expect(heading).toHaveText('Long protocol')
+  const lastActivity = () =>
+    page.evaluate(() =>
+      Number(localStorage.getItem('studybuilder.idle.lastActivity'))
+    )
+  const started = await lastActivity()
+  assert.ok(started > 0)
+
+  // The same words from any other frame do not keep the session open.
+  await page
+    .locator('#unrelated-frame')
+    .contentFrame()
+    .locator('body')
+    .evaluate((_body, message) => {
+      parent.postMessage(message, '*')
+    }, FRAME_ACTIVITY)
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  assert.equal(await lastActivity(), started)
+
+  await heading.hover()
+  await expect.poll(lastActivity).toBeGreaterThan(started)
 })
 
 test('study and version changes clear old HTML and ignore out-of-order successes and failures', async (t) => {

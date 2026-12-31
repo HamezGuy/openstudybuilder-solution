@@ -1,6 +1,6 @@
 {
   "contractVersion": "OsbCslStructureMapV1@1.0.0",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "owner": "ClinicalSemanticLayer",
   "sources": {
     "cslCatalog": "packages/semantic-core/src/ontology-catalog-v1.ts (OBJECT_TYPES_V1, LINK_TYPES_V1)",
@@ -1529,7 +1529,7 @@
       "standardsBasis": [
         "RTSM stratification factor"
       ],
-      "note": "Randomization strata have no OSB object."
+      "note": "OpenStudyBuilder 2.13.0 plans stratification factors and their levels in the study design (StudyStratificationFactor, StudyStratificationLevel). This entry states no OpenStudyBuilder basis, so the two are not connected yet."
     },
     {
       "cslObjectType": "RandomizationKit",
@@ -2194,6 +2194,15 @@
       "cslLinkType": null,
       "correspondence": "narrower",
       "note": "Versioned content of BiomedicalConceptBinding; The item class maps a variable class (MAPS_VARIABLE_CLASS); the binding is the CSL statement."
+    },
+    {
+      "osbClass": "ActivityItemCTTermRel",
+      "file": "activities.py",
+      "base": "ClinicalMdrRel",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "Link properties of HAS_CT_TERM (2.13.0): the SDTMIG versions from and until which a term of an activity item applies. A CSL terminology_binding row states no such range."
     },
     {
       "osbClass": "ActivityItemRel",
@@ -3168,6 +3177,24 @@
       "note": "OSB library partition (Sponsor, CDISC, Requested); CSL scopes definitions by profile and study, not by library."
     },
     {
+      "osbClass": "MeddraTermRoot",
+      "file": "dictionary.py",
+      "base": "DictionaryTermRoot",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "Identity (uid) of a MedDRA release (2.13.0). A MedDRA term in OpenStudyBuilder names one release of the dictionary, not a code in it. CSL states a release as a terminology_code_system row, which is not a catalog type."
+    },
+    {
+      "osbClass": "MeddraTermValue",
+      "file": "dictionary.py",
+      "base": "DictionaryTermValue",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "Versioned content of a MedDRA release (2.13.0); no catalog type, as for its root."
+    },
+    {
       "osbClass": "MedicinalProductRoot",
       "file": "medicinal_product.py",
       "base": "ConceptRoot",
@@ -3960,6 +3987,15 @@
       "note": "StudyDesign.population describes the planned study population. OSB can also identify separate groups for eligibility criteria. These groups are distinct from analysis sets."
     },
     {
+      "osbClass": "StudyDictionarySelection",
+      "file": "study_dictionary_selection.py",
+      "base": "StudySelection",
+      "cslObjectType": "SemanticSnapshot",
+      "cslLinkType": null,
+      "correspondence": "property",
+      "note": "The dictionary version a study pins, such as a MedDRA release (2.13.0); CSL pins terminology versions on the SemanticSnapshot and in terminology_code_system."
+    },
+    {
       "osbClass": "StudyDiseaseMilestone",
       "file": "study_disease_milestone.py",
       "base": "StudySelection",
@@ -4138,6 +4174,42 @@
       "cslLinkType": null,
       "correspondence": "property",
       "note": "The CT package a study pins; CSL pins terminology and profile versions on the SemanticSnapshot and in terminology_code_system."
+    },
+    {
+      "osbClass": "StudyStratificationFactor",
+      "file": "study_selections.py",
+      "base": "StudySelection",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "A stratification factor planned in the study design (2.13.0). CSL Stratum names the factor a randomization system balances within, but its catalog entry states no OpenStudyBuilder basis, so the two are not connected yet."
+    },
+    {
+      "osbClass": "StudyStratificationLevel",
+      "file": "study_selections.py",
+      "base": "StudySelection",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "A level of a planned stratification factor (2.13.0). CSL Stratum carries the name of a factor and no levels."
+    },
+    {
+      "osbClass": "StudySubgroupFactor",
+      "file": "study_selections.py",
+      "base": "StudySelection",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "A characteristic that defines subgroups for analysis (2.13.0). CSL registers no subgroup; AnalysisPopulation is an analysis set."
+    },
+    {
+      "osbClass": "StudySubgroupLevel",
+      "file": "study_selections.py",
+      "base": "StudySelection",
+      "cslObjectType": null,
+      "cslLinkType": null,
+      "correspondence": "none",
+      "note": "A level of a subgroup factor (2.13.0). CSL registers no subgroup; AnalysisPopulation is an analysis set."
     },
     {
       "osbClass": "StudyTemplateRoot",
@@ -4661,6 +4733,16 @@
       "note": "OSB study audit trail; CSL entity_revision rows and the hash-chained audit_event."
     },
     {
+      "type": "BELONGS_TO_FACTOR",
+      "declaredOn": [
+        "StudyStratificationLevel:to:StudyStratificationFactor",
+        "StudySubgroupLevel:to:StudySubgroupFactor"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "The factor a subgroup level or stratification level belongs to (2.13.0); CSL registers neither level."
+    },
+    {
       "type": "CONTAINS",
       "declaredOn": [
         "VersionRoot:from:Library"
@@ -4883,6 +4965,24 @@
       "correspondence": "none",
       "target": null,
       "note": "Default origin type of a sponsor non-standard variable (2.10); standards library, no CSL counterpart."
+    },
+    {
+      "type": "DERIVATION_IN_DATA_MODEL",
+      "declaredOn": [
+        "ActivityInstanceValue:to:DataModelCatalogue"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "The data model a derived activity instance is defined in, such as ADaM (2.13.0); CSL pins standard versions in profile manifests and registers no data model catalogue."
+    },
+    {
+      "type": "DERIVED_FROM",
+      "declaredOn": [
+        "ActivityInstanceValue:to:ActivityInstanceRoot"
+      ],
+      "correspondence": "link",
+      "target": "derivedFrom",
+      "note": "The activity instances a derived activity instance is computed from (2.13.0)."
     },
     {
       "type": "EXTENDS_PACKAGE",
@@ -5205,6 +5305,26 @@
       "note": "Library, catalogue, project or configuration containment (the CONTAINS_* family is one LIBRARY_REL_LABEL per library object kind)."
     },
     {
+      "type": "HAS_DATA_RESPONSE_VALUE",
+      "declaredOn": [
+        "StudyCohort:to:CTTermContext",
+        "StudyStratificationLevel:to:CTTermContext",
+        "StudySubgroupLevel:to:CTTermContext"
+      ],
+      "correspondence": "terminology",
+      "target": "terminology_binding",
+      "note": "The response that places a participant in a cohort, a subgroup level or a stratification level (2.13.0). The term uses a CT term context. The two kinds of level have no dedicated CSL object."
+    },
+    {
+      "type": "HAS_DATA_SUPPLIER",
+      "declaredOn": [
+        "StudyDataSupplier:to:clinical_mdr_api.domain_repositories.models.data_suppliers.DataSupplierValue"
+      ],
+      "correspondence": "selection",
+      "target": "SourceSystem",
+      "note": "The version of the library data supplier a study selects (2.13.0)."
+    },
+    {
       "type": "HAS_DATA_SUPPLIER_TYPE",
       "declaredOn": [
         "DataSupplierRuleValue:to:CTTermContext",
@@ -5274,6 +5394,15 @@
       "correspondence": "terminology",
       "target": "StudyIntervention",
       "note": "Delivery device and dispenser terms; terminology bindings on the intervention or product."
+    },
+    {
+      "type": "HAS_DICTIONARY_TERM",
+      "declaredOn": [
+        "StudyDictionarySelection:to:DictionaryTermRoot"
+      ],
+      "correspondence": "terminology",
+      "target": "terminology_code_system",
+      "note": "The dictionary release a study dictionary selection pins (2.13.0); CSL pins the code system version on the snapshot."
     },
     {
       "type": "HAS_DICTIONARY_TYPE",
@@ -6322,6 +6451,16 @@
       }
     },
     {
+      "type": "HAS_STUDY_DICTIONARY_SELECTION",
+      "declaredOn": [
+        "StudyDictionarySelection:from:StudyValue",
+        "StudyValue:to:StudyDictionarySelection"
+      ],
+      "correspondence": "property",
+      "target": "SemanticSnapshot",
+      "note": "Dictionary version pins (2.13.0); the snapshot terminology pins."
+    },
+    {
       "type": "HAS_STUDY_DISEASE_MILESTONE",
       "declaredOn": [
         "StudyDiseaseMilestone:from:StudyValue",
@@ -6428,6 +6567,46 @@
       "correspondence": "property",
       "target": "SemanticSnapshot",
       "note": "Standard version pins; the snapshot terminology and profile pins."
+    },
+    {
+      "type": "HAS_STUDY_STRATIFICATION_FACTOR",
+      "declaredOn": [
+        "StudyStratificationFactor:from:StudyValue",
+        "StudyValue:to:StudyStratificationFactor"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "Study containment of a planned stratification factor (2.13.0); not connected to CSL Stratum yet, as its class."
+    },
+    {
+      "type": "HAS_STUDY_STRATIFICATION_LEVEL",
+      "declaredOn": [
+        "StudyStratificationLevel:from:StudyValue",
+        "StudyValue:to:StudyStratificationLevel"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "Study containment of a stratification level (2.13.0); CSL registers no level of a Stratum."
+    },
+    {
+      "type": "HAS_STUDY_SUBGROUP_FACTOR",
+      "declaredOn": [
+        "StudySubgroupFactor:from:StudyValue",
+        "StudyValue:to:StudySubgroupFactor"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "Study containment of a subgroup factor (2.13.0); CSL registers no subgroup."
+    },
+    {
+      "type": "HAS_STUDY_SUBGROUP_LEVEL",
+      "declaredOn": [
+        "StudySubgroupLevel:from:StudyValue",
+        "StudyValue:to:StudySubgroupLevel"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "Study containment of a subgroup level (2.13.0); CSL registers no subgroup."
     },
     {
       "type": "HAS_STUDY_SUBPART",
@@ -6759,6 +6938,7 @@
         "FootnoteValue:from:FootnoteRoot",
         "LagTimeRoot:to:LagTimeValue",
         "MEDRTTermRoot:to:MEDRTTermValue",
+        "MeddraTermRoot:to:MeddraTermValue",
         "MedicinalProductRoot:to:MedicinalProductValue",
         "MedicinalProductValue:from:MedicinalProductRoot",
         "NumericValueRoot:to:NumericValue",
@@ -6989,6 +7169,7 @@
         "FeatureFlagRoot:to:FeatureFlagValue",
         "LagTimeRoot:to:LagTimeValue",
         "MEDRTTermRoot:to:MEDRTTermValue",
+        "MeddraTermRoot:to:MeddraTermValue",
         "MedicinalProductRoot:to:MedicinalProductValue",
         "NumericValueRoot:to:NumericValue",
         "NumericValueWithUnitRoot:to:NumericValueWithUnitValue",
@@ -7058,6 +7239,7 @@
         "DictionaryTermRoot:to:DictionaryTermValue",
         "LagTimeRoot:to:LagTimeValue",
         "MEDRTTermRoot:to:MEDRTTermValue",
+        "MeddraTermRoot:to:MeddraTermValue",
         "MedicinalProductRoot:to:MedicinalProductValue",
         "NumericValueRoot:to:NumericValue",
         "NumericValueWithUnitRoot:to:NumericValueWithUnitValue",
@@ -7126,6 +7308,7 @@
         "FeatureFlagRoot:to:FeatureFlagValue",
         "LagTimeRoot:to:LagTimeValue",
         "MEDRTTermRoot:to:MEDRTTermValue",
+        "MeddraTermRoot:to:MeddraTermValue",
         "MedicinalProductRoot:to:MedicinalProductValue",
         "NumericValueRoot:to:NumericValue",
         "NumericValueWithUnitRoot:to:NumericValueWithUnitValue",
@@ -7211,6 +7394,7 @@
         "FeatureFlagRoot:to:FeatureFlagValue",
         "LagTimeRoot:to:LagTimeValue",
         "MEDRTTermRoot:to:MEDRTTermValue",
+        "MeddraTermRoot:to:MeddraTermValue",
         "MedicinalProductRoot:to:MedicinalProductValue",
         "NumericValueRoot:to:NumericValue",
         "NumericValueWithUnitRoot:to:NumericValueWithUnitValue",
@@ -7274,6 +7458,16 @@
       "correspondence": "link",
       "target": "implements",
       "note": "Item class to variable class; the concept bridge derives implements edges (osbVariableClassImplementsConcept)."
+    },
+    {
+      "type": "MEASURED_BY",
+      "declaredOn": [
+        "StudyStratificationFactor:to:ActivityInstanceValue",
+        "StudySubgroupFactor:to:ActivityInstanceValue"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "The activity instance whose response decides the level of a subgroup or stratification factor (2.13.0); CSL registers no such factor and links no concept to a Stratum."
     },
     {
       "type": "PAIRED_CODE_CODELIST",
@@ -7591,6 +7785,15 @@
       "note": "An authored lifecycle event of a branch arm; CSL registers no branch arm or lifecycle event."
     },
     {
+      "type": "STUDY_COHORT_HAS_DESIGN_POPULATION",
+      "declaredOn": [
+        "StudyCohort:to:StudyDesignPopulation"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "The design population a cohort is linked to (2.13.0); in CSL the population is a property of StudyDesign, so there is no object to link."
+    },
+    {
       "type": "STUDY_COMPOUND_HAS_COMPOUND_DOSING",
       "declaredOn": [
         "StudyCompound:to:StudyCompoundDosing",
@@ -7599,6 +7802,15 @@
       "correspondence": "link",
       "target": "interventionUsesRegimen",
       "note": ""
+    },
+    {
+      "type": "STUDY_DESIGN_POPULATION_HAS_ACTIVITY_INSTANCE",
+      "declaredOn": [
+        "StudyDesignPopulation:to:ActivityInstanceValue"
+      ],
+      "correspondence": "none",
+      "target": null,
+      "note": "The activity instances whose responses assign participants of a design population to its cohorts (2.13.0); CSL registers no such assignment rule."
     },
     {
       "type": "STUDY_ELEMENT_HAS_COMPOUND_DOSING",
@@ -7871,5 +8083,5 @@
       "note": "Domain audit export bundle; no CSL table."
     }
   ],
-  "mapHash": "sha256:b3841ddd4a82288a8fe1c9771909fa40ffcd6b7a3c21011eccda0c33c4867835"
+  "mapHash": "sha256:c9501368de7ed699cac33baa3dc5dca99e95d360a7254d50aa54963fbba6024e"
 }

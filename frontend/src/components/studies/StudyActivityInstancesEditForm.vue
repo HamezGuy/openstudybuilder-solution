@@ -183,6 +183,7 @@ import _isEmpty from 'lodash/isEmpty'
 import study from '@/api/study'
 import terms from '@/api/controlledTerminology/terms'
 import dataSuppliers from '@/api/dataSuppliers'
+import { getSdtmigVersionLabel } from '@/utils/activityItemCtTerms'
 import instancesActions from '@/constants/instancesActions'
 
 const notificationHub = inject('notificationHub')
@@ -436,7 +437,7 @@ async function getAvailableInstances() {
   }
 }
 // The details of an instance, one line each, worded when drawn so they follow a language change. The class,
-// codes, item classes, terms and units are drawn as read.
+// codes, item classes, terms and units are drawn as read; a term that holds for some SDTMIG versions says which.
 function detailLines(instance) {
   const separator = t('StudyMetadataSummary.value_separator')
   const lines = [
@@ -453,7 +454,10 @@ function detailLines(instance) {
   for (const item of instance.activity_items ?? []) {
     const values =
       item.ct_terms.length > 0
-        ? item.ct_terms.map((term) => term.name)
+        ? item.ct_terms.map((term) => {
+            const versionLabel = getSdtmigVersionLabel(term, t)
+            return versionLabel ? `${term.name} (${versionLabel})` : term.name
+          })
         : item.unit_definitions.map((unit) => unit.name)
     lines.push(
       t('StudyActivityInstances.details_item', {

@@ -29,6 +29,7 @@
       :disabled="props.disabled"
       :rules="validationRules"
       :multiple="props.multiple"
+      :clearable="props.clearable"
       :loading="loading"
       @update:model-value="onTermsChanged"
     >
@@ -104,6 +105,10 @@ const props = defineProps({
     default: () => [],
   },
   disabled: {
+    type: Boolean,
+    default: false,
+  },
+  clearable: {
     type: Boolean,
     default: false,
   },

@@ -3,7 +3,6 @@ import inspect
 import json
 import logging
 import sys
-import time
 from typing import Sequence
 
 import aiohttp
@@ -161,6 +160,7 @@ class ApiBinding:
             "QRS CT",
             "QS-FT CT",
             "SEND CT",
+            "OSB CT",
         }
         missing = mandatory_packages - package_names
         if len(missing) > 0:
@@ -1007,7 +1007,7 @@ class ApiBinding:
         uid = response.get("uid")
         if approve is True and uid is not None:
             # Sleeping to avoid errors when running locally (with limited resources for the db).
-            time.sleep(SLEEP_BEFORE_APPROVE)
+            await asyncio.sleep(SLEEP_BEFORE_APPROVE)
             self.log.info(f"Approve object with uid '{uid}'")
             status, result = await self.approve_item_async(
                 uid=uid, url=data["approve_path"], session=session
@@ -1048,7 +1048,7 @@ class ApiBinding:
         uid = response.get("uid")
         if approve and uid is not None:
             # Sleeping to avoid errors when running locally (with limited resources for the db).
-            time.sleep(SLEEP_BEFORE_APPROVE)
+            await asyncio.sleep(SLEEP_BEFORE_APPROVE)
             status, _response = await self.approve_item_async(
                 uid=response.get("uid"), url=data["approve_path"], session=session
             )
@@ -1078,7 +1078,7 @@ class ApiBinding:
             }
         )
         result = self.get_all_from_api(
-            "/ct/terms", params={"filters": filters, "library": "Sponsor"}
+            "/ct/terms", params={"filters": filters, "library_name": "Sponsor"}
         )
         if result is not None and len(result) > 0:
             return result[0]
@@ -1096,7 +1096,8 @@ class ApiBinding:
     def find_term_by_concept_id(self, concept_id: str):
         filters = json.dumps({"concept_id": {"v": [concept_id], "op": "eq"}})
         result = self.get_all_from_api(
-            "/ct/terms/attributes", params={"filters": filters, "library": "CDISC"}
+            "/ct/terms/attributes",
+            params={"filters": filters, "library_name": "CDISC"},
         )
         if result is not None and len(result) > 0:
             return result[0]
@@ -1122,7 +1123,7 @@ class ApiBinding:
         result = await self.get_all_from_api_async(
             "/ct/terms/attributes",
             session,
-            params={"filters": filters, "library": "CDISC"},
+            params={"filters": filters, "library_name": "CDISC"},
         )
         if result is not None and len(result) > 0:
             return result[0]

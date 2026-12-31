@@ -6,7 +6,7 @@ from typing import Any, Self
 from clinical_mdr_api.domains.study_selections.study_selection_scope import (
     StudySelectionScopeVO,
 )
-from clinical_mdr_api.services.user_info import UserInfoService
+from clinical_mdr_api.domains.user_info import UserInfoService
 from clinical_mdr_api.utils import normalize_string
 from common import exceptions
 

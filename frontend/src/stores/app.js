@@ -16,6 +16,7 @@ import generalUtils from '@/utils/generalUtils'
 import preferencesApi from '@/api/preferences'
 import librariesApi from '@/api/libraries'
 import libConstants from '@/constants/libraries'
+import roles from '@/constants/roles'
 import { useStudiesGeneralStore } from './studies-general'
 
 // Dynamically load extension menu items
@@ -54,6 +55,7 @@ export const useAppStore = defineStore('app', {
     languageRevision: 0,
     signedOutLanguage: null,
     savingLanguage: false,
+    defaultSearchMode: 'fulltext',
     drawer: true,
     sidebarAutoMinimize: false,
     theme: DEFAULT_THEME,
@@ -105,6 +107,7 @@ export const useAppStore = defineStore('app', {
                 title: computed(() => i18n.t('Sidebar.library.import')),
                 url: { name: 'StandardsImport' },
                 featureFlag: 'standards_import',
+                requiredRole: roles.LIBRARY_IMPORT,
               },
               {
                 title: computed(() => i18n.t('Sidebar.library.sponsor')),
@@ -834,6 +837,7 @@ export const useAppStore = defineStore('app', {
       if (section) {
         this.breadcrumbs = [
           {
+            // Kept by its route name; App.vue words it in the current language.
             title: section,
             to: { name: section },
             exact: true,
@@ -997,6 +1001,7 @@ export const useAppStore = defineStore('app', {
         i18n.locale.value = initialLanguage({}, launch)
         // Use hardcoded defaults if API is unavailable
         this.rowsPerPage = 10
+        this.defaultSearchMode = 'fulltext'
         this.drawer = true
         this.sidebarAutoMinimize = false
         this.applyThemePreference(DEFAULT_THEME)
@@ -1048,6 +1053,7 @@ export const useAppStore = defineStore('app', {
     },
     applyPreferences(preferences) {
       this.rowsPerPage = preferences.rows_per_page || 10
+      this.defaultSearchMode = preferences.default_search_mode || 'fulltext'
       this.drawer =
         preferences.sidebar_visible === undefined
           ? true

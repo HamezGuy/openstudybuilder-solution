@@ -74,6 +74,18 @@ function setupViewer() {
   })
 }
 
+// Hot updates and late-rendered content swap in new <img> nodes without a route
+// change; rebind when an unpatched screenshot appears. childList only: setupViewer
+// writes a data attribute, which must not retrigger the observer.
+let observer
+let rebindTimer
+
+function hasUnboundImages() {
+  return [...document.querySelectorAll('.vp-doc a > img')].some(
+    (img) => !img.parentElement.dataset.viewerPatched
+  )
+}
+
 // Client-only: this runs during SSR otherwise, where `document` is undefined.
 onMounted(() => {
   start(window)
@@ -89,9 +101,20 @@ onMounted(() => {
     () => route.path,
     () => nextTick(setupViewer)
   )
+  observer = new MutationObserver(() => {
+    clearTimeout(rebindTimer)
+    rebindTimer = setTimeout(() => {
+      if (hasUnboundImages()) setupViewer()
+    }, 100)
+  })
+  observer.observe(document.getElementById('app'), { childList: true, subtree: true })
 })
 
-onUnmounted(destroyViewer)
+onUnmounted(() => {
+  observer?.disconnect()
+  clearTimeout(rebindTimer)
+  destroyViewer()
+})
 </script>
 
 <template>

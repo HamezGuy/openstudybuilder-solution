@@ -16,6 +16,7 @@ and the test suites.
 | `import_standards/` | CDISC controlled terminology and data model import | Python |
 | `import_sponsor_data/` | Sponsor codelists, dictionaries and mock study data import | Python |
 | `export/` | Study data export | Python |
+| `osb_auth/` | Shared API client and login (httpx2, Authlib) for the migrations, data corrections, exports and verifications | Python |
 | `documentation_portal/` | Documentation site | VitePress, npm |
 | `system_tests/` | End-to-end tests: `ui-tests/` (web application) and `neodash-test/` (NeoDash reports) | Cypress, npm |
 | `verifications/` | Database and API verification suite | Python, pytest-bdd |
@@ -25,10 +26,38 @@ and the test suites.
 Each directory has its own README covering what is specific to it. Setup that
 several components share is documented here and linked from there.
 
+### SBOM checks
+
+[`_tools/build_sbom.py`](_tools/build_sbom.py) generates the component SBOMs.
+The **PR required checks** workflow runs it centrally in **generated_files / sync**
+on every pull request. Both warnings and errors fail generation and therefore
+block the aggregated **required** check.
+
+Missing licence files must be supplied in the component's `doc/licenses/`
+directory. A fallback must match the installed package version; unversioned or
+wrong-version fallbacks are still included in the SBOM but raise a blocking warning.
+The exit code combines these bits: **1** for warnings, **2** for missing fallback
+licences, and **4** for missing required Python packages.
+
+In GitHub Actions, the script automatically emits warning/error annotations.
+The workflow continues through all SBOM generators after licence findings, while
+keeping failed steps and the job failed. Its final **Publish combined SBOM summary**
+step shows one table of components, warning/error counts, and error codes, followed
+by all findings grouped by component. Components without a completed generator
+(for example, because installation failed) are marked **Not run**, not passed.
+Full messages remain in the **Regenerate ... SBOM** step logs.
+
+The workflow sets `SBOM_REPORT_PATH` to collect component results across steps,
+then runs `python3 _tools/build_sbom.py --github-summary-from "$SBOM_REPORT_PATH"
+--components ...` to publish the combined summary. Without `SBOM_REPORT_PATH`,
+a GitHub Actions invocation writes a single-component table directly to its step
+summary. Local runs retain ordinary Python logging; `--ado` retains Azure DevOps
+formatting.
+
 ## AccuraTrial fork
 
 This checkout is the AccuraTrial fork of OpenStudyBuilder. It tracks upstream
-releases (currently **2.12.0**) and adds the platform integration described
+releases (currently **2.13.0**) and adds the platform integration described
 below. Upstream's component READMEs apply unchanged unless this section says
 otherwise.
 
@@ -40,10 +69,38 @@ PID 1, and it sets `UV_NO_DEV=1` so nothing syncs the dev group at runtime.
 Command Center's OpenStudyBuilder schema upgrade runs the importer and the
 migrator with uv too, and refuses an image whose label names another runner.
 
-Before upgrading an existing database, review the [2.12 release notes](CHANGELOG.md)
-and the [updated migration 024](db_schema_migration/migrations/migration_overview_024.md).
-The API now returns Activity Item Class `label`, takes multiple `control_type_codes`,
-and serves the topic code reference table through the consumer API.
+Before upgrading an existing database to 2.13, review the
+[release notes](CHANGELOG.md) and do these steps in order:
+
+1. Run the database on Neo4j 2026.09 or later. The stack now pins 2026.11.0.
+2. Make Cypher 25 the default language of the database. The API's queries use its
+   functions (`coll.distinct`, `coll.sort`, …) without naming the language, and an
+   upgraded database keeps the language it was created with. The upstream release
+   notes do not mention this. Connected to the `system` database:
+
+   ```cypher
+   SHOW DATABASES YIELD name, defaultLanguage;
+   ALTER DATABASE mdrdb SET DEFAULT LANGUAGE CYPHER 25;
+   ```
+
+3. Run [migration 024](db_schema_migration/migrations/migration_overview_024.md)
+   again, also when it already ran for 2.12. It now moves sponsor-defined codelists
+   to the new `OSB CT` catalogue, where the API looks them up, and it can be repeated.
+
+Semantic search is optional, and its search mode is hidden behind the
+`semantic_search` feature flag. The API still stores an embedding whenever a codelist
+or term name is saved. For that it loads a language model of about 0.5 GB, which it
+downloads from Hugging Face on first use unless the image was built with
+`PRELOAD_EMBEDDING_MODEL=true`. A save never fails because of it. Set
+`EMBEDDING_ENABLED=false` on a host that is short of memory or has no way out to the
+internet. To make existing names searchable by meaning, run
+`uv run --group semantic poe migrate_semantic` in `db_schema_migration/` once.
+
+What 2.13 changes for the fork's users: study data suppliers are added with `POST`
+and edited with `PATCH` instead of `PUT`, the consumer API returns therapeutic areas,
+indications and diagnosis groups as dictionary terms, and the `standards_import`
+feature flag is off by default. The idle sign-out (`IDLE_TIMEOUT_ENABLED`) works only
+with OpenStudyBuilder's own login, so it does nothing behind Command Center.
 
 The fork keeps `NEO4J_MDR_AUTH_PASSWORD` as a build secret. Runtime uses
 `NEO4J_PASSWORD` and `OSB_NEO4J_DSN`. Standards Import defaults to that same
@@ -191,7 +248,7 @@ platform deployment.
 The seeded database image is built from `db/Dockerfile`:
 
 - It pins the seed tarball, the runtime image and the APOC plugin to one Neo4j
-  release through `NEO4J_VERSION_PINNED` (default `2026.06.0`). Do not replace
+  release through `NEO4J_VERSION_PINNED` (default `2026.11.0`). Do not replace
   the runtime image with a floating `neo4j:enterprise` tag: Neo4j cannot open a
   store created by a newer kernel.
 - The build needs a Neo4j password for its own seeding run, passed as a BuildKit
@@ -211,7 +268,7 @@ an image declares is covered in every compose file of this repository.
 ### Fork schema migrations
 
 The fork's own migrations run in a separate series,
-`db_schema_migration/migrations/migration_accuratrial_001` … `_010`, so they
+`db_schema_migration/migrations/migration_accuratrial_001` … `_012`, so they
 never collide with upstream's numbering (`_001` … `_009` were `migration_024` …
 `_032` before upstream 2.10 shipped its own `migration_024`). See
 [`migration_overview_accuratrial_001.md`](db_schema_migration/migrations/migration_overview_accuratrial_001.md).
@@ -219,6 +276,8 @@ never collide with upstream's numbering (`_001` … `_009` were `migration_024` 
 `_010` must run before upstream `migration_024`: it adds the sponsor ODM datatype
 `text` to CODMDT so `text` items keep their datatype
 ([`migration_overview_accuratrial_010.md`](db_schema_migration/migrations/migration_overview_accuratrial_010.md)).
+`_011` and `_012` only add lookup indexes, for arm lifecycle events and for control
+pools and adaptation references.
 
 ### Line endings on Windows
 
@@ -262,7 +321,7 @@ Install these once, before setting up any component.
 | Tool | Version | Needed by |
 |---|---|---|
 | [Docker](https://docs.docker.com/engine/install/) | any recent | `db`, full-stack runs |
-| Python | 3.14 | `api`, `db`, `db_schema_migration`, `import_standards`, `import_sponsor_data`, `export`, `verifications`, `load_tests` |
+| Python | 3.14 | `api`, `db`, `db_schema_migration`, `import_standards`, `import_sponsor_data`, `export`, `osb_auth`, `verifications`, `load_tests` |
 | [uv](https://docs.astral.sh/uv/) | latest | every Python component |
 | Node.js | 20 | `frontend`, `documentation_portal`, `system_tests` |
 
@@ -290,8 +349,45 @@ cp .env.example .env           # then edit the values
 uv run poe <script>            # see the component README for its scripts
 ```
 
+### Shortcuts from the repo root
 
-Not every component ships a `.env.example`:
+A root `pyproject.toml` defines [poe](https://poethepoet.natn.io/) tasks that forward to
+`api/` and `frontend/`. It needs only uv, which you already need; run `uv run poe` to list them.
+
+```sh
+uv run poe install                              # uv sync (api) + npm install (frontend)
+uv run poe dev                                  # api + frontend dev servers together
+uv run poe dev --api-port 8001 --fe-port 5174   # custom ports; frontend is pointed at the API port
+uv run poe api dev --port 8001                  # any api poe task: uv run poe api <task> [args]
+uv run poe api testunit
+uv run poe api test path/to/test.py::test_name
+uv run poe fe dev -- --port 5174                # any npm script: uv run poe fe <script> [-- args]
+uv run poe fe lint
+uv run poe fe test:smoke                        # scripts containing ':' work as-is
+```
+
+Extra arguments are passed through to the underlying task. For `fe`, put them after `--`.
+
+To drop the `uv run` prefix, install poe once as a global uv tool:
+
+```sh
+uv tool install poethepoet
+poe dev                  # same as: uv run poe dev
+poe api testunit
+poe fe lint
+```
+
+### Environment files
+
+Each component reads its own environment file; there is no shared one at the repo root.
+Copy the template to `.env` inside the component directory and edit the values:
+
+```sh
+cd <component>
+cp .env.example .env           # api: cp .env.example .env
+```
+
+`.env` files are git-ignored, so local credentials are not committed. The templates document every variable with its default or a placeholder.
 
 | Component | Environment file |
 |---|---|
@@ -300,9 +396,12 @@ Not every component ships a `.env.example`:
 | `db_schema_migration` | `.env.example` |
 | `verifications` | `.env.example` |
 | `import_sponsor_data` | `.env.import` |
-| `db` | none — see [`db/README.md`](db/README.md) for the contents to create |
-| `import_standards` | none — see [`import_standards/README.md`](import_standards/README.md) |
-| `export`, `load_tests` | none |
+| `db` | `.env.example` |
+| `import_standards` | `.env.example` |
+| `export` | `.env.example` |
+| `load_tests` | `.env.example` |
+
+### Node components
 
 Node components use npm, not yarn:
 
@@ -384,6 +483,7 @@ used by their build pipelines — `api/`, `frontend/`, `documentation_portal/`,
 | CDISC standards import | [`import_standards/README.md`](import_standards/README.md) |
 | Sponsor data import | [`import_sponsor_data/README.md`](import_sponsor_data/README.md) |
 | Export | [`export/README.md`](export/README.md) |
+| Shared API client and login | [`osb_auth/README.md`](osb_auth/README.md) |
 | Documentation portal | [`documentation_portal/README.md`](documentation_portal/README.md) |
 | System tests | [`system_tests/README.md`](system_tests/README.md) |
 | Verifications | [`verifications/README.md`](verifications/README.md) |
@@ -411,6 +511,24 @@ npm run lint
 npm run test:smoke
 ```
 
+### Pre-commit hooks
+
+One repo-wide `.pre-commit-config.yaml` covers `api`, `frontend`,
+`db_schema_migration`, `verifications` and `import_sponsor_data`. Install once
+from the repository root:
+
+```sh
+pre-commit install
+```
+
+Each hook only runs for files under its component and executes inside it via
+`_tools/hooks/run_in.py`, using the component's own tools (`uv sync --group dev`
+or `npm install` first). `api` runs isort, black, ruff, mypy and the
+`openapi.json` freshness check; `frontend` runs prettier and eslint; the other
+Python components run isort, black and ruff. For AI agents,
+`.claude/settings.json` runs `_tools/hooks/` during a session: it formats edited
+files and blocks hand-edits to generated files (`openapi.json`, lockfiles).
+
 Continuous integration is defined in [`.github/workflows/`](.github/workflows).
 `pr-required-checks.yml` detects which paths a pull request touches and
 dispatches the matching per-component workflow.
@@ -431,15 +549,18 @@ chat by entering its name, for example `/osb-summarize-pr`.
 | Skill | Use it for |
 |---|---|
 | `/osb-develop-main-api` | Implement or change endpoints in the main Clinical MDR API. |
+| `/osb-develop-consumer-api` | Implement or change Consumer API endpoints, flagging changes that break external consumers. |
 | `/osb-develop-extensions-api` | Implement or change Extensions API endpoints. |
 | `/osb-develop-frontend` | Implement or change the OpenStudyBuilder Vue frontend. |
 | `/osb-review-api` | Review API branch changes against `origin/main`. |
 | `/osb-review-frontend` | Review frontend branch changes against `origin/main`. |
 | `/osb-summarize-pr` | Create one PR description covering all changed components. |
+| `/osb-create-pr` | Open a PR for the current branch, filling the repo's PR template. |
 | `/osb-summarize-pr-api` | Create a detailed PR description for changes under `api/`. |
 | `/osb-summarize-pr-frontend` | Create a detailed PR description for changes under `frontend/`. |
 | `/osb-neodash-ai-documentation` | Create NeoDash report documentation with annotated screenshots. |
 | `/osb-app-ai-documentation` | Draft User Guide content for the OSB web application with annotated, masked screenshots. |
+| `/osb-ci-job-chart` | Chart per-job CI timings for one run, or a baseline beside a new run, to show the effect of a CI change. |
 
 Skill and subagent definitions live in `.claude/skills/` and `.claude/agents/`
 at the repository root, so every command is available whichever component you

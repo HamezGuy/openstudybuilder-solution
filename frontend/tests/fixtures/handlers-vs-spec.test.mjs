@@ -1,9 +1,13 @@
 import { test } from 'node:test'
-import { readFileSync } from 'node:fs'
-import { resolve, isAbsolute } from 'node:path'
 
+import {
+  createContract,
+  loadSpec,
+  resolveSpecPath,
+} from '../shared/openapiContract.mjs'
 import { studyHandlers } from '../../src/demo/fixtures/studies.js'
 import { libraryHandlers } from '../../src/demo/fixtures/library.js'
+import { crfHandlers } from '../../src/demo/fixtures/crfs.js'
 
 // Validate that every hand-tuned demo handler returns a payload that conforms
 // to the success-response schema declared by the OpenAPI spec. This catches
@@ -15,71 +19,12 @@ import { libraryHandlers } from '../../src/demo/fixtures/library.js'
 // type compatibility, enum membership, $ref resolution. Skips numeric
 // constraints, string formats, and additionalProperties — schemas that
 // change on those axes don't tend to break demo mode in practice.
+//
+// The walker is shared with the smoke suite's request check; see
+// tests/shared/openapiContract.mjs.
 
-const REPO_ROOT = process.cwd()
-// The API's OpenAPI spec lives in the sibling api/ project of this monorepo.
-const DEFAULT_SPEC = resolve(REPO_ROOT, '../api/openapi.json')
-
-function resolveSpecPath() {
-  const override = process.env.VITE_OPENAPI_SPEC?.trim()
-  if (!override) return DEFAULT_SPEC
-  return isAbsolute(override) ? override : resolve(REPO_ROOT, override)
-}
-
-const SPEC_PATH = resolveSpecPath()
-const spec = JSON.parse(readFileSync(SPEC_PATH, 'utf-8'))
-const componentSchemas = spec.components?.schemas ?? {}
-
-/* ----- spec → operation index (mirrors mockBackend.compileOperations) ----- */
-
-const SUCCESS_CODES = ['200', '201', '202']
-
-function templateToRegex(template) {
-  const escaped = template.replaceAll(/[.+^${}()|[\]\\]/g, String.raw`\$&`)
-  const withParams = escaped.replaceAll(/\\\{[^}]+\\\}/g, '[^/]+')
-  return new RegExp(`^${withParams}$`)
-}
-
-function pickResponseSchema(operation) {
-  const responses = operation.responses ?? {}
-  for (const code of SUCCESS_CODES) {
-    const json = responses[code]?.content?.['application/json']
-    if (json?.schema) return json.schema
-  }
-  return null
-}
-
-function compileOps() {
-  const out = []
-  for (const [template, item] of Object.entries(spec.paths ?? {})) {
-    if (!item || typeof item !== 'object') continue
-    for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
-      const op = item[method]
-      if (!op) continue
-      out.push({
-        method: method.toUpperCase(),
-        template,
-        regex: templateToRegex(template),
-        paramCount: (template.match(/\{[^}]+\}/g) ?? []).length,
-        responseSchema: pickResponseSchema(op),
-      })
-    }
-  }
-  out.sort(
-    (a, b) =>
-      a.paramCount - b.paramCount || b.template.length - a.template.length
-  )
-  return out
-}
-
-const ops = compileOps()
-
-function findOp(method, path) {
-  for (const op of ops) {
-    if (op.method === method && op.regex.test(path)) return op
-  }
-  return null
-}
+const spec = loadSpec(resolveSpecPath())
+const { findOp, validate } = createContract(spec)
 
 /* ----- regex → sample path ----- */
 
@@ -102,143 +47,35 @@ function extractRouteParams(re, sample) {
   return m?.groups ?? {}
 }
 
-/* ----- schema validator ----- */
-
-function jsonType(v) {
-  if (v === null) return 'null'
-  if (Array.isArray(v)) return 'array'
-  if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number'
-  return typeof v
-}
-
-function validateRef(value, schema, path, errors, depth) {
-  const refName = schema.$ref.replace('#/components/schemas/', '')
-  const resolved = componentSchemas[refName]
-  if (!resolved) {
-    errors.push({ path, msg: `unresolved $ref ${schema.$ref}` })
-    return errors
-  }
-  return validate(value, resolved, path, errors, depth + 1)
-}
-
-function validateUnion(value, variants, path, errors, depth) {
-  let best = null
-  for (const v of variants) {
-    const trial = []
-    validate(value, v, path, trial, depth + 1)
-    if (trial.length === 0) return errors
-    if (best === null || trial.length < best.length) best = trial
-  }
-  const sample = best[0]?.msg ?? 'no detail'
-  errors.push({
-    path,
-    msg: `did not match any of ${variants.length} variants (closest: ${sample})`,
-  })
-  return errors
-}
-
-function validateNull(schema, path, errors) {
-  const allowsNull =
-    schema.type === 'null' ||
-    (Array.isArray(schema.type) && schema.type.includes('null')) ||
-    schema.nullable === true
-  if (!allowsNull)
-    errors.push({ path, msg: `null not allowed (type ${schema.type})` })
-  return errors
-}
-
-function validateType(actual, schema, path, errors) {
-  const expected = Array.isArray(schema.type)
-    ? schema.type
-    : schema.type
-      ? [schema.type]
-      : null
-  if (!expected) return true
-  let ok = expected.includes(actual)
-  if (!ok && expected.includes('number') && actual === 'integer') ok = true
-  if (!ok) {
-    errors.push({
-      path,
-      msg: `expected type ${expected.join('|')}, got ${actual}`,
-    })
-    return false
-  }
-  return true
-}
-
-function validate(value, schema, path, errors, depth) {
-  if (depth > 30) return errors
-  if (schema == null) return errors
-
-  if (schema.$ref) return validateRef(value, schema, path, errors, depth)
-
-  if (schema.allOf) {
-    for (const s of schema.allOf) validate(value, s, path, errors, depth + 1)
-    return errors
-  }
-  if (schema.anyOf || schema.oneOf) {
-    return validateUnion(
-      value,
-      schema.anyOf || schema.oneOf,
-      path,
-      errors,
-      depth
-    )
-  }
-
-  if (value === null) return validateNull(schema, path, errors)
-
-  const actual = jsonType(value)
-  if (!validateType(actual, schema, path, errors)) return errors
-
-  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
-    errors.push({
-      path,
-      msg: `value ${JSON.stringify(value)} not in enum [${schema.enum.map((e) => JSON.stringify(e)).join(', ')}]`,
-    })
-    return errors
-  }
-
-  if (actual === 'object') {
-    for (const req of schema.required ?? []) {
-      if (!(req in value)) {
-        errors.push({
-          path: `${path}.${req}`,
-          msg: 'required property missing',
-        })
-      }
-    }
-    if (schema.properties) {
-      for (const [k, propSchema] of Object.entries(schema.properties)) {
-        if (k in value) {
-          validate(value[k], propSchema, `${path}.${k}`, errors, depth + 1)
-        }
-      }
-    }
-  }
-  if (actual === 'array' && schema.items) {
-    for (let i = 0; i < value.length; i++) {
-      validate(value[i], schema.items, `${path}[${i}]`, errors, depth + 1)
-    }
-  }
-  return errors
-}
-
 /* ----- test cases ----- */
+
+const codelistTermsHandler = libraryHandlers.find(
+  (handler) =>
+    handler.method === 'GET' && handler.regex.test('/ct/codelists/terms')
+)
 
 const cases = [
   ...studyHandlers.map((h) => ({ ...h, source: 'studyHandlers' })),
   ...libraryHandlers.map((h) => ({ ...h, source: 'libraryHandlers' })),
+  ...crfHandlers.map((h) => ({ ...h, source: 'crfHandlers' })),
+  ...['SEMTCDT', 'CODMDT', 'AGE_AT_BASELINE_RL', 'AGE_GRP_RL'].map(
+    (submissionValue) => ({
+      ...codelistTermsHandler,
+      source: 'libraryHandlers',
+      params: { codelist_submission_value: submissionValue },
+    })
+  ),
 ]
 
-// A handler that answers only some queries returns undefined for the rest, and
-// mockBackend falls through to the spec-generated walker. Such a handler names
-// the query that reaches its hand-tuned case in `sampleParams`.
+// A handler that answers only some queries or uids returns undefined for the
+// rest, and mockBackend falls through to the spec-generated walker. Such a
+// handler names the query that reaches its hand-tuned case in `sampleParams`
+// and the path that does in `samplePath`.
 function syntheticCtx(handler, samplePath) {
   return {
     method: handler.method,
     path: samplePath,
-    params: structuredClone(handler.sampleParams ?? {}),
+    params: structuredClone(handler.params ?? handler.sampleParams ?? {}),
     data: {},
     state: {},
     persist: () => {},
@@ -249,8 +86,9 @@ function syntheticCtx(handler, samplePath) {
 }
 
 for (const handler of cases) {
-  const samplePath = regexToSamplePath(handler.regex)
-  const label = `${handler.method} ${samplePath} (${handler.source})`
+  const samplePath = handler.samplePath ?? regexToSamplePath(handler.regex)
+  const query = handler.params ? `?${new URLSearchParams(handler.params)}` : ''
+  const label = `${handler.method} ${samplePath}${query} (${handler.source})`
 
   test(label, async (t) => {
     const op = findOp(handler.method, samplePath)
@@ -267,7 +105,8 @@ for (const handler of cases) {
     if (result === undefined) {
       throw new Error(
         `${label} fell through to the schema walker, so its hand-tuned ` +
-          'payload was not checked: give the handler sampleParams that reach it'
+          'payload was not checked: give the handler sampleParams or a ' +
+          'samplePath that reach it'
       )
     }
     const status = result?.status ?? 200
@@ -276,7 +115,15 @@ for (const handler of cases) {
       return
     }
 
-    const errors = validate(result?.data ?? null, op.responseSchema, '$', [], 0)
+    // A listing asked for some fields leaves out the others, as on the API.
+    const sparse = Boolean(handler.sampleParams?.fields)
+    const errors = validate(
+      result?.data ?? null,
+      op.responseSchema,
+      '$',
+      [],
+      0
+    ).filter((e) => !(sparse && e.msg === 'required property missing'))
     if (errors.length > 0) {
       const shown = errors
         .slice(0, 15)

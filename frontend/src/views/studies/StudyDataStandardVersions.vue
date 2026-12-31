@@ -14,6 +14,9 @@
         </v-window-item>
         <v-window-item value="dictionaries">
           <template v-if="activePanel === 'dictionaries'">
+            <DictionarySelectionsTable
+              :key="`dictionaries-${tabKeys.dictionaries}`"
+            />
             <StudyStandardEvidence kind="dictionaries" />
           </template>
         </v-window-item>
@@ -31,6 +34,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CTStandardVersionsTable from '@/components/studies/dataStandardVersions/CTStandardVersionsTable.vue'
+import DictionarySelectionsTable from '@/components/studies/dataStandardVersions/DictionarySelectionsTable.vue'
 import NavigationTabs from '@/components/tools/NavigationTabs.vue'
 import StudyStandardEvidence from '@/components/studies/dataStandardVersions/StudyStandardEvidence.vue'
 

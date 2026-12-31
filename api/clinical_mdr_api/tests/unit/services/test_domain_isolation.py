@@ -22,6 +22,9 @@ from clinical_mdr_api.tests.unit.domain.controlled_terminology_aggregates.test_c
     create_random_ct_term_name_ar,
     create_random_ct_term_name_ars,
 )
+from clinical_mdr_api.tests.unit.domain.dictionary_aggregates.test_dictionary_term import (
+    create_random_dictionary_term_ar,
+)
 from clinical_mdr_api.tests.unit.domain.project_aggregate.test_project import (
     create_random_project,
 )
@@ -693,6 +696,9 @@ def fixture_patch_service(monkeypatch, parent_scope):
     )
     repos.ct_term_name_repository.find_by_uids.__module__ = (
         ct_term_generic_repository.__name__
+    )
+    repos.dictionary_term_generic_repository.find_by_uid.return_value = (
+        create_random_dictionary_term_ar()
     )
     repos.project_repository.find_by_project_number.return_value = (
         create_random_project(

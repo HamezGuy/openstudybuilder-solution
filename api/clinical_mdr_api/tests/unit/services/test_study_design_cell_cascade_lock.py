@@ -268,8 +268,10 @@ def test_mutable_cascade_preserves_delete_ordering_and_related_operations(cascad
         cascade.selection_repository.find_by_study.assert_called_once_with(
             study_uid=STUDY_UID, for_update=True
         )
+        # An arm is deleted with the caller's reason, or None when none was given.
+        reasons = {"change_reasons": None} if cascade.kind == "arm" else {}
         cascade.selection_repository.save.assert_called_once_with(
-            cascade.selection, AUTHOR
+            cascade.selection, AUTHOR, **reasons
         )
         assert cascade.events[-2] == "close"
         if cascade.kind == "element":

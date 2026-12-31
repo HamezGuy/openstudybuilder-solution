@@ -19,13 +19,11 @@ from fastapi.middleware import Middleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.routing import APIRoute
 from opencensus.ext.azure.trace_exporter import AzureExporter
 from opencensus.trace.print_exporter import PrintExporter
 from opencensus.trace.samplers import AlwaysOnSampler
 from starlette_context.middleware import RawContextMiddleware
 
-from common.auth.dependencies import security
 from common.config import settings
 from common.openapi import (
     strip_min_length_from_nullable_input_strings,
@@ -193,21 +191,18 @@ def build_openapi_func(
                 "api:///API.call": "Make calls to the API"
             }
 
-            # Stamp BearerJwtAuth onto routes protected by the security dependency
-            api_routes = [route for route in app.routes if isinstance(route, APIRoute)]
-            for route in api_routes:
-                if not any(dep for dep in route.dependencies if dep == security):
-                    continue
-                path = getattr(route, "path")
-                methods = [method.lower() for method in getattr(route, "methods")]
-                for method in methods:
-                    endpoint_security: list[Any] = openapi_schema["paths"][path][
-                        method
-                    ].get("security", [])
-                    endpoint_security.append({"BearerJwtAuth": []})
-                    openapi_schema["paths"][path][method][
-                        "security"
-                    ] = endpoint_security
+            # Stamp BearerJwtAuth onto every operation protected by the security
+            # dependency. Read from the schema, since FastAPI no longer exposes
+            # included routers' routes as APIRoute objects in app.routes.
+            for path_item in openapi_schema["paths"].values():
+                for operation in path_item.values():
+                    endpoint_security: list[Any] = operation.get("security", [])
+                    if any(
+                        "OAuth2AuthorizationCodeBearer" in requirement
+                        for requirement in endpoint_security
+                    ):
+                        endpoint_security.append({"BearerJwtAuth": []})
+                        operation["security"] = endpoint_security
 
         # Response cleanup: always add 400, optionally drop 422
         for path_item in openapi_schema["paths"].values():

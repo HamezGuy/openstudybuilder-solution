@@ -19,7 +19,7 @@ services:
     stop_grace_period: 2m
     build:
       args:
-        NEO4J_VERSION_PINNED: ${NEO4J_VERSION_PINNED:-2026.06.0}
+        NEO4J_VERSION_PINNED: ${NEO4J_VERSION_PINNED:-2026.11.0}
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.14-slim}
         INCLUDE_DUMMY_STUDIES: ${INCLUDE_DUMMY_STUDIES:-false}
         # The seed build runs Neo4j plus several Python importers. Keep its
@@ -79,6 +79,7 @@ services:
       dockerfile: Dockerfile
       args:
         TARGET: ${BUILD_TARGET:-dev}
+        PRELOAD_EMBEDDING_MODEL: ${PRELOAD_EMBEDDING_MODEL:-false}
     image: ${API_IMAGE:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -175,6 +176,12 @@ services:
       STAGING_BATCH_SIZE: "${STAGING_BATCH_SIZE:-1000}"
       JOB_STALE_AFTER_SECONDS: "${JOB_STALE_AFTER_SECONDS:-14400}"
       STANDARDS_IMPORT_CDISC_API_BASE_URL: "${STANDARDS_IMPORT_CDISC_API_BASE_URL:-https://library.cdisc.org/api}"
+      # Saving a codelist or term name also stores an embedding of it for semantic
+      # search, even while that search mode is hidden by its feature flag. The
+      # language model takes about 0.5 GB of memory and comes from Hugging Face on
+      # first use, unless the image was built with PRELOAD_EMBEDDING_MODEL=true.
+      # false turns the embeddings and the semantic search mode off.
+      EMBEDDING_ENABLED: "${EMBEDDING_ENABLED:-true}"
 
   # Consumer API image & service
   consumerapi:
@@ -244,6 +251,8 @@ services:
         PORT: 5005
       context: ./frontend
       dockerfile: Dockerfile
+      additional_contexts:
+        sbom_sources: .
     image: ${FRONTEND_IMAGE:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -264,6 +273,8 @@ services:
       OAUTH_METADATA_URL: "${COMMAND_CENTER_METADATA_URL:-http://host.docker.internal:7000/.well-known/openid-configuration}"
       OAUTH_API_APP_ID: "${COMMAND_CENTER_OSB_AUDIENCE:-accuratrial-openstudybuilder}"
       OAUTH_UI_APP_ID: "${OAUTH_UI_APP_ID:-}"
+      IDLE_TIMEOUT_ENABLED: "${IDLE_TIMEOUT_ENABLED:-}"
+      IDLE_TIMEOUT_MINUTES: "${IDLE_TIMEOUT_MINUTES:-}"
       APPINSIGHTS_DISABLE: "true"
 
   # Documentation portal image for production (see docs service for local development)

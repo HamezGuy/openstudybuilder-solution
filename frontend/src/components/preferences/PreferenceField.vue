@@ -37,6 +37,19 @@
       @update:model-value="(val) => $emit('update:value', val)"
     />
 
+    <!-- Default search mode field -->
+    <v-select
+      v-else-if="preferenceKey === 'default_search_mode'"
+      :model-value="value"
+      :label="label"
+      :items="searchModeItems"
+      item-title="title"
+      item-value="value"
+      hide-details="auto"
+      data-cy="default-search-mode"
+      @update:model-value="(val) => $emit('update:value', val)"
+    />
+
     <!-- Enum field -->
     <v-select
       v-else-if="metadata.type === 'enum'"
@@ -54,10 +67,11 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { languageNames } from '@/locales/language'
 import { APP_THEMES, THEME_NAMES } from '@/plugins/vuetify'
+import { useFeatureFlagsStore } from '@/stores/feature-flags'
 
 const { t, te } = useI18n()
+const featureFlagsStore = useFeatureFlagsStore()
 
 const props = defineProps({
   preferenceKey: {
@@ -91,13 +105,32 @@ const themeItems = computed(() => {
   }))
 })
 
+// Semantic search is only offered when its feature flag is on, unless it is the current value
+const searchModeItems = computed(() =>
+  (props.metadata.allowed_values || [])
+    .filter(
+      (mode) =>
+        mode !== 'semantic' ||
+        props.value === 'semantic' ||
+        featureFlagsStore.getFeatureFlag('semantic_search')
+    )
+    .map((mode) => ({ value: mode, title: t(`SearchField.mode_${mode}`) }))
+)
+
+// Show each language in its own name ("English", "Français") rather than its code
+function languageName(code) {
+  try {
+    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code)
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+  } catch {
+    return code
+  }
+}
+
 const enumItems = computed(() => {
   return (props.metadata.allowed_values || []).map((value) => ({
     value,
-    title:
-      props.preferenceKey === 'language'
-        ? (languageNames[value] ?? value)
-        : value,
+    title: props.preferenceKey === 'language' ? languageName(value) : value,
   }))
 })
 

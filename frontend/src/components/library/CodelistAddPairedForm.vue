@@ -30,7 +30,7 @@
                 <v-radio
                   :value="item.codelist_uid"
                   :aria-label="
-                    $t('TermsSelectionForm.select_codelist_row', {
+                    $t('CodelistPicker.select_codelist_row', {
                       name: item.name?.name || item.codelist_uid,
                     })
                   "

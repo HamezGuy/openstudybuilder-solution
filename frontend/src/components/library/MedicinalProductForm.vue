@@ -239,8 +239,6 @@ function close() {
 }
 
 async function addProduct(data) {
-  notificationHub.clearErrors()
-
   data.library_name = libConstants.LIBRARY_SPONSOR
   await api.create(data)
   emit('created')
@@ -251,8 +249,6 @@ async function addProduct(data) {
 }
 
 async function updateProduct(data) {
-  notificationHub.clearErrors()
-
   data.change_description = t('_global.work_in_progress')
   await api.update(props.medicinalProductUid, data)
   emit('updated')
@@ -263,6 +259,8 @@ async function updateProduct(data) {
 }
 
 async function submit() {
+  notificationHub.clearErrors()
+
   const data = {
     name: form.value.name,
     compound_uid: form.value.compound_uid,
@@ -273,8 +271,8 @@ async function submit() {
   if (form.value.pharmaceutical_product_uid) {
     data.pharmaceutical_product_uids = [form.value.pharmaceutical_product_uid]
   }
-  data.dose_value_uids = await createNumericValues(form.value.dose_values)
   try {
+    data.dose_value_uids = await createNumericValues(form.value.dose_values)
     if (!props.medicinalProductUid) {
       await addProduct(data)
     } else {

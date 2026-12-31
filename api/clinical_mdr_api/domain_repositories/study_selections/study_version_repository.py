@@ -6,6 +6,7 @@ from neomodel import db
 from clinical_mdr_api.domain_repositories._utils.helpers import (
     acquire_write_lock_study_value,
 )
+from clinical_mdr_api.domain_repositories._utils.transactions import ensure_transaction
 from clinical_mdr_api.domain_repositories.controlled_terminologies.ct_codelist_attributes_repository import (
     CTCodelistAttributesRepository,
 )
@@ -20,7 +21,6 @@ from clinical_mdr_api.domain_repositories.models.study_audit_trail import Create
 from clinical_mdr_api.domain_repositories.models.study_selections import StudyVersion
 from clinical_mdr_api.domains.study_selections.study_amendment import StudyAmendmentVO
 from clinical_mdr_api.repositories._utils import calculate_total_count_from_query_result
-from clinical_mdr_api.services._utils import ensure_transaction
 from common.auth.user import user
 from common.config import settings
 from common.exceptions import NotFoundException, ValidationException
@@ -468,7 +468,7 @@ class StudyVersionRepository:
         WITH study_value, all_versions, max_date,
         head([v IN all_versions WHERE coalesce(v.end_date, v.start_date) = max_date]) as latest_version
 
-        WITH study_value, max_date, latest_version, apoc.coll.sort([v IN all_versions | v.status]) as all_statuses,
+        WITH study_value, max_date, latest_version, coll.sort([v IN all_versions | v.status]) as all_statuses,
              [v IN all_versions WHERE v.version=latest_version.version AND v.status IN ['LOCKED','RELEASED'] |
                 {status:v.status, at:toString(v.start_date), nativeActorId:v.author_id}] AS state_changes
     

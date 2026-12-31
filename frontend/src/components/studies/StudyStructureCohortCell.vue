@@ -2,7 +2,10 @@
   <td>
     <div v-for="cohort in visible" :key="cohort.cohort_uid" class="mb-1">
       <div class="text-body-large line-height-125">{{ cohort.name }}</div>
-      <div v-if="cohort.number_of_subjects != null" class="text-body-medium text-gray">
+      <div
+        v-if="cohort.number_of_subjects != null"
+        class="text-body-medium text-gray"
+      >
         {{
           $t('StudyStructureOverview.subjects_count', {
             count: cohort.number_of_subjects,
@@ -22,5 +25,7 @@ const props = defineProps({
   armUid: { type: String, required: true },
   branchUid: { type: String, default: null },
 })
-const visible = computed(() => cohortsForStructureRow(props.cohorts, props.armUid, props.branchUid))
+const visible = computed(() =>
+  cohortsForStructureRow(props.cohorts, props.armUid, props.branchUid)
+)
 </script>

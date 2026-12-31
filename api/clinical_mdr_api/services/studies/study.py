@@ -39,6 +39,7 @@ from clinical_mdr_api.domains.study_definition_aggregates.root import (
 )
 from clinical_mdr_api.domains.study_definition_aggregates.study_configuration import (
     OBSERVATIONAL_STUDY_CODELISTS,
+    FieldConfiguration,
 )
 from clinical_mdr_api.domains.study_definition_aggregates.study_metadata import (
     _STUDY_SUBPART_ACRONYM_PATTERN,
@@ -276,6 +277,15 @@ class StudyService:
     # and convenience method to close all repos
     def _close_all_repos(self) -> None:
         self._repos.close()
+
+    def _ensure_reason_term_exists(self, term_uid: str) -> None:
+        # Checked before the SoA snapshots are built. The study version
+        # repository checks it again, but only after that work is done.
+        NotFoundException.raise_if_not(
+            self._repos.ct_term_name_repository.term_specific_exists_by_uid(term_uid),
+            "Reason for change term",
+            term_uid,
+        )
 
     @staticmethod
     def filter_result_by_requested_fields(
@@ -593,7 +603,9 @@ class StudyService:
             and current_metadata.study_population
         ):
             all_term_uids.update(
-                current_metadata.study_population.controlled_terminology_uids()
+                self._collect_term_uids_from_dataclass(
+                    current_metadata.study_population
+                )
             )
 
         if (
@@ -686,9 +698,14 @@ class StudyService:
 
         Collects values from fields ending with '_code' or '_null_value_code' (scalar str),
         and from fields ending with '_codes' (list[str]).
+        Fields holding dictionary term UIDs (e.g. SNOMED) are skipped, as they are
+        not CT terms and would not be found by the CT term repository.
         """
+        dictionary_term_fields = FieldConfiguration.dictionary_term_field_names()
         uids: set[str] = set()
         for f in dataclasses.fields(vo):
+            if f.name in dictionary_term_fields:
+                continue
             if f.name.endswith(("_code", "_null_value_code")):
                 val = getattr(vo, f.name)
                 if val is not None:
@@ -896,6 +913,7 @@ class StudyService:
             _, _, previous_version = (
                 self._repos.study_version_repository.get_selected_version(uid)
             )
+            self._ensure_reason_term_exists(reason_for_lock_term_uid)
             previous_locked_version = (
                 str(study_definition.latest_locked_metadata.ver_metadata.version_number)
                 if study_definition.latest_locked_metadata is not None
@@ -1256,6 +1274,7 @@ class StudyService:
             _, _, previous_version = (
                 self._repos.study_version_repository.get_selected_version(uid)
             )
+            self._ensure_reason_term_exists(reason_for_unlock_term_uid)
             if study_definition.study_parent_part_uid:
                 self._check_appendix_unlock(study_definition, previous_version)
             study_definition.unlock(self.author_id)
@@ -1365,6 +1384,7 @@ class StudyService:
             _, _, previous_version = (
                 self._repos.study_version_repository.get_selected_version(uid)
             )
+            self._ensure_reason_term_exists(reason_for_release_uid)
 
             # save Protocol SoA and Protocol Lab table SoA snapshots
             StudyFlowchartService().save_all_soa_snapshots(
@@ -1817,6 +1837,7 @@ class StudyService:
                 find_all_study_time_units=self._repos.unit_definition_repository.find_all,
                 find_study_parent_part_by_uid=self._repos.study_definition_repository.find_by_uid,
                 find_term_by_uids=self._repos.ct_term_name_repository.find_by_uids,
+                find_dictionary_term_by_uid=self._repos.dictionary_term_generic_repository.find_by_uid,
             )
             for item in all_items.items
         ]
@@ -1935,6 +1956,24 @@ class StudyService:
                 msg="Study Branch should be also included",
             )
             list_of_items_to_copy.append("StudyCohort")
+        if study_clone_input.copy_study_design_population:
+            list_of_items_to_copy.append("StudyDesignPopulation")
+        if study_clone_input.copy_study_subgroup_factor:
+            list_of_items_to_copy.append("StudySubgroupFactor")
+        if study_clone_input.copy_study_subgroup_level:
+            BusinessLogicException.raise_if(
+                study_clone_input.copy_study_subgroup_factor is False,
+                msg="Study Subgroup Factor should be also included",
+            )
+            list_of_items_to_copy.append("StudySubgroupLevel")
+        if study_clone_input.copy_study_stratification_factor:
+            list_of_items_to_copy.append("StudyStratificationFactor")
+        if study_clone_input.copy_study_stratification_level:
+            BusinessLogicException.raise_if(
+                study_clone_input.copy_study_stratification_factor is False,
+                msg="Study Stratification Factor should be also included",
+            )
+            list_of_items_to_copy.append("StudyStratificationLevel")
         if study_clone_input.copy_study_epoch:
             list_of_items_to_copy.append("StudyEpoch")
         if study_clone_input.copy_study_visit:
@@ -2025,6 +2064,11 @@ class StudyService:
             or study_clone_input.copy_study_branch_arm
             or study_clone_input.copy_study_element
             or study_clone_input.copy_study_cohort
+            or study_clone_input.copy_study_design_population
+            or study_clone_input.copy_study_subgroup_factor
+            or study_clone_input.copy_study_subgroup_level
+            or study_clone_input.copy_study_stratification_factor
+            or study_clone_input.copy_study_stratification_level
             or study_clone_input.copy_study_epoch
             or study_clone_input.copy_study_visit
             or study_clone_input.copy_study_visits_study_footnote
@@ -2316,6 +2360,7 @@ class StudyService:
                 find_all_study_time_units=self._repos.unit_definition_repository.find_all,
                 find_study_parent_part_by_uid=self._repos.study_definition_repository.find_by_uid,
                 find_term_by_uids=self._repos.ct_term_name_repository.find_by_uids,
+                find_dictionary_term_by_uid=self._repos.dictionary_term_generic_repository.find_by_uid,
             )
         finally:
             self._close_all_repos()
@@ -3138,6 +3183,7 @@ class StudyService:
                 find_all_study_time_units=self._repos.unit_definition_repository.find_all,
                 find_study_parent_part_by_uid=self._repos.study_definition_repository.find_by_uid,
                 find_term_by_uids=self._repos.ct_term_name_repository.find_by_uids,
+                find_dictionary_term_by_uid=self._repos.dictionary_term_generic_repository.find_by_uid,
             )
         finally:
             self._close_all_repos()

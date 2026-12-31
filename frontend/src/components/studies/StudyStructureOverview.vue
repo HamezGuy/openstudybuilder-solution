@@ -8,7 +8,7 @@
     />
     <v-alert v-else-if="designError" type="error" variant="tonal">
       {{ $t('StudyStructureOverview.design_load_failed') }}
-      <v-btn variant="text" @click="loadDesign">{{
+      <v-btn variant="text" @click="loadDesign()">{{
         $t('_global.retry')
       }}</v-btn>
     </v-alert>
@@ -54,17 +54,24 @@
         <v-progress-linear v-if="detailStatus === 'loading'" indeterminate />
         <v-alert v-if="detailStatus === 'error'" type="warning" variant="tonal">
           {{ $t('StudyStructureOverview.design_load_failed') }}
-          <v-btn variant="text" @click="loadDetails">{{
+          <v-btn variant="text" @click="loadDetails()">{{
             $t('_global.retry')
           }}</v-btn>
         </v-alert>
         <template v-if="detailStatus === 'ready'">
           <v-row>
-            <v-col cols="4">
+            <v-col :cols="canSwitchDesignClass ? 6 : 4">
               <div class="text-body-large line-height-125">
                 {{ $t('StudyStructureOverview.study_design_class') }}
               </div>
-              <div class="text-headline-small font-weight-bold mt-1">
+              <StudyDesignClassSwitch
+                v-if="canSwitchDesignClass"
+                class="mt-1"
+                style="max-width: 560px"
+                :design-class="designClass"
+                @saved="onDesignClassSaved"
+              />
+              <div v-else class="text-headline-small font-weight-bold mt-1">
                 {{
                   designClass === null
                     ? $t('Workspace.unavailable')
@@ -246,16 +253,20 @@
 </template>
 
 <script setup>
+import StudyDesignClassSwitch from './StudyDesignClassSwitch.vue'
 import StudyStructureCohortCell from './StudyStructureCohortCell.vue'
 import armsApi from '@/api/arms'
 import cohortsApi from '@/api/cohorts'
+import { useAccessGuard } from '@/composables/accessGuard'
 import visitConstants from '@/constants/visits'
 import { useStudiesGeneralStore } from '@/stores/studies-general'
 import studyEpochsApi from '@/api/studyEpochs'
-import { onMounted, ref, computed } from 'vue'
+import { inject, onMounted, ref, computed } from 'vue'
 import studyApi from '@/api/study'
 import { studyPopulationTarget } from '@/utils/studyPopulationTarget'
 
+const roles = inject('roles')
+const accessGuard = useAccessGuard()
 const studiesGeneralStore = useStudiesGeneralStore()
 const studyUid = studiesGeneralStore.selectedStudy.uid
 
@@ -275,6 +286,14 @@ const sourceVariable = ref({})
 const population = ref(null)
 const populationLoading = ref(true)
 const populationError = ref(false)
+
+// Only a class that was read, on the current version of the study, can be changed
+const canSwitchDesignClass = computed(
+  () =>
+    Boolean(designClass.value) &&
+    accessGuard.checkPermission(roles.STUDY_WRITE) &&
+    studiesGeneralStore.selectedStudyVersion === null
+)
 
 const studyEpochs = ref([])
 const plannedNumberOfSubjects = computed(() =>
@@ -321,8 +340,15 @@ const detailStatus = ref('idle')
 function openDetails(event) {
   if (event.currentTarget.open && detailStatus.value === 'idle') loadDetails()
 }
-async function loadDetails() {
-  detailStatus.value = 'loading'
+// Switching to assisted mode removes the branch arms. Both reads keep the open
+// section on screen while they run.
+function onDesignClassSaved(newClass) {
+  designClass.value = newClass
+  loadDesign({ quiet: true })
+  loadDetails({ quiet: true })
+}
+async function loadDetails({ quiet = false } = {}) {
+  if (!quiet) detailStatus.value = 'loading'
   try {
     const [epochs, designCells, cohortRows, classification, source] =
       await Promise.all([
@@ -349,8 +375,8 @@ async function loadDetails() {
   }
 }
 
-async function loadDesign() {
-  designLoading.value = true
+async function loadDesign({ quiet = false } = {}) {
+  designLoading.value = !quiet
   designError.value = false
   const params = { page_size: 0 }
   try {

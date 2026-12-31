@@ -8,7 +8,7 @@ from typing import Any
 
 from authlib.integrations.base_client import OAuth2Mixin
 from authlib.jose import JsonWebKey, JsonWebToken, JWTClaims, Key, KeySet
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from common.exceptions import NotAuthenticatedException
 

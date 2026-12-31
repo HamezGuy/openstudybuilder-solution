@@ -18,6 +18,9 @@
       >
         <v-icon v-if="tab.icon" :color="tab.color">{{ tab.icon }}</v-icon>
         {{ tab.label }}
+        <v-tooltip v-if="tab.tooltip" activator="parent" location="top">
+          {{ tab.tooltip }}
+        </v-tooltip>
       </v-btn>
     </v-btn-toggle>
   </div>
@@ -214,6 +217,7 @@
     :open="showBatchEditForm"
     :selection="currentSelection"
     @updated="onStudyActivitiesChanged"
+    @deleted="clearTableSelection"
     @close="closeBatchEditForm"
     @remove="unselectItem"
   />
@@ -375,18 +379,21 @@ const statusTabs = computed(() => [
     icon: 'mdi-alert-circle-outline',
     color: 'error',
     name: t('StudyActivityTable.status_updated'),
+    tooltip: t('StudyActivityTable.updated_tooltip'),
   },
   {
     value: 'reviewed',
     icon: 'mdi-alert-outline',
     color: 'warning',
     name: t('StudyActivityTable.status_reviewed'),
+    tooltip: t('StudyActivityTable.reviewed_tooltip'),
   },
   {
     value: 'commented',
     icon: 'mdi-comment-text-outline',
     color: 'blue',
     name: t('StudyActivityTable.status_commented'),
+    tooltip: t('StudyActivityTable.commented_tooltip'),
   },
 ])
 const headers = computed(() => [
@@ -601,6 +608,9 @@ function actionsMenuBadge(item) {
       icon: item.keep_old_version
         ? 'mdi-alert-outline'
         : 'mdi-alert-circle-outline',
+      tooltip: item.keep_old_version
+        ? t('StudyActivityTable.reviewed_tooltip')
+        : t('StudyActivityTable.updated_tooltip'),
     }
   }
   return undefined
@@ -809,6 +819,11 @@ function onStudyActivitiesUpdated() {
 function onStudyActivitiesChanged() {
   onStudyActivitiesUpdated()
   emit('activitiesChanged')
+}
+
+// The table keeps its selection across pages and refetches, so deleted rows would stay selected
+function clearTableSelection() {
+  if (table.value) table.value.selected = []
 }
 
 function unselectItem(item) {

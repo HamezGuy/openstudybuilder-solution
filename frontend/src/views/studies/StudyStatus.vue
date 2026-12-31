@@ -77,7 +77,10 @@
       </HelpButton>
     </div>
     <WorkingSourceProjection
-      v-if="studiesGeneralStore.selectedStudy?.uid && !studiesGeneralStore.selectedStudyVersion"
+      v-if="
+        studiesGeneralStore.selectedStudy?.uid &&
+        !studiesGeneralStore.selectedStudyVersion
+      "
       :study-uid="studiesGeneralStore.selectedStudy.uid"
     />
     <NavigationTabs :tabs="tabs">

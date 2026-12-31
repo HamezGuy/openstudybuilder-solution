@@ -1,10 +1,8 @@
-"""A sponsor term's name and algorithm are versioned independently on change.
+"""The requests a changed sponsor term sends.
 
-find_term_in_codelists() reads existing terms from /ct/codelists/{uid}/terms, whose
-items carry sponsor_preferred_name flat. patch_term_if_required() read only the
-nested form (name.sponsor_preferred_name), saw None for every existing term and
-created a new name version on every run: re-running the 2.10 datatype import on a
-2.9 database re-versioned each unchanged term once per pass.
+A term's name and algorithm are versioned independently, each with one new version,
+one patch and one approval. test_patch_term_if_required.py covers which name changes
+need a new version.
 """
 
 import asyncio
@@ -40,28 +38,13 @@ def patch_calls(existing, new):
     return api.calls
 
 
-INTEGER = {
-    "sponsor_preferred_name": "Integer",
-    "sponsor_preferred_name_sentence_case": "integer",
-}
-
-
-def test_flat_existing_term_with_the_same_name_is_left_alone():
-    existing = {"term_uid": "CTTerm_000179", "sponsor_preferred_name": "Integer"}
-    assert not patch_calls(existing, INTEGER)
-
-
-def test_nested_existing_name_is_still_read():
-    existing = {
-        "term_uid": "CTTerm_000179",
-        "name": {"sponsor_preferred_name": "Integer"},
+def test_algorithm_update_does_not_reversion_an_unchanged_name():
+    names = {
+        "sponsor_preferred_name": "Device",
+        "sponsor_preferred_name_sentence_case": "device",
     }
-    assert not patch_calls(existing, INTEGER)
-
-
-def test_algorithm_update_does_not_reversion_an_unchanged_flat_name():
-    existing = {"term_uid": "Device_1", "sponsor_preferred_name": "Device"}
-    new = {"sponsor_preferred_name": "Device", "algorithm": "previous"}
+    existing = {"term_uid": "Device_1", **names}
+    new = {**names, "algorithm": "previous"}
     attributes = "/ct/terms/Device_1/attributes"
     assert patch_calls(existing, new) == [("get", attributes)]
 
@@ -79,6 +62,7 @@ def test_changed_name_gets_one_new_version_patch_and_approval():
     existing = {
         "term_uid": "CTTerm_000197",
         "sponsor_preferred_name": "Intervale Date Time",
+        "sponsor_preferred_name_sentence_case": "intervale date time",
     }
     calls = patch_calls(
         existing,

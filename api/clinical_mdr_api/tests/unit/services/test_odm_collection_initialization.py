@@ -16,6 +16,7 @@ import pytest
 from neomodel import db
 from pydantic import ValidationError
 
+from clinical_mdr_api.domain_repositories._utils import transactions
 from clinical_mdr_api.domain_repositories._utils.native_read_cache import (
     native_read_cached,
 )
@@ -31,7 +32,6 @@ from clinical_mdr_api.models.odms.collection_initialization import (
 )
 from clinical_mdr_api.models.odms.item import OdmItemParentGroup
 from clinical_mdr_api.models.odms.item_group import OdmItemGroupItemPostInput
-from clinical_mdr_api.services import _utils
 from clinical_mdr_api.services.odms.collection_initialization import (
     OdmCollectionInitializationConflict,
     initialize_odm_collection,
@@ -269,7 +269,7 @@ def native(monkeypatch):
     store = StagedStore()
     monkeypatch.setattr(db, "_active_transaction", None)
     monkeypatch.setattr(
-        _utils,
+        transactions,
         "TransactionProxy",
         # pylint: disable-next=unnecessary-lambda
         lambda database: store.transaction(database),

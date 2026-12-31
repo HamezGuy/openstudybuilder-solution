@@ -50,6 +50,7 @@ services:
       dockerfile: Dockerfile
       args:
         TARGET: ${BUILD_TARGET:-prod}
+        PRELOAD_EMBEDDING_MODEL: ${PRELOAD_EMBEDDING_MODEL:-false}
     image: ${API_IMAGE:-clinical-mdr-api}
     environment:
       NEO4J_DSN: "${NEO4J_DSN:-bolt://neo4j:${NEO4J_MDR_AUTH_PASSWORD:?Set NEO4J_MDR_AUTH_PASSWORD in .env or environment}@database:7687/neo4j}"

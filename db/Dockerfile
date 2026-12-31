@@ -4,9 +4,9 @@
 # seeds the store) and the production-stage runtime image (which opens it):
 # Neo4j never downgrades a store to an older kernel, so a floating "latest"
 # that resolves the tarball ahead of the published Docker image leaves the
-# seeded `mdrdb` permanently offline. 2026.06.0 is the newest version present
+# seeded `mdrdb` permanently offline. 2026.11.0 is the newest version present
 # on BOTH dist.neo4j.org and Docker Hub library/neo4j.
-ARG NEO4J_VERSION_PINNED=2026.06.0
+ARG NEO4J_VERSION_PINNED=2026.11.0
 ARG NEO4J_IMAGE=neo4j:${NEO4J_VERSION_PINNED}-enterprise
 ARG PYTHON_IMAGE=python:3.14-slim
 

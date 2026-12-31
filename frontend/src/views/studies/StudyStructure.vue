@@ -20,6 +20,7 @@
             :is="item.panel"
             v-if="activePanel === item.tab"
             :key="`${item.tab}-${tabKeys[item.tab]}`"
+            v-bind="item.props"
           />
         </v-window-item>
       </template>
@@ -72,6 +73,9 @@ const panels = {
   arms: panel(() => import('@/components/studies/StudyArmsTable.vue')),
   branches: panel(() => import('@/components/studies/StudyBranchesTable.vue')),
   cohorts: panel(() => import('@/components/studies/StudyCohortsTable.vue')),
+  factor_levels: panel(
+    () => import('@/components/studies/StudyFactorLevels.vue')
+  ),
   epochs: panel(() => import('@/components/studies/StudyEpochTable.vue')),
   elements: panel(() => import('@/components/studies/StudyElementsTable.vue')),
   visits: panel(
@@ -85,6 +89,7 @@ const panels = {
   ),
 }
 
+// Only the open tab is mounted, so every tab reads the current design when it is opened.
 const tabs = computed(() => [
   { tab: 'overview', name: t('_global.overview'), panel: panels.overview },
   { tab: 'arms', name: t('Sidebar.study.study_arms'), panel: panels.arms },
@@ -97,6 +102,18 @@ const tabs = computed(() => [
     tab: 'cohorts',
     name: t('Sidebar.study.study_cohorts'),
     panel: panels.cohorts,
+  },
+  {
+    tab: 'subgroups',
+    name: t('Sidebar.study.study_subgroups'),
+    panel: panels.factor_levels,
+    props: { kind: 'subgroup' },
+  },
+  {
+    tab: 'stratifications',
+    name: t('Sidebar.study.study_stratifications'),
+    panel: panels.factor_levels,
+    props: { kind: 'stratification' },
   },
   {
     tab: 'epochs',

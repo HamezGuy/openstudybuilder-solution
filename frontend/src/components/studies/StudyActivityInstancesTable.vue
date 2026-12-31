@@ -40,6 +40,9 @@
         >
           <v-icon v-if="tab.icon" :color="tab.color">{{ tab.icon }}</v-icon>
           {{ tab.label }}
+          <v-tooltip v-if="tab.tooltip" activator="parent" location="top">
+            {{ tab.tooltip }}
+          </v-tooltip>
         </v-btn>
       </v-btn-toggle>
       <v-btn
@@ -522,12 +525,14 @@ const statusTabs = computed(() => [
     icon: 'mdi-alert-circle-outline',
     color: 'error',
     name: t('StudyActivityInstances.status_updated'),
+    tooltip: t('StudyActivityInstances.updated_tooltip'),
   },
   {
     value: 'reviewed',
     icon: 'mdi-alert-outline',
     color: 'warning',
     name: t('StudyActivityTable.status_reviewed'),
+    tooltip: t('StudyActivityInstances.reviewed_tooltip'),
   },
 ])
 const defaultFilters = computed(() => {
@@ -802,6 +807,9 @@ function actionsMenuBadge(item) {
       icon: item.keep_old_version
         ? 'mdi-alert-outline'
         : 'mdi-alert-circle-outline',
+      tooltip: item.keep_old_version
+        ? t('StudyActivityInstances.reviewed_tooltip')
+        : t('StudyActivityInstances.updated_tooltip'),
     }
   }
   return undefined

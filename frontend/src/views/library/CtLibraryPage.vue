@@ -41,6 +41,12 @@ watch(
 
 onMounted(() => {
   if (route.params.library_name) {
+    // The sidebar reads the libraries when its Code Lists menu opens, so on a
+    // direct link the guard finds no entry to place this page under.
+    const codeLists = appStore.menuItems.Library.items.find(
+      (item) => item.id === 'codelists_tile'
+    )
+    appStore.addBreadcrumbsLevel(codeLists.title, codeLists.url, 1)
     appStore.addBreadcrumbsLevel(
       route.params.library_name,
       { name: 'CtLibrary', params: route.params },

@@ -17,6 +17,9 @@ by project and number and then needs read on each of them.
 
 AR-EO-08 (2026-10-26): a blank or padded ``{uid}`` no longer skips the per-study
 check, or passes it as a uid other than the one the handler receives.
+
+OpenStudyBuilder 2.13.0 added a study route that names its study in the query
+(GET ``/papillons/trial-summary``): it needs read on the study in ``study_uid``.
 """
 
 from fastapi import Request
@@ -27,13 +30,12 @@ from common.auth.dependencies import security
 from common.exceptions import NotFoundException
 
 
-def _assert_path_study_visible(request: Request, require_write: bool) -> None:
-    """The ``{uid}`` is stripped once, and that one value is both the value checked
+def _assert_received_study_visible(received: str, require_write: bool) -> None:
+    """The uid is stripped once, and that one value is both the value checked
     and the value the handler receives: a uid that is blank, or that stripping
     would change, is refused with the 404 of a study that does not exist (AR-EO-08,
     2026-10-26). The caller's own authority is checked first, so a caller without
     it is refused for that reason whatever the uid."""
-    received = str(request.path_params.get("uid", "") or "")
     uid = received.strip()
     if not uid or uid != received:
         visibility._assert_operation_scope(  # pylint: disable=protected-access
@@ -44,6 +46,11 @@ def _assert_path_study_visible(request: Request, require_write: bool) -> None:
     visibility.assert_study_uid_visible(uid, require_write=require_write)
 
 
+def _assert_path_study_visible(request: Request, require_write: bool) -> None:
+    received = str(request.path_params.get("uid", "") or "")
+    _assert_received_study_visible(received, require_write)
+
+
 def enforce_visible_consumer_study(request: Request, _auth=security) -> None:
     """A ``/studies/{uid}/...`` route must name a study the caller may read."""
     _assert_path_study_visible(request, require_write=False)
@@ -52,6 +59,17 @@ def enforce_visible_consumer_study(request: Request, _auth=security) -> None:
 def enforce_writable_consumer_study(request: Request, _auth=security) -> None:
     """A writing ``/studies/{uid}/...`` route must name a study the caller may write."""
     _assert_path_study_visible(request, require_write=True)
+
+
+def enforce_visible_consumer_study_by_query_uid(
+    request: Request, _auth=security
+) -> None:
+    """A route that selects its study by the query parameter ``study_uid`` must name
+    a study the caller may read. Every repeated value is checked, not only the one
+    FastAPI binds. A request without the parameter is left to the route's own
+    validation, which refuses it."""
+    for received in request.query_params.getlist("study_uid"):
+        _assert_received_study_visible(received, require_write=False)
 
 
 def _study_roots_by_number(

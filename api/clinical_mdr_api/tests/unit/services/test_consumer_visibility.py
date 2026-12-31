@@ -8,6 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from starlette.datastructures import QueryParams
 
 from clinical_mdr_api.services.studies import study_visibility as vis
 from common.auth import dependencies as auth_dependencies
@@ -212,6 +213,58 @@ def test_study_metadata_without_selectors_is_left_to_route_validation(monkeypatc
     )
 
 
+# OpenStudyBuilder 2.13.0 (2026-12-30): the trial summary names its study by the query
+# parameter study_uid.
+
+
+def _summary_request(*study_uids):
+    return SimpleNamespace(
+        path_params={},
+        query_params=QueryParams([("study_uid", uid) for uid in study_uids]),
+        url=SimpleNamespace(path="/v1/papillons/trial-summary"),
+    )
+
+
+def test_trial_summary_reads_an_assigned_study():
+    consumer_visibility.enforce_visible_consumer_study_by_query_uid(
+        _summary_request("Study_000999"), _auth=None
+    )
+
+
+@pytest.mark.parametrize(
+    "study_uids",
+    [
+        ("Study_000998",),
+        ("Study_000998", "Study_000999"),
+        ("Study_000999", "Study_000998"),
+        ("",),
+        (" ",),
+        ("Study_000999 ",),
+        (" Study_000999",),
+    ],
+)
+def test_trial_summary_outside_the_assignment_answers_not_found(study_uids):
+    with pytest.raises(NotFoundException):
+        consumer_visibility.enforce_visible_consumer_study_by_query_uid(
+            _summary_request(*study_uids), _auth=None
+        )
+
+
+@pytest.mark.parametrize("study_uid", ["Study_000999", "Study_000998", " "])
+def test_trial_summary_needs_read_authority(monkeypatch, study_uid):
+    monkeypatch.setattr(vis, "_request_user", SyntheticNoCapability)
+    with pytest.raises(ForbiddenException, match="study:read"):
+        consumer_visibility.enforce_visible_consumer_study_by_query_uid(
+            _summary_request(study_uid), _auth=None
+        )
+
+
+def test_trial_summary_without_a_study_is_left_to_route_validation():
+    consumer_visibility.enforce_visible_consumer_study_by_query_uid(
+        _summary_request(), _auth=None
+    )
+
+
 # AR-EO-08 (2026-10-26): the {uid} the scope check reads is the {uid} the handler
 # receives. A blank or padded uid used to skip the check (blank) or pass it as the
 # trimmed uid while the handler received the padded one.
@@ -340,6 +393,7 @@ _STUDY_SCOPE_DEPENDENCIES = {
 }
 _SCOPE_DEPENDENCIES = _STUDY_SCOPE_DEPENDENCIES | {
     consumer_visibility.enforce_visible_consumer_study_by_number,
+    consumer_visibility.enforce_visible_consumer_study_by_query_uid,
     consumer_visibility.enforce_consumer_collection_scope,
     consumer_visibility.enforce_consumer_collection_write_scope,
 }
@@ -352,7 +406,8 @@ def _consumer_routes():
 def test_every_consumer_study_route_carries_a_scope_dependency():
     """A route with ``{uid}``, a non-GET method, a study selector query or a path
     under ``/studies`` must carry a scope dependency: a write one when it writes,
-    a per-study one when it names a study in its path."""
+    a per-study one when it names a study in its path, and the one that reads the
+    query when it names a study there by ``study_uid``."""
     routes = _consumer_routes()
     missing = []
     checked = 0
@@ -374,6 +429,12 @@ def test_every_consumer_study_route_carries_a_scope_dependency():
             missing.append(f"{label}: no write scope dependency")
         if names_study and not calls & _STUDY_SCOPE_DEPENDENCIES:
             missing.append(f"{label}: no per-study scope dependency")
+        if (
+            "study_uid" in query_names
+            and consumer_visibility.enforce_visible_consumer_study_by_query_uid
+            not in calls
+        ):
+            missing.append(f"{label}: no scope dependency for its study_uid")
     assert not missing, missing
-    # The scan cannot pass vacuously: the 11 study routes of the consumer v1 API.
-    assert checked >= 11, checked
+    # The scan cannot pass vacuously: the 12 study routes of the consumer v1 API.
+    assert checked >= 12, checked

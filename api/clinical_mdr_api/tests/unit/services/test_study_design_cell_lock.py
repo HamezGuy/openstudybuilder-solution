@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from neomodel import db
 
+from clinical_mdr_api.domain_repositories._utils import transactions
 from clinical_mdr_api.domains.study_selections.study_design_cell import (
     StudyDesignCellVO,
 )
@@ -17,7 +18,6 @@ from clinical_mdr_api.models.study_selections.study_selection import (
     StudyDesignCellDeleteInput,
     StudyDesignCellEditInput,
 )
-from clinical_mdr_api.services import _utils
 from clinical_mdr_api.services.studies import study_selection_base
 from clinical_mdr_api.services.studies.study_design_cell import StudyDesignCellService
 from clinical_mdr_api.services.user_info import UserInfoService
@@ -147,7 +147,7 @@ def fixture_writer(monkeypatch):
         cells[:] = [cell for cell in cells if cell.uid != uid]
 
     monkeypatch.setattr(db, "_active_transaction", None)
-    monkeypatch.setattr(_utils, "TransactionProxy", transaction)
+    monkeypatch.setattr(transactions, "TransactionProxy", transaction)
     monkeypatch.setattr(study_selection_base, "acquire_write_lock_study_value", acquire)
     monkeypatch.setattr(UserInfoService, "get_author_username_from_id", lambda uid: uid)
     service = StudyDesignCellService.__new__(StudyDesignCellService)
