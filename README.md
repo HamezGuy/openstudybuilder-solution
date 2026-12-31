@@ -273,8 +273,9 @@ never collide with upstream's numbering (`_001` … `_009` were `migration_024` 
 `_032` before upstream 2.10 shipped its own `migration_024`). See
 [`migration_overview_accuratrial_001.md`](db_schema_migration/migrations/migration_overview_accuratrial_001.md).
 
-`_010` must run before upstream `migration_024`: it adds the sponsor ODM datatype
-`text` to CODMDT so `text` items keep their datatype
+`_010` adds the sponsor ODM datatype `text` to CODMDT, which new governed `text`
+items need. Items stored as `text` before 2.10 become `string` in upstream's
+`migration_024`
 ([`migration_overview_accuratrial_010.md`](db_schema_migration/migrations/migration_overview_accuratrial_010.md)).
 `_011` and `_012` only add lookup indexes, for arm lifecycle events and for control
 pools and adaptation references.

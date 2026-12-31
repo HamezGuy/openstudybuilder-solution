@@ -1,10 +1,11 @@
-"""Put the sponsor ODM datatype `text` in CODMDT before upstream migration_024.
+"""Put the sponsor ODM datatype `text` in CODMDT.
 
-OpenStudyBuilder 2.10 types an ODM item by a CODMDT term. Upstream migration_024
-links each item whose `datatype` string matches a CODMDT term and then removes the
-string from every item, matched or not. CDISC's CODMDT has no `text` term, but the
-fork writes `text` (CSL maps EDC free-text widgets to it), so those items would
-lose their datatype.
+OpenStudyBuilder types an ODM item by a CODMDT term (since 2.10). CDISC's CODMDT has
+no `text` term, but the fork writes `text` (CSL maps EDC free-text widgets to it), so
+without this migration its new governed `text` items are refused.
+
+Upstream migration_024 converts the items stored before 2.10. Since 2.12 it stores
+`text` items as `string`. In 2.10 and 2.11 it needed this term first.
 
 Upstream's 2.10 sponsor library already defines a sponsor `text` datatype term (the
 parent of `string` and `comment`) and places it in CODMDT20, SEMTCDT and NSVXMLDT.
@@ -13,7 +14,7 @@ migration covers existing ones: it adds that same term to CODMDT, writing what
 `POST /ct/codelists/{uid}/terms` writes (the term's existing `text` CTCodelistTerm
 and a current HAS_TERM relationship).
 
-Run it after the 2.10 sponsor library import and before migration_024:
+Run it after the 2.10 sponsor library import:
 `python -m migrations.migration_accuratrial_010`. It is idempotent, and it refuses
 instead of guessing when CODMDT or the sponsor `text` term is missing or ambiguous.
 """

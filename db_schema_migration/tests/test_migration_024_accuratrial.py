@@ -3,9 +3,10 @@
 Upstream's seed carries only the ODM datatypes its own data uses. The fork's governed
 native capture stores every value of the DATATYPES map in
 api/clinical_mdr_api/services/integrations/native_capture_projection.py, including
-"text", which CDISC CODMDT does not contain. migration_024 links an item only when its
-datatype matches a CODMDT term, then removes the string property from every item, so
-migration_accuratrial_010 first adds the 2.10 sponsor "text" datatype term to CODMDT.
+"text", which CDISC CODMDT does not contain. migration_024 links an item to the CODMDT
+term of its datatype and, since upstream 2.12, first changes "text" items to "string".
+migration_accuratrial_010 adds the 2.10 sponsor "text" datatype term to CODMDT, which the
+governed writes of new "text" items need.
 """
 
 import os
@@ -47,6 +48,9 @@ FORK_DATATYPES = (
     "incompleteDate",
     "incompleteDatetime",
 )
+
+# The only datatype migration_024 changes: upstream's own rule since 2.12.
+CHANGED_BY_MIGRATION_024 = {"text": "string"}
 
 SPONSOR_TEXT_TERM = "CTTerm_SPONSOR_TEXT"
 
@@ -171,12 +175,12 @@ def test_fork_migration_puts_every_fork_datatype_in_codmdt(rehearsal):
 def test_fork_datatype_survives_migration(rehearsal, datatype):
     after = rehearsal["after"][datatype]
     assert after is not None, f"{datatype!r} item lost its datatype"
-    assert after.lower() == datatype.lower()
+    assert after.lower() == CHANGED_BY_MIGRATION_024.get(datatype, datatype).lower()
 
 
-def test_text_items_point_at_the_sponsor_text_term(rehearsal):
-    assert rehearsal["after"]["text"] == "text"
-    assert rehearsal["term_uids"]["text"] == SPONSOR_TEXT_TERM
+def test_text_items_point_at_the_string_term(rehearsal):
+    assert rehearsal["term_uids"]["text"] == rehearsal["term_uids"]["string"]
+    assert rehearsal["term_uids"]["text"] != SPONSOR_TEXT_TERM
 
 
 @pytest.mark.usefixtures("rehearsal")
