@@ -305,7 +305,12 @@ class StudySelectionCriteriaAR:
     def validate(self):
         criteria = []
         for selection in self.study_criteria_selection:
-            identity = (selection.syntax_object_uid, selection.scope.identity())
+            # A linked design population narrows a criterion just as its scope does.
+            identity = (
+                selection.syntax_object_uid,
+                selection.scope.identity(),
+                frozenset(selection.study_design_population_uids),
+            )
             exceptions.AlreadyExistsException.raise_if(
                 identity in criteria,
                 msg=f"There is already a Study Selection to a criteria with UID '{selection.syntax_object_uid}' and the same scope.",

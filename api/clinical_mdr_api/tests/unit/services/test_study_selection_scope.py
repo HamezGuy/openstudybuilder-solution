@@ -402,6 +402,22 @@ def test_objective_and_criteria_duplicates_include_scope():
         ).validate()
 
 
+def test_criteria_duplicates_count_linked_design_populations():
+    def validate(*linked_populations):
+        StudySelectionCriteriaAR(
+            _study_uid="Study_1",
+            _study_criteria_selection=tuple(
+                criterion(f"StudyCriteria_{index}", study_design_population_uids=uids)
+                for index, uids in enumerate(linked_populations)
+            ),
+        ).validate()
+
+    first, second = "StudyDesignPopulation_1", "StudyDesignPopulation_2"
+    validate([], [first], [second], [first, second])
+    with pytest.raises(AlreadyExistsException):
+        validate([first, second], [second, first])
+
+
 def test_criteria_applicability_input_keeps_omitted_and_refuses_null_or_extra():
     omitted = StudySelectionCriteriaApplicabilityInput(applies_to_arm_uids=[])
     assert omitted.model_fields_set == {"applies_to_arm_uids"}

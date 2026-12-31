@@ -336,8 +336,11 @@ class StudyCompoundDosingSelectionService(StudySelectionMixin):
             terms_at_specific_datetime=terms_at_specific_datetime,
             study_value_version=study_value_version,
         )
-        if dose_snapshot is not None:
-            result.native_library_bindings = dose_snapshot.bindings
+        # Always set: the routes leave out fields nobody set, and a dosing without a
+        # library dose has to say that no dose or unit was read.
+        result.native_library_bindings = (
+            dose_snapshot.bindings if dose_snapshot is not None else []
+        )
         return result
 
     def _transform_all_to_response_model(

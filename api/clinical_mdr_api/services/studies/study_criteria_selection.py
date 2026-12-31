@@ -1257,6 +1257,7 @@ class StudyCriteriaSelectionService(StudySelectionMixin):
             selection_aggregate.update_study_criteria_on_aggregated(
                 updated_study_criteria_selection=updated_selection,
             )
+            selection_aggregate.validate()
             repos.study_criteria_repository.save(selection_aggregate, self.author)
 
             new_selection, _ = selection_aggregate.get_specific_criteria_selection(

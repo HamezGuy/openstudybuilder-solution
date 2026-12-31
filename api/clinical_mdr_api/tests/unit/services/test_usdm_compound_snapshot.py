@@ -118,6 +118,24 @@ def test_actual_service_factories_keep_selected_values_and_full_historical_child
     assert source.calls and all(row[2] == VERSION for row in source.calls)
 
 
+def test_a_free_text_dose_answers_that_no_dose_or_unit_was_read():
+    source, graph = source_and_graph()
+    (library_dose,) = source.response_models(graph["study"], graph["elements"][0])[1]
+    (free_text,) = source.response_models(
+        graph["study"], graph["elements"][0], free_text_dose_value="5 to 10 mg"
+    )[1]
+    # The routes answer with the fields that were set.
+    library_dose = library_dose.model_dump(exclude_unset=True)
+    free_text = free_text.model_dump(exclude_unset=True)
+    assert free_text.keys() == library_dose.keys()
+    assert free_text["free_text_dose_value"] == "5 to 10 mg"
+    assert free_text["native_library_bindings"] == []
+    assert {row["kind"] for row in library_dose["native_library_bindings"]} >= {
+        "numericValueWithUnit",
+        "unitDefinition",
+    }
+
+
 def test_direct_value_selection_is_distinct_from_the_value_effective_at_the_snapshot():
     source, graph = source_and_graph()
     with source.isolated(graph["study"]):

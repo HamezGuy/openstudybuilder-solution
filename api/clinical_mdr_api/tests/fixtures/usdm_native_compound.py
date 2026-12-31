@@ -557,7 +557,7 @@ class NativeCompoundSource:
         ):
             yield
 
-    def response_models(self, study, element):
+    def response_models(self, study, element, **dose):
         with self.isolated(study):
             compound_service = object.__new__(StudyCompoundSelectionService)
             compound_service._repos = self.repos
@@ -585,9 +585,9 @@ class NativeCompoundSource:
                     compound_uid=self.selection.compound_uid,
                     compound_alias_uid=self.selection.compound_alias_uid,
                     medicinal_product_uid=self.selection.medicinal_product_uid,
-                    dose_value_uid="Dose_1",
                     start_date=self.selection_date,
                     author_id="synthetic-author",
+                    **(dose or {"dose_value_uid": "Dose_1"}),
                 ),
                 1,
                 self.as_of,

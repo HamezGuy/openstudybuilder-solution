@@ -1184,6 +1184,47 @@ def test_study_criteria_can_link_only_general_populations(api_client):
     assert_response_status_code(response, 400)
 
 
+def test_linked_populations_tell_two_selections_of_one_criterion_apart(api_client):
+    """AccuraTrial fork: one criterion is selected again only with another scope.
+
+    The linked populations belong to that scope, so no change of the links may leave
+    two selections that say the same.
+    """
+    new_study = TestUtils.create_study(project_number=project.project_number)
+    population = _create_population(api_client, new_study.uid, group_id="G1")
+    linked = TestUtils.create_study_criteria(
+        study_uid=new_study.uid,
+        criteria_template_uid=inclusion_criteria_template_uid,
+    )
+    response = _patch_criteria_populations(
+        api_client, new_study.uid, linked.study_criteria_uid, [population["uid"]]
+    )
+    assert_response_status_code(response, 200)
+    unlinked = TestUtils.create_study_criteria(
+        study_uid=new_study.uid,
+        criteria_template_uid=inclusion_criteria_template_uid,
+    )
+
+    for criteria_uid, population_uids in (
+        (linked.study_criteria_uid, []),
+        (unlinked.study_criteria_uid, [population["uid"]]),
+    ):
+        response = _patch_criteria_populations(
+            api_client, new_study.uid, criteria_uid, population_uids
+        )
+        assert_response_status_code(response, 409)
+
+    response = api_client.get(f"/studies/{new_study.uid}/study-criteria")
+    assert_response_status_code(response, 200)
+    assert {
+        item["study_criteria_uid"]: item["study_design_population_uids"]
+        for item in response.json()["items"]
+    } == {
+        linked.study_criteria_uid: [population["uid"]],
+        unlinked.study_criteria_uid: [],
+    }
+
+
 def _publish_new_instance_version(api_client, instance_uid: str) -> None:
     instance_url = f"/concepts/activities/activity-instances/{instance_uid}"
     response = api_client.post(f"{instance_url}/attributes/versions")
